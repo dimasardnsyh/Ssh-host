@@ -2,10 +2,12 @@ import SwiftUI
 
 struct SnippetsView: View {
     @Environment(AppModel.self) private var model
+    /// Dibuka dari Pengaturan (di dalam NavigationStack lain).
+    var embedded = false
     @State private var editing: Snippet?
 
     var body: some View {
-        NavigationStack {
+        StackIfNeeded(embedded: embedded) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     PageHeader(title: L("Snippets"), subtitle: model.snippets.isEmpty ? nil : L("{} perintah tersimpan", model.snippets.count)) {
@@ -39,7 +41,8 @@ struct SnippetsView: View {
                 .animation(.djie, value: model.snippets.map(\.id))
             }
             .djiePage()
-            .toolbar(.hidden, for: .navigationBar)
+            .toolbar(embedded ? .visible : .hidden, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(item: $editing) { SnippetEditor(original: $0) }
         }
     }

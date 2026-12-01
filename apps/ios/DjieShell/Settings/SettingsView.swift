@@ -58,6 +58,13 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink { SnippetsView(embedded: true) } label: {
+                        HStack {
+                            row("curlybraces", "#9D7CF2", L("Snippets"))
+                            Spacer()
+                            Text("\(model.snippets.count)").foregroundStyle(.secondary)
+                        }
+                    }
                     NavigationLink { KeychainView(embedded: true) } label: {
                         HStack {
                             row("key.horizontal.fill", "#EAB308", L("Keychain"))
@@ -65,7 +72,7 @@ struct SettingsView: View {
                             Text("\(model.keys.count)").foregroundStyle(.secondary)
                         }
                     }
-                } header: { Text(L("SSH key")) }
+                } header: { Text(L("Data")) }
 
                 Section(L("Keamanan")) {
                     NavigationLink { KnownHostsView() } label: { row("touchid", "#9D7CF2", "Known Hosts") }

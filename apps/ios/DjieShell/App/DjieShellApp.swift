@@ -81,7 +81,7 @@ struct MainTabs: View {
                 .badge(model.sessions.count)
             Tab(L("Tunnel"), systemImage: "point.3.connected.trianglepath.dotted", value: 2) { ForwardingView() }
                 .badge(model.tunnels.values.filter { $0.status == .running }.count)
-            Tab(L("Snippets"), systemImage: "curlybraces", value: 3) { SnippetsView() }
+            Tab("Database", systemImage: "cylinder.split.1x2", value: 3) { DatabaseView() }
             Tab(L("Pengaturan"), systemImage: "gearshape", value: 4) { SettingsView() }
         }
         #if DEBUG

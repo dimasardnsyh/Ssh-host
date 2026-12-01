@@ -77,6 +77,8 @@ struct ClickHouse {
 /// Tunnel SSH: listener lokal yang meneruskan setiap koneksi ke host:port tujuan di sisi server.
 struct Tunnel {
     _handle: Arc<russh::client::Handle<ssh::Client>>,
+    /// Koneksi jump host (jika lewat ProxyJump), hidup selama tunnel dipakai.
+    _jump: Option<russh::client::Handle<ssh::Client>>,
     task: JoinHandle<()>,
     port: u16,
 }
@@ -87,8 +89,9 @@ impl Drop for Tunnel {
     }
 }
 
-async fn open_tunnel(target: &SshTarget, dest_host: String, dest_port: u16) -> Result<Tunnel, CoreError> {
-    let handle = Arc::new(ssh::connect(target).await?);
+async fn open_tunnel(jump: Option<&SshTarget>, target: &SshTarget, dest_host: String, dest_port: u16) -> Result<Tunnel, CoreError> {
+    let (handle, jump) = ssh::connect_via(jump, target).await?;
+    let handle = Arc::new(handle);
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let port = listener.local_addr()?.port();
     let h = handle.clone();
@@ -104,7 +107,7 @@ async fn open_tunnel(target: &SshTarget, dest_host: String, dest_port: u16) -> R
             });
         }
     });
-    Ok(Tunnel { _handle: handle, task, port })
+    Ok(Tunnel { _handle: handle, _jump: jump, task, port })
 }
 
 #[derive(uniffi::Object)]
@@ -119,8 +122,14 @@ impl DbSession {
     /// Sambungkan ke database. `ssh` diisi jika koneksi lewat tunnel SSH.
     #[uniffi::constructor]
     pub async fn connect(conn: DbConnection, ssh: Option<SshTarget>) -> Result<Arc<Self>, CoreError> {
+        Self::connect_via(conn, None, ssh).await
+    }
+
+    /// Sama dengan `connect`; tunnel SSH lewat jump host jika `jump` diisi.
+    #[uniffi::constructor]
+    pub async fn connect_via(conn: DbConnection, jump: Option<SshTarget>, ssh: Option<SshTarget>) -> Result<Arc<Self>, CoreError> {
         let tunnel = match (&ssh, conn.engine) {
-            (Some(t), e) if e != DbEngine::Sqlite => Some(open_tunnel(t, conn.host.clone(), conn.port).await?),
+            (Some(t), e) if e != DbEngine::Sqlite => Some(open_tunnel(jump.as_ref(), t, conn.host.clone(), conn.port).await?),
             _ => None,
         };
         let (host, port) = match &tunnel {

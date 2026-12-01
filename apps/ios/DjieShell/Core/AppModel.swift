@@ -53,6 +53,10 @@ final class AppModel {
     var keys: [SshKey] = []
     var snippets: [Snippet] = []
     var forwards: [PortForward] = []
+    var databases: [DbConnection] = []
+    /// Koneksi database yang terbuka & tumpukan navigasi tab Database.
+    var dbWorkspaces: [DbWorkspace] = []
+    var dbRoutes: [UUID] = []
     /// Tunnel yang sedang berjalan, per id aturan.
     var tunnels: [String: TunnelState] = [:]
     var sessions: [TerminalSession] = []
@@ -135,6 +139,25 @@ final class AppModel {
         reload()
         phase = .main
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("-DjieDemoDb") {
+            // Database SQLite contoh di folder sementara
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("djie-demo-\(UUID()).sqlite").path
+            var c = DbConnection.blank(DbPreset.forEngine(.sqlite))
+            c.label = "Toko Contoh"; c.filePath = file
+            if let saved = try? v.upsertDatabase(conn: c) {
+                reload()
+                Task {
+                    if let s = try? await DbSession.connect(conn: saved, ssh: nil) {
+                        _ = try? await s.run(sql: "CREATE TABLE pelanggan (id INTEGER PRIMARY KEY, nama TEXT, kota TEXT, saldo INTEGER)")
+                        let rows = [("Budi", "Medan"), ("Siti", "Bandung"), ("Andi", "Surabaya"), ("Rina", "Makassar"), ("Joko", "Solo")]
+                        for (i, r) in rows.enumerated() {
+                            _ = try? await s.run(sql: "INSERT INTO pelanggan (nama, kota, saldo) VALUES ('\(r.0)', '\(r.1)', \((i + 1) * 125000))")
+                        }
+                    }
+                    openDatabase(saved)
+                }
+            }
+        }
         if let h = testHost {
             // Host di belakang "bastion": sshd yang sama dicapai sebagai localhost dari sisi jump host
             var j = h
@@ -220,7 +243,8 @@ final class AppModel {
         sessions = []
         activeSession = nil
         vault = nil
-        hosts = []; keys = []; snippets = []; forwards = []
+        hosts = []; keys = []; snippets = []; forwards = []; databases = []
+        dbWorkspaces = []; dbRoutes = []
         stopAllTunnels()
         withAnimation(.djie) { phase = .locked }
     }
@@ -325,6 +349,7 @@ final class AppModel {
         keys = vault.keys()
         snippets = vault.snippets()
         forwards = vault.forwards()
+        databases = vault.databases()
     }
 
     /// Setelah setiap perubahan data: muat ulang tampilan & jadwalkan sync.
@@ -386,6 +411,30 @@ final class AppModel {
         activeSession = s
         s.connect()
         routes.append(.terminal(s.id))
+    }
+
+    // MARK: Database
+
+    func save(_ c: DbConnection) {
+        _ = try? vault?.upsertDatabase(conn: c)
+        changed()
+    }
+
+    func delete(_ c: DbConnection) {
+        try? vault?.deleteDatabase(id: c.id)
+        changed()
+    }
+
+    func openDatabase(_ c: DbConnection) {
+        let w = DbWorkspace(conn: c)
+        dbWorkspaces.append(w)
+        dbRoutes.append(w.id)
+    }
+
+    /// Sambungkan workspace (tunnel lewat host SSH & jump host-nya jika diatur).
+    func connect(_ w: DbWorkspace) async {
+        let h = host(id: w.conn.sshHostId)
+        await w.connect(ssh: h.map(sshTarget(for:)), jump: h.flatMap(jumpTarget(for:)))
     }
 
     // MARK: Port forwarding

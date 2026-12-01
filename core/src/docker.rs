@@ -133,6 +133,8 @@ enum Target {
 pub struct DockerClient {
     target: Target,
     sudo: AtomicBool,
+    /// Koneksi jump host (jika lewat ProxyJump).
+    jump: tokio::sync::Mutex<Option<russh::client::Handle<ssh::Client>>>,
 }
 
 /// Nilai yang aman dimasukkan ke perintah shell (id, nama, image, path compose).
@@ -189,14 +191,24 @@ impl DockerClient {
         let bin = find_local_docker().ok_or_else(|| {
             err("Docker belum terpasang di komputer ini. Pasang Docker Desktop atau OrbStack, lalu coba lagi.")
         })?;
-        Ok(Arc::new(Self { target: Target::Local(bin), sudo: AtomicBool::new(false) }))
+        Ok(Arc::new(Self { target: Target::Local(bin), sudo: AtomicBool::new(false), jump: tokio::sync::Mutex::new(None) }))
     }
 
     /// Docker di server lewat SSH (password/key/agent/proxy sesuai host).
     #[uniffi::constructor]
     pub async fn connect(target: SshTarget) -> Result<Arc<Self>, CoreError> {
-        let h = ssh::connect(&target).await?;
-        Ok(Arc::new(Self { target: Target::Ssh(tokio::sync::Mutex::new(Some(h))), sudo: AtomicBool::new(false) }))
+        Self::connect_via(None, target).await
+    }
+
+    /// Sama dengan `connect`, lewat jump host jika `jump` diisi.
+    #[uniffi::constructor]
+    pub async fn connect_via(jump: Option<SshTarget>, target: SshTarget) -> Result<Arc<Self>, CoreError> {
+        let (h, jump) = ssh::connect_via(jump.as_ref(), &target).await?;
+        Ok(Arc::new(Self {
+            target: Target::Ssh(tokio::sync::Mutex::new(Some(h))),
+            sudo: AtomicBool::new(false),
+            jump: tokio::sync::Mutex::new(jump),
+        }))
     }
 
     pub async fn info(&self) -> Result<DockerInfo, CoreError> {
@@ -367,6 +379,9 @@ impl DockerClient {
             if let Some(h) = m.lock().await.take() {
                 let _ = h.disconnect(russh::Disconnect::ByApplication, "", "en").await;
             }
+        }
+        if let Some(j) = self.jump.lock().await.take() {
+            let _ = j.disconnect(russh::Disconnect::ByApplication, "", "en").await;
         }
     }
 }

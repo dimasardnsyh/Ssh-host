@@ -65,8 +65,11 @@ struct ServerScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { model.connect(panel.host) } label: { Image(systemName: "apple.terminal") }
-                    .accessibilityLabel(L("Buka terminal"))
+                Menu {
+                    Button { model.connect(panel.host) } label: { Label(L("Buka terminal"), systemImage: "apple.terminal") }
+                    Button { model.openSftp(panel.host) } label: { Label(L("Buka SFTP"), systemImage: "folder") }
+                    Button { model.openDocker(panel.host) } label: { Label("Docker", systemImage: "shippingbox") }
+                } label: { Image(systemName: "ellipsis.circle") }
             }
         }
         .task { if panel.status == .connecting { await panel.connect() } else { panel.startPolling() } }

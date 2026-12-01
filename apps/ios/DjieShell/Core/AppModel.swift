@@ -38,6 +38,7 @@ enum Route: Hashable {
     case terminal(UUID)
     case sftp(UUID)
     case server(UUID)
+    case docker(UUID)
 }
 
 enum SyncState: Equatable {
@@ -61,6 +62,7 @@ final class AppModel {
     var sftpSessions: [SftpSession] = []
     /// Panel Info & Kelola Server yang terbuka, per host.
     var serverPanels: [ServerPanel] = []
+    var dockerPanels: [DockerPanel] = []
     /// Tumpukan navigasi tab Hosts.
     var routes: [Route] = []
     var toast: String?
@@ -190,10 +192,14 @@ final class AppModel {
 
     func lock() {
         syncTask?.cancel()
-        let sftp = sftpSessions, panels = serverPanels
+        let sftp = sftpSessions, panels = serverPanels, docker = dockerPanels
         sftpSessions = []
         serverPanels = []
-        Task { for p in panels { await p.close() } }
+        dockerPanels = []
+        Task {
+            for p in panels { await p.close() }
+            for d in docker { await d.close() }
+        }
         routes = []
         Task { for s in sftp { await s.close() } }
         sessions.forEach { $0.disconnect() }
@@ -355,9 +361,10 @@ final class AppModel {
 
     /// Buka sesi baru ke host dan tampilkan.
     /// Buka sesi terminal baru ke host dan tampilkan. `cd`: folder awal (dari SFTP).
-    func connect(_ host: Host, cd: String? = nil) {
+    func connect(_ host: Host, cd: String? = nil, run: String? = nil) {
         var startup = [host.startupSnippet ?? ""].filter { !$0.isEmpty }
         if let cd { startup.append("cd '" + cd.replacingOccurrences(of: "'", with: "'\\''") + "'") }
+        if let run { startup.append(run) }
         let s = TerminalSession(host: host, target: sshTarget(for: host), jump: jumpTarget(for: host), startup: startup.isEmpty ? nil : startup.joined(separator: " && "))
         sessions.append(s)
         activeSession = s
@@ -430,6 +437,17 @@ final class AppModel {
             serverPanels.append(p)
         }
         routes.append(.server(p.id))
+    }
+
+    func openDocker(_ host: Host) {
+        let p: DockerPanel
+        if let old = dockerPanels.first(where: { $0.host.id == host.id }) {
+            p = old
+        } else {
+            p = DockerPanel(host: host, target: sshTarget(for: host), jump: jumpTarget(for: host))
+            dockerPanels.append(p)
+        }
+        routes.append(.docker(p.id))
     }
 
     // MARK: SFTP

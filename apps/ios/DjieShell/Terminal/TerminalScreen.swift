@@ -109,6 +109,7 @@ struct TerminalScreen: View {
             }
             Button { model.openSftp(session.host) } label: { Label(L("Buka SFTP"), systemImage: "folder") }
             Button { model.openServer(session.host) } label: { Label(L("Info & Kelola Server"), systemImage: "gauge.with.dots.needle.67percent") }
+            Button { model.openDocker(session.host) } label: { Label("Docker", systemImage: "shippingbox") }
             Button { session.connect() } label: { Label(L("Sambung ulang"), systemImage: "arrow.clockwise") }
             Button(role: .destructive) {
                 model.close(session)

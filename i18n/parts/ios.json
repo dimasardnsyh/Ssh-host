@@ -141,5 +141,16 @@
  "Jadwal baru": "New job",
  "Edit jadwal": "Edit job",
  "Pilih sumber log di atas.": "Choose a log source above.",
- "Login sebagai {} tanpa sudo: sebagian aksi butuh root.": "Signed in as {} without sudo: some actions need root."
+ "Login sebagai {} tanpa sudo: sebagian aksi butuh root.": "Signed in as {} without sudo: some actions need root.",
+ "Menghubungkan ke Docker di {}…": "Connecting to Docker on {}…",
+ "Docker tidak bisa dibuka": "Couldn't open Docker",
+ "Docker · {}": "Docker · {}",
+ "Container dihentikan dan dihapus. Volume tidak ikut dihapus.": "The container is stopped and deleted. Volumes are kept.",
+ "Tidak ada proyek Compose": "No Compose projects",
+ "image": "images",
+ "Shell di container": "Shell in container",
+ "Pause": "Pause",
+ "Lanjutkan": "Resume",
+ "Up": "Up",
+ "Pull image": "Pull images"
 }

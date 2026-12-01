@@ -383,7 +383,7 @@ fn local_command() -> (Vec<String>, Vec<String>) {
 }
 
 /// Di Flatpak, ssh & shell harus jalan di host (sandbox tidak punya ~/.ssh atau shell pengguna).
-fn wrap_for_sandbox(argv: Vec<String>, env: Vec<String>) -> (Vec<String>, Vec<String>) {
+pub fn wrap_for_sandbox(argv: Vec<String>, env: Vec<String>) -> (Vec<String>, Vec<String>) {
     if !config::in_flatpak() {
         return (argv, env);
     }
@@ -403,8 +403,14 @@ pub struct SshCommand {
 
 impl SshCommand {
     pub fn build(host: &Host, key: Option<&SshKey>, jump: Option<&Host>) -> Self {
-        let mut args: Vec<String> = vec![
-            "ssh".into(),
+        Self::build_with(host, key, jump, &[])
+    }
+
+    /// Seperti `build`, dengan argumen tambahan sebelum opsi lain (mis. `-N -L …` untuk tunnel).
+    pub fn build_with(host: &Host, key: Option<&SshKey>, jump: Option<&Host>, extra: &[String]) -> Self {
+        let mut args: Vec<String> = vec!["ssh".into()];
+        args.extend(extra.iter().cloned());
+        args.extend::<Vec<String>>(vec![
             "-p".into(),
             host.port.to_string(),
             "-o".into(),
@@ -412,7 +418,7 @@ impl SshCommand {
             // Terima host baru otomatis (TOFU), tolak jika fingerprint berubah.
             "-o".into(),
             "StrictHostKeyChecking=accept-new".into(),
-        ];
+        ]);
         if let Ok(kh) = std::env::var("DJIE_TEST_KNOWN_HOSTS") {
             args.push("-o".into());
             args.push(format!("UserKnownHostsFile={kh}"));

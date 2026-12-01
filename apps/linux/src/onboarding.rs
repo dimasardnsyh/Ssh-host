@@ -53,7 +53,20 @@ fn demo(ctx: &Ctx) {
         h.password = pass;
         h.color = "#22C55E".into();
         h.group = Some("Lab".into());
-        let _ = v.upsert_host(h);
+        if let Ok(saved) = v.upsert_host(h) {
+            let _ = v.upsert_forward(djie_core::PortForward {
+                id: String::new(),
+                label: "SSH lewat tunnel".into(),
+                host_id: saved.id,
+                kind: djie_core::ForwardKind::Local,
+                bind_address: "127.0.0.1".into(),
+                bind_port: 18022,
+                dest_host: "localhost".into(),
+                dest_port: 22,
+                updated_at: 0,
+                deleted: false,
+            });
+        }
     }
     let _ = v.generate_key("Laptop Linux".into());
     for (label, cmd) in [("Cek disk", "df -h"), ("Update sistem", "sudo apt update && sudo apt upgrade -y")] {

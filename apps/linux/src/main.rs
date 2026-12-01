@@ -14,6 +14,7 @@ mod widgets;
 mod config;
 mod ctx;
 mod editor;
+mod forwarding;
 mod hosts;
 mod keychain;
 mod onboarding;
@@ -63,6 +64,8 @@ fn main() -> gtk::glib::ExitCode {
         gtk::Window::set_default_icon_name(config::APP_ID);
         theme::load_css();
     });
+    // Tunnel ssh -N ikut berhenti saat app ditutup
+    app.connect_shutdown(|_| forwarding::stop_all());
     app.connect_activate(|app| {
         if let Some(w) = app.active_window() {
             w.present();

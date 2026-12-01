@@ -11,6 +11,7 @@ const SECTIONS: &[(&str, &str, &str)] = &[
     ("hosts", "Hosts", "network-server-symbolic"),
     ("dashboard", "Dashboard", "preferences-system-details-symbolic"),
     ("keychain", "Keychain", "dialog-password-symbolic"),
+    ("forwarding", "Port Forwarding", "network-transmit-receive-symbolic"),
     ("sftp", "SFTP", "folder-remote-symbolic"),
     ("snippets", "Snippets", "accessories-text-editor-symbolic"),
     ("donate", "Donasi", "emblem-favorite-symbolic"),
@@ -110,6 +111,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     ctx.pages.add_named(&hosts::build(ctx), Some("hosts"));
     ctx.pages.add_named(&crate::dashboard::build(ctx), Some("dashboard"));
     ctx.pages.add_named(&keychain::build(ctx), Some("keychain"));
+    ctx.pages.add_named(&crate::forwarding::build(ctx), Some("forwarding"));
     ctx.pages.add_named(&crate::sftp::picker(ctx), Some("sftp"));
     ctx.pages.add_named(&snippets::build(ctx), Some("snippets"));
     ctx.pages.add_named(&crate::donate::build(ctx), Some("donate"));

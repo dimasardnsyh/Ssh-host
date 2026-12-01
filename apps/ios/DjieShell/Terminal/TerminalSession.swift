@@ -30,21 +30,16 @@ final class TerminalSession: Identifiable {
     private let startup: String?
     var status: Status = .connecting
     var title: String
-    /// Prompt sudo terdeteksi dan host punya password tersimpan → tawarkan isi otomatis.
-    var sudoOffer = false
     var fontSize = TerminalFont.size
+    /// Saran perintah (riwayat, snippet, perintah umum) dan tawaran password sudo.
+    let autocomplete: Autocomplete
 
     @ObservationIgnored let view: TerminalView
     @ObservationIgnored private var shell: SshShell?
     @ObservationIgnored private var readTask: Task<Void, Never>?
     @ObservationIgnored private lazy var bridge = Bridge(session: self)
-    /// Ekor keluaran (tanpa kode warna) untuk mendeteksi prompt sudo.
-    @ObservationIgnored private var tail = ""
-    /// Baris yang sedang diketik & perintah terakhir yang dikirim (untuk prompt "Password:" polos).
-    @ObservationIgnored private var typing = ""
-    @ObservationIgnored private var lastCommand = ""
 
-    init(host: Host, target: SshTarget, jump: SshTarget? = nil, startup: String?) {
+    init(host: Host, target: SshTarget, jump: SshTarget? = nil, startup: String?, snippets: @escaping () -> [Snippet] = { [] }) {
         self.host = host
         self.target = target
         self.jump = jump
@@ -52,7 +47,19 @@ final class TerminalSession: Identifiable {
         self.title = host.title
         view = TerminalView(frame: CGRect(x: 0, y: 0, width: 400, height: 600), font: TerminalFont.make(size: TerminalFont.size))
         TerminalThemes.apply(host.terminalTheme, to: view)
+        autocomplete = Autocomplete(hostID: host.id)
         view.terminalDelegate = bridge
+        autocomplete.view = view
+        autocomplete.snippets = snippets
+        let h = host
+        autocomplete.secret = {
+            guard h.auth == .password, let pw = h.password, !pw.isEmpty else { return nil }
+            return (h.username, pw)
+        }
+        autocomplete.sendSecret = { [weak self] text in
+            guard let sh = self?.shell else { return }
+            Task { try? await sh.write(data: Data(text.utf8)) }
+        }
     }
 
     func connect() {
@@ -77,7 +84,7 @@ final class TerminalSession: Identifiable {
                 while let chunk = await sh.read() {
                     let bytes = [UInt8](chunk)
                     self.view.feed(byteArray: ArraySlice(bytes))
-                    self.watchOutput(bytes)
+                    self.autocomplete.outputArrived()
                 }
                 guard !Task.isCancelled else { return }
                 if let code = sh.exitStatus() {
@@ -114,39 +121,6 @@ final class TerminalSession: Identifiable {
         view.font = TerminalFont.make(size: s)
     }
 
-    /// Isi password sudo dari host tersimpan (tidak pernah otomatis; hanya saat pengguna mengetuk).
-    func fillSudo() {
-        guard sudoOffer, let pw = host.password, !pw.isEmpty, let sh = shell else { return }
-        sudoOffer = false
-        tail = ""
-        Task { try? await sh.write(data: Data((pw + "\r").utf8)) }
-    }
-
-    private func watchOutput(_ bytes: [UInt8]) {
-        let text = String(decoding: bytes, as: UTF8.self)
-            .replacingOccurrences(of: #"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07"#, with: "", options: .regularExpression)
-        tail = String((tail + text).suffix(300))
-        let line = tail.components(separatedBy: CharacterSet(charactersIn: "\r\n")).last ?? ""
-        let canFill = host.auth == .password && !(host.password ?? "").isEmpty
-        let user = SudoPrompt.user(in: line, lastCommand: lastCommand, hostUser: host.username)
-        let offer = canFill && user == host.username
-        if offer != sudoOffer { sudoOffer = offer }
-    }
-
-    /// Lacak baris yang diketik (perintah terakhir), tanpa menyimpan apa pun ke disk.
-    fileprivate func track(_ bytes: [UInt8]) {
-        if sudoOffer { sudoOffer = false }
-        for b in bytes {
-            switch b {
-            case 13, 10: lastCommand = typing; typing = ""
-            case 127, 8: if !typing.isEmpty { typing.removeLast() }
-            case 3, 21: typing = ""
-            case 32...126: typing.append(Character(UnicodeScalar(b)))
-            default: break
-            }
-        }
-    }
-
     /// Kirim teks (mis. snippet) seolah diketik.
     func send(_ text: String) {
         send(bytes: Array(text.utf8))
@@ -154,7 +128,7 @@ final class TerminalSession: Identifiable {
 
     fileprivate func send(bytes: [UInt8]) {
         guard let sh = shell, status == .connected else { return }
-        track(bytes)
+        autocomplete.consume(ArraySlice(bytes))
         Task { try? await sh.write(data: Data(bytes)) }
     }
 
@@ -191,27 +165,5 @@ final class TerminalSession: Identifiable {
         }
         func iTermContent(source: TerminalView, content: ArraySlice<UInt8>) {}
         func rangeChanged(source: TerminalView, startY: Int, endY: Int) {}
-    }
-}
-
-/// Deteksi prompt password sudo (sama dengan versi macOS).
-enum SudoPrompt {
-    /// "[sudo] password for deploy:" / "[sudo] kata sandi untuk deploy:"
-    private static let named = try! NSRegularExpression(
-        pattern: #"^\[sudo\] (?:password|kata sandi|sandi) (?:for|untuk) (\S+?)\s*:\s*$"#, options: [.caseInsensitive])
-    /// "Password:" polos — hanya dianggap sudo jika perintah terakhir diawali `sudo`.
-    private static let plain = try! NSRegularExpression(pattern: #"^(?:\[sudo\] )?(?:password|kata sandi)\s*:\s*$"#, options: [.caseInsensitive])
-
-    static func user(in line: String, lastCommand: String, hostUser: String?) -> String? {
-        let text = line.trimmingCharacters(in: .whitespaces)
-        let range = NSRange(text.startIndex..., in: text)
-        if let m = named.firstMatch(in: text, range: range), let r = Range(m.range(at: 1), in: text) {
-            return String(text[r])
-        }
-        let cmd = lastCommand.trimmingCharacters(in: .whitespaces)
-        if plain.firstMatch(in: text, range: range) != nil, cmd == "sudo" || cmd.hasPrefix("sudo ") {
-            return hostUser
-        }
-        return nil
     }
 }

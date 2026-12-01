@@ -81,21 +81,7 @@ struct TerminalScreen: View {
                         .transition(.scale.combined(with: .opacity))
                 }
             }
-            .overlay(alignment: .bottom) {
-                if session.sudoOffer {
-                    Button { session.fillSudo() } label: {
-                        Label(L("Isi password sudo dari {}", session.host.title), systemImage: "key.fill")
-                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                            .padding(.horizontal, 16).padding(.vertical, 11)
-                            .foregroundStyle(SwiftUI.Color.black.opacity(0.85))
-                            .background(Theme.brandGradient, in: Capsule())
-                            .shadow(color: Theme.accent.opacity(0.4), radius: 12, y: 4)
-                    }
-                    .padding(.bottom, 12)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
-            .animation(.djie, value: session.sudoOffer)
+            .overlay(alignment: .bottom) { AutocompleteBar(session: session) }
             .navigationTitle(session.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(SwiftUI.Color(hex: session.theme.bg), for: .navigationBar)
@@ -256,6 +242,80 @@ struct SessionRow: View {
         case .connected: L("terhubung")
         case .ended: L("selesai")
         case .failed: L("terputus")
+        }
+    }
+}
+
+/// Saran perintah & tawaran password sudo di atas keyboard.
+struct AutocompleteBar: View {
+    let session: TerminalSession
+
+    var body: some View {
+        let ac = session.autocomplete
+        Group {
+            if ac.sudo != nil {
+                HStack(spacing: 8) {
+                    Button { ac.fillSudo() } label: {
+                        Label(L("Isi password sudo dari {}", session.host.title), systemImage: "key.fill")
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                            .padding(.horizontal, 16).padding(.vertical, 11)
+                            .foregroundStyle(SwiftUI.Color.black.opacity(0.85))
+                            .background(Theme.brandGradient, in: Capsule())
+                            .shadow(color: Theme.accent.opacity(0.4), radius: 12, y: 4)
+                    }
+                    Button { ac.dismissSudo() } label: {
+                        Image(systemName: "xmark").font(.caption.bold()).frame(width: 34, height: 34)
+                            .background(.ultraThinMaterial, in: Circle())
+                    }
+                    .accessibilityLabel(L("Tutup"))
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else if ac.visible {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(Array(ac.items.enumerated()), id: \.element.id) { i, s in
+                            Button { ac.accept(i) } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: icon(s.kind)).font(.system(size: 10, weight: .bold)).foregroundStyle(color(s.kind))
+                                    Text(s.label ?? s.text).font(.system(size: 13, design: .monospaced)).lineLimit(1)
+                                }
+                                .padding(.horizontal, 11).padding(.vertical, 8)
+                                .background(.regularMaterial, in: Capsule())
+                                .overlay(Capsule().strokeBorder(i == 0 ? AnyShapeStyle(Theme.accent.opacity(0.6)) : AnyShapeStyle(Theme.cardStroke)))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Button { ac.dismiss() } label: {
+                            Image(systemName: "xmark").font(.caption2.bold()).frame(width: 30, height: 30)
+                                .background(.regularMaterial, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L("Tutup"))
+                    }
+                    .padding(.horizontal, 10)
+                }
+                .padding(.bottom, 6)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .padding(.bottom, 6)
+        .animation(.djie, value: ac.sudo != nil)
+        .animation(.djie, value: ac.items.map(\.id))
+    }
+
+    private func icon(_ k: Autocomplete.Suggestion.Kind) -> String {
+        switch k {
+        case .history: "clock.arrow.circlepath"
+        case .snippet: "curlybraces"
+        case .command: "terminal"
+        }
+    }
+
+    private func color(_ k: Autocomplete.Suggestion.Kind) -> SwiftUI.Color {
+        switch k {
+        case .history: Theme.accent2
+        case .snippet: Theme.accent3
+        case .command: Theme.accent
         }
     }
 }

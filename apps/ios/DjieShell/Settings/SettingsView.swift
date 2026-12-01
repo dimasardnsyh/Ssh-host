@@ -6,6 +6,7 @@ struct SettingsView: View {
     @State private var languageNote = false
     @State private var signingIn = false
     @State private var confirmErase = false
+    @State private var autocompleteOn = true
 
     private var appVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?" }
 
@@ -82,12 +83,24 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Link(destination: URL(string: "https://masadjie.github.io/djie-shell/")!) { row("safari.fill", "#3FD0B4", L("Website")) }
-                    Link(destination: URL(string: "https://github.com/masadjie/djie-shell")!) {
-                        row("chevron.left.forwardslash.chevron.right", "#9D7CF2", "GitHub")
+                    Toggle(isOn: Binding(get: { UserDefaults.standard.object(forKey: AutocompleteKeys.enabled) as? Bool ?? true },
+                                         set: { UserDefaults.standard.set($0, forKey: AutocompleteKeys.enabled); autocompleteOn = $0 })) {
+                        row("text.badge.plus", "#3FD0B4", L("Saran perintah"))
                     }
-                } header: { Text(L("Tentang")) } footer: {
-                    Text(L("Versi iOS awal: Hosts, terminal SSH, Keychain, Snippets, dan impor host. Sync Google Drive, Tim, SFTP, dan fitur lain menyusul."))
+                    .tint(Theme.accent)
+                    Button(role: .destructive) { CommandHistory.clear(); model.flash(L("Riwayat perintah dihapus")) } label: {
+                        row("clock.arrow.circlepath", "#94A3B8", L("Hapus riwayat perintah"))
+                    }
+                } header: { Text(L("Terminal")) } footer: {
+                    Text(L("Saran diambil dari riwayat perintah per host (hanya di iPhone ini), snippet, dan perintah umum."))
+                }
+
+                Section {
+                    NavigationLink { DonateView() } label: { row("heart.fill", "#F0616D", L("Donasi")) }
+                    NavigationLink { AboutView() } label: { row("info.circle.fill", "#5B9CF5", L("Tentang")) }
+                    Link(destination: Links.issues) { row("ladybug.fill", "#F2A65A", L("Laporkan bug")) }
+                } header: { Text(L("Komunitas")) } footer: {
+                    Text(L("Versi iOS: Hosts, Dashboard, terminal SSH, SFTP, Tunnel, Info & Kelola Server, Docker, Keychain, Snippets, dan impor host."))
                 }
                 .foregroundStyle(.primary)
             }

@@ -161,5 +161,12 @@
  "Isi password sudo dari {}": "Fill sudo password from {}",
  "Ukuran font": "Font size",
  "Perbesar": "Larger",
- "Perkecil": "Smaller"
+ "Perkecil": "Smaller",
+ "SSH client native untuk iPhone & iPad — gratis, tanpa iklan, tanpa server. Host, SSH key, dan snippet dienkripsi di perangkatmu dan tersinkron lewat Google Drive milikmu sendiri.": "A native SSH client for iPhone & iPad — free, no ads, no servers. Hosts, SSH keys, and snippets are encrypted on your device and synced through your own Google Drive.",
+ "Simpan atau screenshot kode QRIS, lalu buka aplikasi bank atau e-wallet berlogo QRIS: GoPay, OVO, DANA, ShopeePay, atau m-banking.": "Save or screenshot the QRIS code, then open a bank or e-wallet app with the QRIS logo: GoPay, OVO, DANA, ShopeePay, or mobile banking.",
+ "Saran perintah": "Command suggestions",
+ "Riwayat perintah dihapus": "Command history cleared",
+ "Hapus riwayat perintah": "Clear command history",
+ "Saran diambil dari riwayat perintah per host (hanya di iPhone ini), snippet, dan perintah umum.": "Suggestions come from each host's command history (on this iPhone only), snippets, and common commands.",
+ "Versi iOS: Hosts, Dashboard, terminal SSH, SFTP, Tunnel, Info & Kelola Server, Docker, Keychain, Snippets, dan impor host.": "iOS version: Hosts, Dashboard, SSH terminal, SFTP, Tunnels, server info & admin, Docker, Keychain, Snippets, and host import."
 }

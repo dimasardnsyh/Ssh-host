@@ -368,7 +368,9 @@ final class AppModel {
         var startup = [host.startupSnippet ?? ""].filter { !$0.isEmpty }
         if let cd { startup.append("cd '" + cd.replacingOccurrences(of: "'", with: "'\\''") + "'") }
         if let run { startup.append(run) }
-        let s = TerminalSession(host: host, target: sshTarget(for: host), jump: jumpTarget(for: host), startup: startup.isEmpty ? nil : startup.joined(separator: " && "))
+        let s = TerminalSession(host: host, target: sshTarget(for: host), jump: jumpTarget(for: host),
+                                startup: startup.isEmpty ? nil : startup.joined(separator: " && "),
+                                snippets: { [weak self] in self?.snippets ?? [] })
         sessions.append(s)
         activeSession = s
         s.connect()

@@ -1,0 +1,89 @@
+import CoreText
+import SwiftTerm
+import SwiftUI
+import UIKit
+
+/// Tema terminal (sama dengan macOS): warna latar, teks, kursor, dan palet 16 warna ANSI.
+enum TerminalThemes {
+    struct Def: Identifiable, Equatable {
+        let id: String
+        let name: String
+        let bg: String
+        let fg: String
+        let accent: String
+        /// 16 warna ANSI: hitam, merah, hijau, kuning, biru, magenta, cyan, putih, lalu versi terang.
+        let ansi: [String]
+        var isLight: Bool { id == "paper" || id == "sand" }
+    }
+
+    static let all: [Def] = [
+        Def(id: "djie", name: "Djie Night", bg: "#0B0E13", fg: "#E6EDF3", accent: "#3FD0B4",
+            ansi: ["#1B212A", "#F0616D", "#8BD450", "#F2C55A", "#5B9CF5", "#B48CF2", "#3FD0B4", "#C9D1D9",
+                   "#4B5563", "#FF7B86", "#A6E36E", "#FFD77A", "#7DB3FF", "#CBA6FF", "#6EE7CF", "#FFFFFF"]),
+        Def(id: "ocean", name: "Deep Ocean", bg: "#0A1628", fg: "#D6E4F5", accent: "#5B9CF5",
+            ansi: ["#14243B", "#F07178", "#9ADE7B", "#FFCB6B", "#5B9CF5", "#C792EA", "#4FD6E8", "#C3D3E8",
+                   "#3B4E6B", "#FF8B92", "#B5F09A", "#FFDB8E", "#82B6FF", "#DDB3FF", "#7DE8F5", "#FFFFFF"]),
+        Def(id: "violet", name: "Violet Dusk", bg: "#14101F", fg: "#E9E2F7", accent: "#9D7CF2",
+            ansi: ["#221B33", "#FF6B8B", "#7EE0A2", "#F5D07A", "#7A9CFF", "#C49BFF", "#6FD9E0", "#D9D0EC",
+                   "#4A4063", "#FF8FA8", "#9FF0BC", "#FFE19C", "#9DB6FF", "#DCBDFF", "#93EBF0", "#FFFFFF"]),
+        Def(id: "forest", name: "Forest Mist", bg: "#0E1612", fg: "#DCEADF", accent: "#7FD18B",
+            ansi: ["#1A2620", "#E5786D", "#7FD18B", "#E3C76A", "#6FA8DC", "#C59AD9", "#6CCFBF", "#C8D8CC",
+                   "#3E5247", "#F2958B", "#A0E3A9", "#F0DA8E", "#93C1E8", "#D8B6E6", "#8FE0D3", "#FFFFFF"]),
+        Def(id: "ember", name: "Ember", bg: "#17110E", fg: "#F2E6DC", accent: "#F2A65A",
+            ansi: ["#271D18", "#F0616D", "#B6D46B", "#F2A65A", "#7BA7E0", "#D88AC0", "#68C6B8", "#E0D2C5",
+                   "#544036", "#FF8590", "#CBE68C", "#FFC07E", "#9CC0F0", "#EBA6D4", "#8ADBCE", "#FFFFFF"]),
+        Def(id: "paper", name: "Paper Light", bg: "#F7F6F2", fg: "#24262B", accent: "#0F9D84",
+            ansi: ["#24262B", "#C8323F", "#3C8A2E", "#A86E00", "#2462C4", "#8A3FC0", "#0F8C80", "#C7C4BC",
+                   "#6B6E75", "#E04452", "#4FA63F", "#C48612", "#3A7BE0", "#A257D9", "#18A898", "#F7F6F2"]),
+        Def(id: "sand", name: "Sand", bg: "#F3EDE2", fg: "#3A3226", accent: "#C46F2E",
+            ansi: ["#3A3226", "#B83A3A", "#5E8A2E", "#B07A12", "#3567A8", "#8E4C9E", "#2F8A86", "#CFC6B6",
+                   "#7A6F5E", "#D14F4F", "#73A33C", "#CC921F", "#4A80C4", "#A865B8", "#3BA39E", "#F3EDE2"]),
+    ]
+
+    /// Tanpa pilihan tema: Djie Night (terminal di iPhone selalu gelap kecuali dipilih tema terang).
+    static func def(_ id: String?) -> Def { all.first { $0.id == id } ?? all[0] }
+
+    @MainActor static func apply(_ id: String?, to v: TerminalView) {
+        let d = def(id)
+        let bg = UIColor(Color(hex: d.bg))
+        v.installColors(d.ansi.map(termColor))
+        v.nativeForegroundColor = UIColor(Color(hex: d.fg))
+        v.nativeBackgroundColor = bg
+        v.backgroundColor = bg
+        v.caretColor = UIColor(Color(hex: d.accent))
+        v.selectedTextBackgroundColor = UIColor(Color(hex: d.accent)).withAlphaComponent(0.35)
+        v.setNeedsDisplay()
+    }
+
+    private static func termColor(_ hex: String) -> SwiftTerm.Color {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(Color(hex: hex)).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return SwiftTerm.Color(red: UInt16(r * 65535), green: UInt16(g * 65535), blue: UInt16(b * 65535))
+    }
+}
+
+/// Font terminal: Menlo + ikon Symbols Nerd Font (bawaan app) untuk prompt Oh My Posh / Starship.
+/// Font monospace sistem (SF Mono) mengabaikan font cadangan saat menggambar, jadi basisnya Menlo.
+enum TerminalFont {
+    static let sizeKey = "terminal.fontSize"
+    static let range: ClosedRange<CGFloat> = 8...28
+
+    static var size: CGFloat {
+        get { let v = UserDefaults.standard.double(forKey: sizeKey); return v > 0 ? CGFloat(v) : 13 }
+        set { UserDefaults.standard.set(Double(min(range.upperBound, max(range.lowerBound, newValue))), forKey: sizeKey) }
+    }
+
+    private static let registered: Bool = {
+        if let url = Bundle.main.url(forResource: "SymbolsNerdFontMono-Regular", withExtension: "ttf") {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+        return true
+    }()
+
+    static func make(size: CGFloat) -> UIFont {
+        _ = registered
+        let base = UIFont(name: "Menlo-Regular", size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+        let icons = UIFontDescriptor(fontAttributes: [.name: "SymbolsNFM"])
+        return UIFont(descriptor: base.fontDescriptor.addingAttributes([.cascadeList: [icons]]), size: size)
+    }
+}

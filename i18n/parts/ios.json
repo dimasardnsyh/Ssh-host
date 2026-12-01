@@ -157,5 +157,9 @@
  "{} online · {} offline": "{} online · {} offline",
  "online": "online",
  "offline": "offline",
- "perlu perhatian": "need attention"
+ "perlu perhatian": "need attention",
+ "Isi password sudo dari {}": "Fill sudo password from {}",
+ "Ukuran font": "Font size",
+ "Perbesar": "Larger",
+ "Perkecil": "Smaller"
 }

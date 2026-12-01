@@ -3,12 +3,18 @@ import SwiftUI
 import UIKit
 
 /// Menampilkan `TerminalView` milik sesi. View-nya dipindah ke wadah baru setiap kali layar dibuka.
+/// Cubit dua jari mengubah ukuran font.
 struct TerminalHost: UIViewRepresentable {
     let session: TerminalSession
+    var onZoom: (Bool) -> Void = { _ in }
+
+    func makeCoordinator() -> Coordinator { Coordinator(session: session, onZoom: onZoom) }
 
     func makeUIView(context: Context) -> UIView {
         let box = UIView()
-        box.backgroundColor = Theme.terminalBg
+        box.backgroundColor = UIColor(SwiftUI.Color(hex: session.theme.bg))
+        let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinch(_:)))
+        box.addGestureRecognizer(pinch)
         attach(to: box)
         return box
     }
@@ -30,29 +36,77 @@ struct TerminalHost: UIViewRepresentable {
         ])
         DispatchQueue.main.async { _ = v.becomeFirstResponder() }
     }
+
+    @MainActor final class Coordinator: NSObject {
+        let session: TerminalSession
+        let onZoom: (Bool) -> Void
+        private var start: CGFloat = 13
+
+        init(session: TerminalSession, onZoom: @escaping (Bool) -> Void) {
+            self.session = session
+            self.onZoom = onZoom
+        }
+
+        @objc func pinch(_ g: UIPinchGestureRecognizer) {
+            switch g.state {
+            case .began:
+                start = session.fontSize
+                onZoom(true)
+            case .changed:
+                session.setFontSize(start * g.scale)
+            default:
+                onZoom(false)
+            }
+        }
+    }
 }
 
 struct TerminalScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let session: TerminalSession
+    @State private var zooming = false
 
     var body: some View {
-        TerminalHost(session: session)
+        TerminalHost(session: session, onZoom: { z in withAnimation(.djie) { zooming = z } })
             .ignoresSafeArea(.container, edges: .bottom)
-            .background(Color(uiColor: Theme.terminalBg))
+            .background(SwiftUI.Color(hex: session.theme.bg))
             .overlay(alignment: .top) { banner }
+            .overlay {
+                if zooming {
+                    Text("\(Int(session.fontSize)) pt")
+                        .font(.system(.title2, design: .rounded).bold().monospacedDigit())
+                        .padding(.horizontal, 18).padding(.vertical, 10)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if session.sudoOffer {
+                    Button { session.fillSudo() } label: {
+                        Label(L("Isi password sudo dari {}", session.host.title), systemImage: "key.fill")
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                            .padding(.horizontal, 16).padding(.vertical, 11)
+                            .foregroundStyle(SwiftUI.Color.black.opacity(0.85))
+                            .background(Theme.brandGradient, in: Capsule())
+                            .shadow(color: Theme.accent.opacity(0.4), radius: 12, y: 4)
+                    }
+                    .padding(.bottom, 12)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.djie, value: session.sudoOffer)
             .navigationTitle(session.title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color(uiColor: Theme.terminalBg), for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbarBackground(SwiftUI.Color(hex: session.theme.bg), for: .navigationBar)
+            .toolbarColorScheme(session.theme.isLight ? .light : .dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 6) {
                         Circle().fill(dotColor).frame(width: 7, height: 7)
                         Text(session.title).font(.subheadline.weight(.semibold)).lineLimit(1)
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(session.theme.isLight ? SwiftUI.Color.black : .white)
                 }
                 ToolbarItem(placement: .topBarTrailing) { menu }
             }
@@ -104,6 +158,10 @@ struct TerminalScreen: View {
                     }
                 }
             }
+            Section(L("Ukuran font")) {
+                Button { session.setFontSize(session.fontSize + 1) } label: { Label(L("Perbesar"), systemImage: "plus.magnifyingglass") }
+                Button { session.setFontSize(session.fontSize - 1) } label: { Label(L("Perkecil"), systemImage: "minus.magnifyingglass") }
+            }
             Button { UIPasteboard.general.string.map { session.send($0) } } label: {
                 Label(L("Tempel"), systemImage: "doc.on.clipboard")
             }
@@ -116,7 +174,7 @@ struct TerminalScreen: View {
                 dismiss()
             } label: { Label(L("Tutup sesi"), systemImage: "xmark.circle") }
         } label: {
-            Image(systemName: "ellipsis.circle").foregroundStyle(.white)
+            Image(systemName: "ellipsis.circle").foregroundStyle(session.theme.isLight ? SwiftUI.Color.black : .white)
         }
     }
 }

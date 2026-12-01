@@ -60,6 +60,33 @@ struct HostEditor: View {
                     }
                 }
 
+                Section(L("Tema terminal")) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) {
+                            ForEach(TerminalThemes.all) { t in
+                                let on = (h.terminalTheme ?? "djie") == t.id
+                                VStack(alignment: .leading, spacing: 4) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("$ ls").foregroundStyle(Color(hex: t.fg))
+                                        HStack(spacing: 4) {
+                                            ForEach([1, 2, 4, 6], id: \.self) { i in Circle().fill(Color(hex: t.ansi[i])).frame(width: 7, height: 7) }
+                                        }
+                                    }
+                                    .font(.system(size: 11, design: .monospaced))
+                                    .padding(8)
+                                    .frame(width: 92, height: 50, alignment: .topLeading)
+                                    .background(Color(hex: t.bg), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(on ? Color(hex: t.accent) : Theme.cardStroke, lineWidth: on ? 2 : 1))
+                                    Text(t.name).font(.caption2).foregroundStyle(on ? .primary : .secondary)
+                                }
+                                .onTapGesture { h.terminalTheme = t.id == "djie" ? nil : t.id }
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+
                 Section(L("Warna")) {
                     HStack {
                         ForEach(Theme.hostColors, id: \.self) { c in

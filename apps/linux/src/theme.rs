@@ -37,6 +37,13 @@ const CSS: &str = r#"
   font-size: 11px; padding: 2px 8px; border-radius: 99px;
   background: alpha(@view_fg_color, .07);
 }
+.djie-section-title { font-size: 18px; font-weight: 800; }
+.djie-badge { font-size: 10px; font-weight: 800; letter-spacing: 1px; padding: 2px 8px; border-radius: 6px; }
+.djie-badge.new { background: alpha(#3FD0B4, .18); color: #1E9E86; }
+.djie-badge.fixed { background: alpha(#F2A65A, .2); color: #C0702A; }
+.djie-badge.changed { background: alpha(#9D7CF2, .18); color: #7C5CD6; }
+.djie-badge.current { background: alpha(#5B9CF5, .18); color: #3A78D8; }
+.djie-current-release { box-shadow: inset 3px 0 alpha(#3FD0B4, .7); }
 .djie-chip.online { background: alpha(#4ADE80, .18); color: #22A85A; }
 .djie-group { font-weight: 700; font-size: 12px; letter-spacing: 1px; opacity: .55; margin-top: 8px; }
 .djie-mono { font-family: monospace; }

@@ -158,5 +158,13 @@
  "{} host yang memakai key ini akan kehilangan key-nya.": "{} host(s) using this key will lose it.",
  "{} server · klik dua kali kartu untuk connect": "{} server(s) · double-click a card to connect",
  "{} server · {} terhubung": "{} server(s) · {} connected",
- "Buka vault": "Unlock vault"
+ "Buka vault": "Unlock vault",
+ "Tentang": "About",
+ "Riwayat versi": "Version history",
+ "{} rilis": "{} releases",
+ "Buka semua": "Expand all",
+ "Tutup semua": "Collapse all",
+ "VERSI INI": "THIS VERSION",
+ "{} perubahan": "{} changes",
+ "Versi {} · core {}": "Version {} · core {}"
 }

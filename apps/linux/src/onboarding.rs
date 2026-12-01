@@ -85,6 +85,11 @@ fn demo(ctx: &Ctx) {
                 crate::sftp::open(ctx, &h);
             }
         }
+        Ok("admin") => {
+            if let Some(h) = test_host() {
+                crate::admin::open(ctx, &h);
+            }
+        }
         Ok("info") => {
             if let Some(h) = test_host() {
                 crate::server_info::open(ctx, &h);

@@ -3,6 +3,7 @@
 #[macro_use]
 mod i18n;
 mod about;
+mod admin;
 mod dashboard;
 mod donate;
 mod import;

@@ -26,6 +26,12 @@ enum Config {
 /// Layar awal: sambutan (login Google / tanpa akun) → buat password atau pulihkan dari Drive → app.
 enum Phase { case welcome, createPassword, restore, locked, main }
 
+/// Halaman yang didorong di tab Hosts (terminal atau SFTP).
+enum Route: Hashable {
+    case terminal(UUID)
+    case sftp(UUID)
+}
+
 enum SyncState: Equatable {
     case off, idle, syncing, synced(Date), needsLogin, failed(String)
 }
@@ -40,6 +46,10 @@ final class AppModel {
     var sessions: [TerminalSession] = []
     /// Sesi yang sedang dibuka di layar terminal.
     var activeSession: TerminalSession?
+    /// Koneksi SFTP yang terbuka, per host.
+    var sftpSessions: [SftpSession] = []
+    /// Tumpukan navigasi tab Hosts.
+    var routes: [Route] = []
     var toast: String?
 
     /// Email Google yang terhubung ke vault (nil = tanpa akun).
@@ -89,9 +99,26 @@ final class AppModel {
         _ = try? v.upsertSnippet(snippet: Snippet(id: "", label: "Cek disk", command: "df -h", updatedAt: 0, deleted: false))
         _ = try? v.upsertSnippet(snippet: Snippet(id: "", label: "Update sistem", command: "sudo apt update && sudo apt upgrade -y", updatedAt: 0, deleted: false))
         _ = try? v.upsertSnippet(snippet: Snippet(id: "", label: "Log nginx", command: "tail -f /var/log/nginx/error.log", updatedAt: 0, deleted: false))
+        // DJIE_DEMO_SSH="user@host:port" + DJIE_DEMO_KEY=<private key OpenSSH>: host uji (mis. sshd sementara di Mac)
+        let env = ProcessInfo.processInfo.environment
+        var testHost: Host?
+        if let target = env["DJIE_DEMO_SSH"], let at = target.firstIndex(of: "@"), let colon = target.lastIndex(of: ":"),
+           let pem = env["DJIE_DEMO_KEY"]?.replacingOccurrences(of: "\\n", with: "\n"),
+           let k = try? v.importKey(label: "mac-test", privateKey: pem, passphrase: nil) {
+            var h = Host.blank()
+            h.label = "mac-test"; h.username = String(target[..<at])
+            h.hostname = String(target[target.index(after: at)..<colon]); h.port = UInt16(target[target.index(after: colon)...]) ?? 22
+            h.auth = .key; h.keyId = k.id; h.color = "#F2A65A"; h.group = "Uji"
+            testHost = try? v.upsertHost(host: h)
+        }
         vault = v
         reload()
         phase = .main
+        let args = ProcessInfo.processInfo.arguments
+        if let h = testHost {
+            if args.contains("-DjieDemoSftp") { openSftp(h) }
+            if args.contains("-DjieDemoTerm") { connect(h) }
+        }
     }
     #endif
 
@@ -138,6 +165,10 @@ final class AppModel {
 
     func lock() {
         syncTask?.cancel()
+        let sftp = sftpSessions
+        sftpSessions = []
+        routes = []
+        Task { for s in sftp { await s.close() } }
         sessions.forEach { $0.disconnect() }
         sessions = []
         activeSession = nil
@@ -288,11 +319,29 @@ final class AppModel {
     // MARK: Terminal
 
     /// Buka sesi baru ke host dan tampilkan.
-    func connect(_ host: Host) {
-        let s = TerminalSession(host: host, target: sshTarget(for: host), startup: host.startupSnippet)
+    /// Buka sesi terminal baru ke host dan tampilkan. `cd`: folder awal (dari SFTP).
+    func connect(_ host: Host, cd: String? = nil) {
+        var startup = [host.startupSnippet ?? ""].filter { !$0.isEmpty }
+        if let cd { startup.append("cd '" + cd.replacingOccurrences(of: "'", with: "'\\''") + "'") }
+        let s = TerminalSession(host: host, target: sshTarget(for: host), startup: startup.isEmpty ? nil : startup.joined(separator: " && "))
         sessions.append(s)
         activeSession = s
         s.connect()
+        routes.append(.terminal(s.id))
+    }
+
+    // MARK: SFTP
+
+    /// Buka (atau lanjutkan) penjelajah SFTP untuk host.
+    func openSftp(_ host: Host) {
+        let s: SftpSession
+        if let old = sftpSessions.first(where: { $0.host.id == host.id }) {
+            s = old
+        } else {
+            s = SftpSession(host: host, target: sshTarget(for: host))
+            sftpSessions.append(s)
+        }
+        routes.append(.sftp(s.id))
     }
 
     func close(_ s: TerminalSession) {

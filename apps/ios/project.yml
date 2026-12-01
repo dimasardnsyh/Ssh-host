@@ -54,7 +54,10 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Buka vault Djie Shell dengan Face ID"
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Djie Shell terhubung ke server SSH di jaringan lokal"
-        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: NO
+        # Folder unduhan SFTP terlihat di app Files (Di iPhone → Djie Shell)
+        INFOPLIST_KEY_UIFileSharingEnabled: YES
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Upload foto & video ke server lewat SFTP"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Tim pengembang Apple (sertifikat Apple Development). Ganti lewat DJIE_TEAM jika perlu.
         CODE_SIGN_STYLE: Automatic

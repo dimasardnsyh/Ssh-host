@@ -5,7 +5,6 @@ struct HostsView: View {
     @State private var query = ""
     @State private var editing: Host?
     @State private var importing = false
-    @State private var path = NavigationPath()
 
     private var filtered: [Host] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
@@ -24,7 +23,8 @@ struct HostsView: View {
     private var online: Int { Set(model.sessions.filter { $0.status == .connected }.map(\.host.id)).count }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        @Bindable var model = model
+        NavigationStack(path: $model.routes) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     PageHeader(title: "Hosts", subtitle: subtitle) {
@@ -56,7 +56,8 @@ struct HostsView: View {
                                 SectionCaps(title: group.isEmpty ? "Hosts" : group, count: hosts.count)
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 10) {
                                     ForEach(hosts) { h in
-                                        HostCard(host: h, connected: isConnected(h), onOpen: { open(h) }, onEdit: { editing = h },
+                                        HostCard(host: h, connected: isConnected(h), onOpen: { open(h) },
+                                                 onSftp: { model.openSftp(h) }, onEdit: { editing = h },
                                                  onDuplicate: { duplicate(h) }, onDelete: { withAnimation(.djie) { model.delete(h) } })
                                     }
                                 }
@@ -72,8 +73,13 @@ struct HostsView: View {
             .scrollDismissesKeyboard(.interactively)
             .djiePage()
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: UUID.self) { id in
-                if let s = model.sessions.first(where: { $0.id == id }) { TerminalScreen(session: s) }
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .terminal(let id):
+                    if let s = model.sessions.first(where: { $0.id == id }) { TerminalScreen(session: s) }
+                case .sftp(let id):
+                    if let s = model.sftpSessions.first(where: { $0.id == id }) { SftpScreen(session: s) }
+                }
             }
             .sheet(item: $editing) { HostEditor(original: $0) }
             .sheet(isPresented: $importing) { ImportHostsSheet() }
@@ -92,7 +98,6 @@ struct HostsView: View {
     private func open(_ h: Host) {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         model.connect(h)
-        if let s = model.activeSession { path.append(s.id) }
     }
 
     private func duplicate(_ h: Host) {
@@ -128,13 +133,13 @@ struct HostCard: View {
     let host: Host
     let connected: Bool
     let onOpen: () -> Void
+    let onSftp: () -> Void
     let onEdit: () -> Void
     let onDuplicate: () -> Void
     let onDelete: () -> Void
 
     var body: some View {
-        Button(action: onOpen) {
-            HStack(spacing: 14) {
+        HStack(spacing: 14) {
                 ZStack(alignment: .bottomTrailing) {
                     HostBadge(color: host.color, title: host.title)
                     if connected {
@@ -162,6 +167,15 @@ struct HostCard: View {
                     }
                 }
                 Spacer(minLength: 4)
+                Button(action: onSftp) {
+                    Image(systemName: "folder.fill")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 34, height: 34)
+                        .background(Theme.ink.opacity(0.07), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Buka SFTP"))
                 Image(systemName: "bolt.fill")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Color(hex: host.color))
@@ -176,10 +190,12 @@ struct HostCard: View {
             }
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.cardStroke))
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-        .buttonStyle(PressableStyle())
+            .onTapGesture(perform: onOpen)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: L("Connect"), onOpen)
         .contextMenu {
             Button(action: onOpen) { Label(L("Connect"), systemImage: "bolt.fill") }
+            Button(action: onSftp) { Label(L("Buka SFTP"), systemImage: "folder") }
             Button(action: onEdit) { Label(L("Edit"), systemImage: "pencil") }
             Button(action: onDuplicate) { Label(L("Duplikat"), systemImage: "doc.on.doc") }
             Button { UIPasteboard.general.string = host.hostname } label: { Label(L("Salin alamat"), systemImage: "doc.on.clipboard") }

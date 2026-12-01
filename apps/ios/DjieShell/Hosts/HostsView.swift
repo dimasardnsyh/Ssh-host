@@ -21,97 +21,179 @@ struct HostsView: View {
         return dict.keys.sorted { a, b in a.isEmpty ? false : (b.isEmpty ? true : a < b) }.map { ($0, dict[$0]!) }
     }
 
+    private var online: Int { Set(model.sessions.filter { $0.status == .connected }.map(\.host.id)).count }
+
     var body: some View {
         NavigationStack(path: $path) {
-            Group {
-                if model.hosts.isEmpty {
-                    empty
-                } else {
-                    List {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    PageHeader(title: "Hosts", subtitle: subtitle) {
+                        HStack(spacing: 10) {
+                            CircleIconButton(symbol: "square.and.arrow.down") { importing = true }
+                                .accessibilityLabel(L("Impor host"))
+                            CircleIconButton(symbol: "plus", prominent: true) { editing = .blank() }
+                                .accessibilityLabel(L("Host Baru"))
+                        }
+                    }
+                    if model.hosts.isEmpty {
+                        EmptyState(symbol: "server.rack", title: L("Belum ada host"),
+                                   text: L("Tambahkan server pertamamu, lalu connect dengan satu ketukan.")) {
+                            Button { editing = .blank() } label: { Label(L("Tambah host"), systemImage: "plus") }
+                                .buttonStyle(PrimaryButtonStyle())
+                            Button { importing = true } label: { Label(L("Impor dari aplikasi lain"), systemImage: "square.and.arrow.down") }
+                                .buttonStyle(SecondaryButtonStyle())
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 30)
+                    } else {
+                        SearchBar(text: $query)
+                        if filtered.isEmpty {
+                            Text(L("Tidak ada host yang cocok dengan “{}”", query))
+                                .foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)
+                        }
                         ForEach(grouped, id: \.0) { group, hosts in
-                            Section(group.isEmpty ? "Hosts" : group) {
-                                ForEach(hosts) { h in row(h) }
+                            VStack(alignment: .leading, spacing: 10) {
+                                SectionCaps(title: group.isEmpty ? "Hosts" : group, count: hosts.count)
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 10) {
+                                    ForEach(hosts) { h in
+                                        HostCard(host: h, connected: isConnected(h), onOpen: { open(h) }, onEdit: { editing = h },
+                                                 onDuplicate: { duplicate(h) }, onDelete: { withAnimation(.djie) { model.delete(h) } })
+                                    }
+                                }
                             }
                         }
                     }
-                    .searchable(text: $query, prompt: L("Cari host, IP, tag…"))
-                    .overlay {
-                        if filtered.isEmpty { ContentUnavailableView.search(text: query) }
-                    }
                 }
+                .padding(.horizontal, 18)
+                .padding(.top, 8)
+                .padding(.bottom, 30)
+                .animation(.djie, value: model.hosts.map(\.id))
             }
-            .navigationTitle("Hosts")
+            .scrollDismissesKeyboard(.interactively)
+            .djiePage()
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: UUID.self) { id in
                 if let s = model.sessions.first(where: { $0.id == id }) { TerminalScreen(session: s) }
-            }
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { importing = true } label: { Image(systemName: "square.and.arrow.down") }
-                        .accessibilityLabel(L("Impor host"))
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { editing = .blank() } label: { Image(systemName: "plus") }
-                        .accessibilityLabel(L("Host Baru"))
-                }
             }
             .sheet(item: $editing) { HostEditor(original: $0) }
             .sheet(isPresented: $importing) { ImportHostsSheet() }
         }
     }
 
-    private func row(_ h: Host) -> some View {
-        Button { open(h) } label: {
-            HStack(spacing: 12) {
-                HostBadge(color: h.color)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(h.title).font(.body.weight(.medium)).foregroundStyle(.primary).lineLimit(1)
-                    Text(h.address).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Spacer()
-                if model.sessions.contains(where: { $0.host.id == h.id && $0.status == .connected }) {
-                    Circle().fill(Color(hex: "#4ADE80")).frame(width: 8, height: 8)
-                }
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-            }
-        }
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { model.delete(h) } label: { Label(L("Hapus"), systemImage: "trash") }
-            Button { editing = h } label: { Label(L("Edit"), systemImage: "pencil") }.tint(.blue)
-        }
-        .contextMenu {
-            Button { open(h) } label: { Label(L("Connect"), systemImage: "bolt.fill") }
-            Button { editing = h } label: { Label(L("Edit"), systemImage: "pencil") }
-            Button {
-                var copy = h
-                copy.id = ""
-                copy.label = L("{} (salinan)", h.title)
-                editing = copy
-            } label: { Label(L("Duplikat"), systemImage: "doc.on.doc") }
-            Button { UIPasteboard.general.string = h.hostname } label: { Label(L("Salin alamat"), systemImage: "doc.on.clipboard") }
-            Button(role: .destructive) { model.delete(h) } label: { Label(L("Hapus"), systemImage: "trash") }
-        }
+    private var subtitle: String {
+        let base = L("{} server", model.hosts.count)
+        return online > 0 ? base + " · " + L("{} terhubung", online) : base
+    }
+
+    private func isConnected(_ h: Host) -> Bool {
+        model.sessions.contains { $0.host.id == h.id && $0.status == .connected }
     }
 
     private func open(_ h: Host) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         model.connect(h)
         if let s = model.activeSession { path.append(s.id) }
     }
 
-    private var empty: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "server.rack").font(.system(size: 44)).foregroundStyle(Theme.brandGradient)
-            Text(L("Belum ada host")).font(.title3.bold())
-            Text(L("Tambahkan server pertamamu, lalu connect dengan satu ketukan."))
-                .multilineTextAlignment(.center).foregroundStyle(.secondary)
-            VStack(spacing: 10) {
-                Button { editing = .blank() } label: { Label(L("Tambah host"), systemImage: "plus") }
-                    .buttonStyle(PrimaryButtonStyle())
-                Button { importing = true } label: { Label(L("Impor dari aplikasi lain"), systemImage: "square.and.arrow.down") }
-                    .buttonStyle(.bordered).controlSize(.large)
+    private func duplicate(_ h: Host) {
+        var copy = h
+        copy.id = ""
+        copy.label = L("{} (salinan)", h.title)
+        editing = copy
+    }
+}
+
+/// Kolom cari dengan gaya kartu.
+struct SearchBar: View {
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField(L("Cari host, IP, tag…"), text: $text)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+            if !text.isEmpty {
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
             }
-            .padding(.top, 6)
         }
-        .padding(32)
-        .frame(maxWidth: 420)
+        .padding(.horizontal, 14)
+        .frame(height: 44)
+        .background(Theme.field, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.cardStroke))
+    }
+}
+
+/// Kartu satu host: ketuk untuk connect, tahan untuk menu.
+struct HostCard: View {
+    let host: Host
+    let connected: Bool
+    let onOpen: () -> Void
+    let onEdit: () -> Void
+    let onDuplicate: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(spacing: 14) {
+                ZStack(alignment: .bottomTrailing) {
+                    HostBadge(color: host.color, title: host.title)
+                    if connected {
+                        Circle().fill(Theme.online).frame(width: 12, height: 12)
+                            .overlay(Circle().strokeBorder(Theme.bg, lineWidth: 2.5))
+                            .offset(x: 3, y: 3)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(host.title).font(.system(.body, design: .rounded).weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                    HStack(spacing: 6) {
+                        Image(systemName: host.auth == .key ? "key.fill" : "lock.fill").font(.system(size: 9))
+                        Text(host.address).font(.caption.monospaced()).lineLimit(1)
+                    }
+                    .foregroundStyle(.secondary)
+                    if !host.tags.isEmpty {
+                        HStack(spacing: 4) {
+                            ForEach(host.tags.prefix(3), id: \.self) { t in
+                                Text(t).font(.system(size: 10, weight: .semibold, design: .rounded))
+                                    .padding(.horizontal, 6).padding(.vertical, 2)
+                                    .background(Color(hex: host.color).opacity(0.16), in: Capsule())
+                                    .foregroundStyle(Color(hex: host.color))
+                            }
+                        }
+                    }
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "bolt.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Color(hex: host.color))
+                    .frame(width: 34, height: 34)
+                    .background(Color(hex: host.color).opacity(0.14), in: Circle())
+            }
+            .padding(14)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(alignment: .leading) {
+                // Garis warna host di tepi kiri
+                RoundedRectangle(cornerRadius: 2).fill(Color(hex: host.color)).frame(width: 3, height: 28).offset(x: 0)
+            }
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.cardStroke))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(PressableStyle())
+        .contextMenu {
+            Button(action: onOpen) { Label(L("Connect"), systemImage: "bolt.fill") }
+            Button(action: onEdit) { Label(L("Edit"), systemImage: "pencil") }
+            Button(action: onDuplicate) { Label(L("Duplikat"), systemImage: "doc.on.doc") }
+            Button { UIPasteboard.general.string = host.hostname } label: { Label(L("Salin alamat"), systemImage: "doc.on.clipboard") }
+            Button(role: .destructive, action: onDelete) { Label(L("Hapus"), systemImage: "trash") }
+        }
+    }
+}
+
+/// Mengecil sedikit saat ditekan.
+struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.975 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.djieSnappy, value: configuration.isPressed)
     }
 }

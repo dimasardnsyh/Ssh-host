@@ -124,20 +124,33 @@ struct SessionsView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if model.sessions.isEmpty {
-                    ContentUnavailableView(L("Belum ada sesi"), systemImage: "terminal",
-                                           description: Text(L("Pilih host di tab Hosts untuk membuka terminal.")))
-                } else {
-                    List {
-                        ForEach(model.sessions) { s in
-                            NavigationLink { TerminalScreen(session: s) } label: { SessionRow(session: s) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    PageHeader(title: L("Terminal"), subtitle: model.sessions.isEmpty ? nil : L("{} sesi terbuka", model.sessions.count)) { EmptyView() }
+                    if model.sessions.isEmpty {
+                        EmptyState(symbol: "apple.terminal", title: L("Belum ada sesi"),
+                                   text: L("Pilih host di tab Hosts untuk membuka terminal.")) { EmptyView() }
+                            .frame(maxWidth: .infinity).padding(.top, 40)
+                    } else {
+                        VStack(spacing: 10) {
+                            ForEach(model.sessions) { s in
+                                NavigationLink { TerminalScreen(session: s) } label: { SessionRow(session: s) }
+                                    .buttonStyle(PressableStyle())
+                                    .contextMenu {
+                                        Button { s.connect() } label: { Label(L("Sambung ulang"), systemImage: "arrow.clockwise") }
+                                        Button(role: .destructive) { withAnimation(.djie) { model.close(s) } } label: {
+                                            Label(L("Tutup sesi"), systemImage: "xmark.circle")
+                                        }
+                                    }
+                            }
                         }
-                        .onDelete { idx in idx.map { model.sessions[$0] }.forEach(model.close) }
                     }
                 }
+                .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 30)
+                .animation(.djie, value: model.sessions.map(\.id))
             }
-            .navigationTitle(L("Terminal"))
+            .djiePage()
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 }
@@ -146,14 +159,33 @@ struct SessionRow: View {
     let session: TerminalSession
 
     var body: some View {
-        HStack(spacing: 12) {
-            HostBadge(color: session.host.color, size: 34)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(session.title).font(.body.weight(.medium)).lineLimit(1)
+        HStack(spacing: 14) {
+            HostBadge(color: session.host.color, title: session.host.title, size: 42)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(session.title).font(.system(.body, design: .rounded).weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
                 Text(session.host.address).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
-            Text(state).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                Circle().fill(color).frame(width: 7, height: 7)
+                Text(state).font(.caption.weight(.semibold))
+            }
+            .padding(.horizontal, 9).padding(.vertical, 5)
+            .background(color.opacity(0.14), in: Capsule())
+            .foregroundStyle(color)
+            Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+        }
+        .padding(14)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.cardStroke))
+    }
+
+    private var color: SwiftUI.Color {
+        switch session.status {
+        case .connecting: .orange
+        case .connected: Theme.online
+        case .ended: .gray
+        case .failed: .red
         }
     }
 

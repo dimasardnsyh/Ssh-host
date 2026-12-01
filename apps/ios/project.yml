@@ -2,7 +2,7 @@ name: DjieShell
 options:
   bundleIdPrefix: com.djieshell
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "18.0"
   createIntermediateGroups: true
   developmentLanguage: id
 
@@ -23,6 +23,14 @@ targets:
       # Ikon Nerd Font untuk prompt Oh My Posh / Starship
       - path: ../../fonts/SymbolsNerdFontMono-Regular.ttf
         buildPhase: resources
+    info:
+      path: DjieShell/Info.plist
+      properties:
+        # Layar peluncuran: latar gelap + logo (lanjut ke splash animasi di app)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchLogo
+          UIImageRespectsSafeAreaInsets: true
     dependencies:
       - framework: Frameworks/DjieCoreFFI.xcframework
         embed: false
@@ -41,7 +49,6 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Djie Shell
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"

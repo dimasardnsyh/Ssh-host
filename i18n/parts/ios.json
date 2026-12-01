@@ -54,5 +54,13 @@
  "terhubung": "connected",
  "selesai": "finished",
  "terputus": "disconnected",
- "menyambung ulang…": "reconnecting…"
+ "menyambung ulang…": "reconnecting…",
+ "{} SSH key": "{} SSH keys",
+ "Terenkripsi": "Encrypted",
+ "Selamat datang kembali": "Welcome back",
+ "Buka vault untuk melanjutkan": "Unlock the vault to continue",
+ "Versi {} · core {}": "Version {} · core {}",
+ "{} perintah tersimpan": "{} saved commands",
+ "Kirim ke terminal": "Send to terminal",
+ "{} sesi terbuka": "{} open sessions"
 }

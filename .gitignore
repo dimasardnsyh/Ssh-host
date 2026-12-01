@@ -30,3 +30,4 @@ dist/
 apps/linux/target/
 apps/linux/.flatpak-builder/
 apps/linux/build-flatpak/
+apps/ios/DjieShell/Info.plist

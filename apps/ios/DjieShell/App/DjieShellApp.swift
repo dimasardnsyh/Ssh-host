@@ -20,40 +20,69 @@ struct DjieShellApp: App {
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @State private var splash = true
 
     var body: some View {
         ZStack(alignment: .top) {
-            switch model.phase {
-            case .welcome: WelcomeView().transition(.opacity)
-            case .locked: LockedView().transition(.opacity)
-            case .main: MainTabs().transition(.opacity)
+            Group {
+                switch model.phase {
+                case .welcome: WelcomeView().transition(.opacity)
+                case .locked: LockedView().transition(.opacity)
+                case .main: MainTabs().transition(.opacity.combined(with: .scale(scale: 1.03)))
+                }
             }
+            .opacity(splash ? 0 : 1)
+
+            if splash {
+                SplashView().transition(.opacity.combined(with: .scale(scale: 1.08)))
+                    .zIndex(1)
+            }
+
             if let toast = model.toast {
-                Text(toast)
-                    .font(.footnote.weight(.medium))
-                    .padding(.horizontal, 14).padding(.vertical, 9)
+                Label(toast, systemImage: "checkmark.circle.fill")
+                    .font(.footnote.weight(.semibold))
+                    .labelStyle(ToastLabel())
+                    .padding(.horizontal, 16).padding(.vertical, 11)
                     .background(.regularMaterial, in: Capsule())
-                    .shadow(radius: 8)
-                    .padding(.top, 6)
+                    .overlay(Capsule().strokeBorder(Theme.cardStroke))
+                    .shadow(color: .black.opacity(0.2), radius: 12, y: 4)
+                    .padding(.top, 8)
                     .transition(.move(edge: .top).combined(with: .opacity))
+                    .zIndex(2)
             }
         }
         .animation(.djie, value: model.phase)
+        .task {
+            try? await Task.sleep(for: .seconds(1.7))
+            withAnimation(.easeInOut(duration: 0.55)) { splash = false }
+        }
+    }
+}
+
+private struct ToastLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.icon.foregroundStyle(Theme.accent)
+            configuration.title
+        }
     }
 }
 
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
+    @State private var tab = 0
 
     var body: some View {
-        TabView {
-            HostsView().tabItem { Label("Hosts", systemImage: "server.rack") }
-            SessionsView()
-                .tabItem { Label(L("Terminal"), systemImage: "terminal") }
+        TabView(selection: $tab) {
+            Tab("Hosts", systemImage: "server.rack", value: 0) { HostsView() }
+            Tab(L("Terminal"), systemImage: "apple.terminal", value: 1) { SessionsView() }
                 .badge(model.sessions.count)
-            KeychainView().tabItem { Label(L("Keychain"), systemImage: "key") }
-            SnippetsView().tabItem { Label(L("Snippets"), systemImage: "curlybraces") }
-            SettingsView().tabItem { Label(L("Pengaturan"), systemImage: "gearshape") }
+            Tab(L("Keychain"), systemImage: "key.horizontal", value: 2) { KeychainView() }
+            Tab(L("Snippets"), systemImage: "curlybraces", value: 3) { SnippetsView() }
+            Tab(L("Pengaturan"), systemImage: "gearshape", value: 4) { SettingsView() }
         }
+        #if DEBUG
+        .onAppear { tab = model.demoTab }
+        #endif
     }
 }

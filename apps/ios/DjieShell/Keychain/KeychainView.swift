@@ -10,35 +10,40 @@ struct KeychainView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if model.keys.isEmpty {
-                    ContentUnavailableView {
-                        Label(L("Belum ada SSH key"), systemImage: "key")
-                    } description: {
-                        Text(L("Buat key Ed25519 baru atau impor private key OpenSSH."))
-                    } actions: {
-                        Button(L("Buat key")) { generating = true }.buttonStyle(.borderedProminent).tint(Theme.accent)
-                        Button(L("Impor key")) { importing = true }
-                    }
-                } else {
-                    List {
-                        Section {
-                            ForEach(model.keys) { k in row(k) }
-                        } footer: {
-                            Text(L("Private key tersimpan terenkripsi di vault. Pasang public key ke ~/.ssh/authorized_keys di server."))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    PageHeader(title: L("Keychain"), subtitle: model.keys.isEmpty ? nil : L("{} SSH key", model.keys.count)) {
+                        Menu {
+                            Button { generating = true } label: { Label(L("Buat key Ed25519"), systemImage: "plus") }
+                            Button { importing = true } label: { Label(L("Impor private key"), systemImage: "square.and.arrow.down") }
+                        } label: {
+                            Image(systemName: "plus")
+                                .font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.black.opacity(0.85))
+                                .frame(width: 40, height: 40).background(Circle().fill(Theme.brandGradient))
+                                .shadow(color: Theme.accent.opacity(0.35), radius: 10, y: 3)
                         }
                     }
+                    if model.keys.isEmpty {
+                        EmptyState(symbol: "key.horizontal.fill", title: L("Belum ada SSH key"),
+                                   text: L("Buat key Ed25519 baru atau impor private key OpenSSH.")) {
+                            Button { generating = true } label: { Label(L("Buat key"), systemImage: "sparkles") }
+                                .buttonStyle(PrimaryButtonStyle())
+                            Button { importing = true } label: { Label(L("Impor key"), systemImage: "square.and.arrow.down") }
+                                .buttonStyle(SecondaryButtonStyle())
+                        }
+                        .frame(maxWidth: .infinity).padding(.top, 30)
+                    } else {
+                        VStack(spacing: 10) { ForEach(model.keys) { k in row(k) } }
+                        Label(L("Private key tersimpan terenkripsi di vault. Pasang public key ke ~/.ssh/authorized_keys di server."),
+                              systemImage: "lock.shield")
+                            .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4)
+                    }
                 }
+                .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 30)
+                .animation(.djie, value: model.keys.map(\.id))
             }
-            .navigationTitle(L("Keychain"))
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button { generating = true } label: { Label(L("Buat key Ed25519"), systemImage: "plus") }
-                        Button { importing = true } label: { Label(L("Impor private key"), systemImage: "square.and.arrow.down") }
-                    } label: { Image(systemName: "plus") }
-                }
-            }
+            .djiePage()
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $generating) { GenerateKeySheet() }
             .sheet(isPresented: $importing) { ImportKeySheet() }
             .alert(L("Ganti nama key"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -50,28 +55,41 @@ struct KeychainView: View {
     }
 
     private func row(_ k: SshKey) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Image(systemName: "key.fill").foregroundStyle(Theme.accent)
-                Text(k.label).font(.body.weight(.medium))
-                Spacer()
-                Text(k.keyType.replacingOccurrences(of: "ssh-", with: "")).font(.caption).foregroundStyle(.secondary)
+        HStack(spacing: 14) {
+            Image(systemName: "key.horizontal.fill")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.brandGradient)
+                .frame(width: 44, height: 44)
+                .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(k.label).font(.system(.body, design: .rounded).weight(.semibold)).lineLimit(1)
+                    Text(k.keyType.replacingOccurrences(of: "ssh-", with: "").uppercased())
+                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Theme.ink.opacity(0.08), in: Capsule())
+                        .foregroundStyle(.secondary)
+                }
+                Text(k.fingerprint).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
-            Text(k.fingerprint).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            Spacer(minLength: 4)
+            Button { UIPasteboard.general.string = k.publicKey; model.flash(L("Public key disalin")) } label: {
+                Image(systemName: "doc.on.doc").font(.system(size: 14, weight: .semibold))
+                    .frame(width: 34, height: 34).background(Theme.ink.opacity(0.07), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L("Salin public key"))
         }
+        .padding(14)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.cardStroke))
         .contextMenu {
             Button { UIPasteboard.general.string = k.publicKey; model.flash(L("Public key disalin")) } label: {
                 Label(L("Salin public key"), systemImage: "doc.on.doc")
             }
             ShareLink(item: k.publicKey) { Label(L("Bagikan public key"), systemImage: "square.and.arrow.up") }
             Button { newLabel = k.label; renaming = k } label: { Label(L("Ganti nama"), systemImage: "pencil") }
-            Button(role: .destructive) { model.deleteKey(k) } label: { Label(L("Hapus"), systemImage: "trash") }
-        }
-        .swipeActions {
-            Button(role: .destructive) { model.deleteKey(k) } label: { Label(L("Hapus"), systemImage: "trash") }
-            Button { UIPasteboard.general.string = k.publicKey; model.flash(L("Public key disalin")) } label: {
-                Label(L("Salin"), systemImage: "doc.on.doc")
-            }.tint(.blue)
+            Button(role: .destructive) { withAnimation(.djie) { model.deleteKey(k) } } label: { Label(L("Hapus"), systemImage: "trash") }
         }
     }
 }

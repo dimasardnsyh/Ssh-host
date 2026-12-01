@@ -39,7 +39,44 @@ final class AppModel {
     init() {
         Config.prepareEnvironment()
         phase = vaultExists(path: Config.vaultPath) ? .locked : .welcome
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-DjieDemo") { loadDemo() }
+        #endif
     }
+
+    #if DEBUG
+    /// Vault sementara berisi contoh data (build debug, argumen `-DjieDemo`). Vault asli tidak disentuh.
+    var demoTab: Int = {
+        let a = ProcessInfo.processInfo.arguments
+        return a.firstIndex(of: "-DjieDemoTab").flatMap { a.indices.contains($0 + 1) ? Int(a[$0 + 1]) : nil } ?? 0
+    }()
+
+    private func loadDemo() {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("djie-demo-\(UUID()).djie").path
+        guard let v = try? Vault.create(path: path, password: "demo-password") else { return }
+        let samples: [(String, String, String?, [String], String, String)] = [
+            ("prod-api", "10.0.1.10", "Production", ["api", "prod"], "#3FD0B4", "ubuntu"),
+            ("prod-db", "10.0.1.20", "Production", ["postgres"], "#F0616D", "postgres"),
+            ("staging", "staging.djie.id", "Staging", ["web"], "#5B9CF5", "deploy"),
+            ("homelab", "192.168.1.5", nil, ["pi"], "#9D7CF2", "pi"),
+            ("proxmox", "192.168.1.2", nil, [], "#F2A65A", "root"),
+        ]
+        let key = try? v.generateKey(label: "iPhone")
+        for (label, hostname, group, tags, color, user) in samples {
+            var h = Host.blank()
+            h.label = label; h.hostname = hostname; h.group = group; h.tags = tags; h.color = color; h.username = user
+            if label.hasPrefix("prod"), let key { h.auth = .key; h.keyId = key.id }
+            _ = try? v.upsertHost(host: h)
+        }
+        _ = try? v.generateKey(label: "MacBook")
+        _ = try? v.upsertSnippet(snippet: Snippet(id: "", label: "Cek disk", command: "df -h", updatedAt: 0, deleted: false))
+        _ = try? v.upsertSnippet(snippet: Snippet(id: "", label: "Update sistem", command: "sudo apt update && sudo apt upgrade -y", updatedAt: 0, deleted: false))
+        _ = try? v.upsertSnippet(snippet: Snippet(id: "", label: "Log nginx", command: "tail -f /var/log/nginx/error.log", updatedAt: 0, deleted: false))
+        vault = v
+        reload()
+        phase = .main
+    }
+    #endif
 
     // MARK: Vault
 

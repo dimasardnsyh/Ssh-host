@@ -15,12 +15,28 @@ extension Color {
         UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a)
         return String(format: "#%02X%02X%02X", Int(round(r * 255)), Int(round(g * 255)), Int(round(b * 255)))
     }
+
+    /// Warna yang berganti mengikuti mode terang / gelap.
+    static func adaptive(light: UIColor, dark: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
 }
+
+private func ui(_ hex: String, _ a: CGFloat = 1) -> UIColor { UIColor(Color(hex: hex)).withAlphaComponent(a) }
 
 enum Theme {
     static let accent = Color(hex: "#3FD0B4")
     static let accent2 = Color(hex: "#5B9CF5")
     static let accent3 = Color(hex: "#9D7CF2")
+    static let online = Color(hex: "#4ADE80")
+
+    /// Hitam di mode terang, putih di mode gelap — dipakai dengan opacity untuk garis & lapisan.
+    static let ink = Color.adaptive(light: .black, dark: .white)
+    static let bg = Color.adaptive(light: ui("#F4F6F9"), dark: ui("#07090E"))
+    static let card = Color.adaptive(light: .white, dark: UIColor.white.withAlphaComponent(0.05))
+    static let cardStroke = Color.adaptive(light: UIColor.black.withAlphaComponent(0.07), dark: UIColor.white.withAlphaComponent(0.09))
+    static let field = Color.adaptive(light: UIColor.black.withAlphaComponent(0.045), dark: UIColor.white.withAlphaComponent(0.06))
+
     static let hostColors = ["#3FD0B4", "#5B9CF5", "#9D7CF2", "#F2A65A", "#F0616D", "#8BD450", "#E879C6", "#94A3B8"]
     static let brandGradient = LinearGradient(colors: [accent, accent2, accent3], startPoint: .topLeading, endPoint: .bottomTrailing)
     /// Latar terminal (sama dengan tema bawaan macOS).
@@ -29,33 +45,259 @@ enum Theme {
 
 extension Animation {
     static let djie = Animation.spring(response: 0.42, dampingFraction: 0.86)
+    static let djieSnappy = Animation.spring(response: 0.26, dampingFraction: 0.8)
 }
 
-/// Kotak ikon host berwarna.
-struct HostBadge: View {
-    let color: String
-    var size: CGFloat = 36
+// MARK: - Kartu & latar
 
-    var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-            .fill(Color(hex: color).gradient)
-            .frame(width: size, height: size)
-            .overlay(Image(systemName: "server.rack").font(.system(size: size * 0.42, weight: .semibold)).foregroundStyle(.white))
+struct GlassCard: ViewModifier {
+    var padding: CGFloat = 16
+    var radius: CGFloat = 20
+    func body(content: Content) -> some View {
+        content
+            .padding(padding)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.cardStroke))
     }
 }
 
-/// Tombol utama penuh lebar dengan gradasi merek.
+extension View {
+    func glassCard(padding: CGFloat = 16, radius: CGFloat = 20) -> some View { modifier(GlassCard(padding: padding, radius: radius)) }
+
+    /// Latar halaman: warna dasar + cahaya merek samar di atas.
+    func djiePage() -> some View {
+        background {
+            ZStack(alignment: .top) {
+                Theme.bg
+                RadialGradient(colors: [Theme.accent.opacity(0.16), Theme.accent2.opacity(0.06), .clear],
+                               center: UnitPoint(x: 0.15, y: 0), startRadius: 0, endRadius: 420)
+                    .frame(height: 420)
+            }
+            .ignoresSafeArea()
+        }
+    }
+}
+
+/// Kolom isian dengan ikon di kiri.
+struct DjieField<Field: View>: View {
+    let icon: String
+    var error = false
+    @ViewBuilder let field: Field
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(focused ? AnyShapeStyle(Theme.brandGradient) : AnyShapeStyle(.secondary))
+                .frame(width: 20)
+            field.focused($focused).font(.body)
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 52)
+        .background(Theme.field, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(error ? AnyShapeStyle(Color.red.opacity(0.7)) : focused ? AnyShapeStyle(Theme.brandGradient) : AnyShapeStyle(Theme.cardStroke),
+                              lineWidth: focused || error ? 1.5 : 1)
+        )
+        .animation(.djieSnappy, value: focused)
+    }
+}
+
+// MARK: - Tombol
+
+/// Tombol utama: gradien merek dengan glow; abu-abu netral saat nonaktif.
 struct PrimaryButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var enabled
+    var height: CGFloat = 54
 
     func makeBody(configuration: Configuration) -> some View {
+        Styled(configuration: configuration, height: height)
+    }
+
+    private struct Styled: View {
+        let configuration: Configuration
+        let height: CGFloat
+        @Environment(\.isEnabled) private var enabled
+
+        var body: some View {
+            configuration.label
+                .font(.system(.headline, design: .rounded))
+                .foregroundStyle(enabled ? Color.black.opacity(0.85) : Color.secondary)
+                .frame(maxWidth: .infinity, minHeight: height)
+                .background {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(enabled ? AnyShapeStyle(Theme.brandGradient) : AnyShapeStyle(Theme.field))
+                }
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(enabled ? AnyShapeStyle(.white.opacity(0.25)) : AnyShapeStyle(Theme.cardStroke)))
+                .shadow(color: Theme.accent.opacity(enabled ? 0.35 : 0), radius: 16, y: 6)
+                .scaleEffect(configuration.isPressed ? 0.97 : 1)
+                .animation(.djieSnappy, value: configuration.isPressed)
+                .animation(.djie, value: enabled)
+        }
+    }
+}
+
+/// Tombol kedua: lapisan netral.
+struct SecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
-            .foregroundStyle(.black.opacity(0.85))
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Theme.brandGradient, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .opacity(enabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.djie, value: configuration.isPressed)
+            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(Theme.ink.opacity(configuration.isPressed ? 0.12 : 0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.cardStroke))
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.djieSnappy, value: configuration.isPressed)
+    }
+}
+
+/// Tombol ikon bulat kecil (toolbar halaman).
+struct CircleIconButton: View {
+    let symbol: String
+    var prominent = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(prominent ? Color.black.opacity(0.85) : Color.primary)
+                .frame(width: 40, height: 40)
+                .background {
+                    if prominent { Circle().fill(Theme.brandGradient) } else { Circle().fill(Theme.ink.opacity(0.08)) }
+                }
+                .shadow(color: prominent ? Theme.accent.opacity(0.35) : .clear, radius: 10, y: 3)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Komponen kecil
+
+/// Kotak ikon host: squircle bergradien dengan huruf awal.
+struct HostBadge: View {
+    let color: String
+    var title: String = ""
+    var size: CGFloat = 44
+
+    var body: some View {
+        let c = Color(hex: color)
+        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+            .fill(LinearGradient(colors: [c, c.opacity(0.65)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .frame(width: size, height: size)
+            .overlay {
+                if let ch = title.trimmingCharacters(in: .whitespaces).first {
+                    Text(String(ch).uppercased()).font(.system(size: size * 0.42, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                } else {
+                    Image(systemName: "server.rack").font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(.white)
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).strokeBorder(.white.opacity(0.18)))
+            .shadow(color: c.opacity(0.35), radius: 8, y: 3)
+    }
+}
+
+/// Label kecil kapital untuk judul grup.
+struct SectionCaps: View {
+    let title: String
+    var count: Int?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title.uppercased()).font(.system(size: 12, weight: .bold, design: .rounded)).tracking(1.2).foregroundStyle(.secondary)
+            if let count {
+                Text("\(count)").font(.system(size: 11, weight: .bold, design: .rounded))
+                    .padding(.horizontal, 7).padding(.vertical, 2)
+                    .background(Theme.ink.opacity(0.08), in: Capsule())
+                    .foregroundStyle(.secondary)
+            }
+            Rectangle().fill(Theme.cardStroke).frame(height: 1)
+        }
+    }
+}
+
+/// Judul halaman besar dengan subjudul dan tombol di kanan.
+struct PageHeader<Trailing: View>: View {
+    let title: String
+    var subtitle: String?
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 32, weight: .bold, design: .rounded))
+                if let subtitle {
+                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary).contentTransition(.numericText())
+                }
+            }
+            Spacer()
+            trailing
+        }
+    }
+}
+
+/// Keadaan kosong dengan ikon bercahaya.
+struct EmptyState<Actions: View>: View {
+    let symbol: String
+    let title: String
+    let text: String
+    @ViewBuilder var actions: Actions
+    @State private var pulse = false
+
+    var body: some View {
+        VStack(spacing: 14) {
+            ZStack {
+                ForEach(0..<3) { i in
+                    Circle().stroke(Theme.accent.opacity(0.3), lineWidth: 1)
+                        .frame(width: 76, height: 76)
+                        .scaleEffect(pulse ? 2 : 1)
+                        .opacity(pulse ? 0 : 0.8)
+                        .animation(.easeOut(duration: 2.6).repeatForever(autoreverses: false).delay(Double(i) * 0.85), value: pulse)
+                }
+                Image(systemName: symbol)
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(Theme.brandGradient)
+                    .frame(width: 76, height: 76)
+                    .background(Theme.card, in: Circle())
+                    .overlay(Circle().strokeBorder(Theme.cardStroke))
+            }
+            .frame(height: 150)
+            Text(title).font(.system(.title3, design: .rounded).bold())
+            Text(text).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            VStack(spacing: 10) { actions }.padding(.top, 8)
+        }
+        .padding(.horizontal, 28)
+        .frame(maxWidth: 420)
+        .onAppear { pulse = true }
+    }
+}
+
+/// Bergoyang saat `trigger` bertambah (password salah).
+struct Shake: GeometryEffect {
+    var animatableData: CGFloat
+    init(trigger: Int) { animatableData = CGFloat(trigger) }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 10 * sin(animatableData * .pi * 6), y: 0))
+    }
+}
+
+struct StrengthBar: View {
+    let level: Int
+    private let labels = [L("Terlalu pendek"), L("Lemah"), L("Cukup"), L("Kuat"), L("Sangat kuat")]
+    private var color: Color { [Color.red, .orange, .yellow, Theme.accent, Theme.accent][level] }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 4) {
+                ForEach(0..<4) { i in
+                    Capsule().fill(i < level ? color : Theme.ink.opacity(0.1)).frame(height: 4)
+                }
+            }
+            Text(labels[level]).font(.caption2.weight(.medium)).foregroundStyle(.secondary).frame(width: 84, alignment: .trailing)
+        }
+        .animation(.djie, value: level)
     }
 }

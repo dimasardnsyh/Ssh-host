@@ -18,6 +18,20 @@ pub fn show_start(ctx: &Ctx) {
         demo(ctx);
         return;
     }
+    // Build debug saja: uji halaman "Vault ditemukan di Google Drive" dengan mock-drive
+    #[cfg(debug_assertions)]
+    if let Ok(email) = std::env::var("DJIE_TEST_RESTORE") {
+        let c = ctx.clone();
+        glib::spawn_future_local(async move {
+            if let Ok(Some(id)) = crate::google::find_vault().await {
+                if let Ok(blob) = crate::google::download(id).await {
+                    *c.pending_email.borrow_mut() = Some(email);
+                    show_restore(&c, blob);
+                }
+            }
+        });
+        return show_welcome(ctx);
+    }
     if djie_core::vault_exists(config::vault_path()) { show_lock(ctx) } else { show_welcome(ctx) }
 }
 
@@ -88,6 +102,9 @@ fn demo(ctx: &Ctx) {
         }
     }
     let _ = v.generate_key("Laptop Linux".into());
+    if let Ok(e) = std::env::var("DJIE_TEST_GOOGLE_EMAIL") {
+        let _ = v.set_account_email(Some(e));
+    }
     for (label, cmd) in [("Cek disk", "df -h"), ("Update sistem", "sudo apt update && sudo apt upgrade -y")] {
         let _ = v.upsert_snippet(djie_core::Snippet { id: String::new(), label: label.into(), command: cmd.into(), updated_at: 0, deleted: false });
     }
@@ -211,16 +228,30 @@ pub fn show_welcome(ctx: &Ctx) {
     tag.set_margin_top(10);
     col.append(&tag);
 
-    let start = gtk::Button::with_label(if crate::i18n::english() { "Get Started" } else { "Mulai" });
-    start.add_css_class("suggested-action");
+    let google = gtk::Button::builder().margin_top(40).build();
+    google.set_child(Some(&adw::ButtonContent::builder().icon_name("web-browser-symbolic").label(tr!("Masuk dengan Google")).build()));
+    google.add_css_class("suggested-action");
+    google.add_css_class("pill");
+    let error = gtk::Label::builder().wrap(true).justify(gtk::Justification::Center).visible(false).build();
+    error.add_css_class("djie-error");
+    {
+        let (c, err) = (ctx.clone(), error.clone());
+        google.connect_clicked(move |b| sign_in_google(&c, b, &err));
+    }
+    col.append(&google);
+    let start = gtk::Button::with_label(&tr!("Pakai tanpa akun"));
     start.add_css_class("pill");
-    start.set_margin_top(40);
+    start.set_margin_top(12);
     let c = ctx.clone();
-    start.connect_clicked(move |_| show_create(&c));
+    start.connect_clicked(move |_| {
+        *c.pending_email.borrow_mut() = None;
+        show_create(&c)
+    });
     col.append(&start);
+    col.append(&error);
 
     let note = gtk::Label::new(Some(&tr!(
-        "Data host dienkripsi di perangkatmu. Sync lewat Google Drive menyusul di versi Linux."
+        "Data host dienkripsi di perangkatmu. Login Google hanya untuk sync lewat Google Drive milikmu."
     )));
     note.add_css_class("djie-hint");
     note.set_wrap(true);
@@ -233,6 +264,141 @@ pub fn show_welcome(ctx: &Ctx) {
     col.append(&lang);
 
     set_page(ctx, "welcome", &scroll);
+}
+
+/// Masuk Google → bila ada vault di Drive: halaman pulihkan; bila belum: buat master password.
+fn sign_in_google(ctx: &Ctx, button: &gtk::Button, error: &gtk::Label) {
+    button.set_sensitive(false);
+    error.set_visible(false);
+    let (c, b, err) = (ctx.clone(), button.clone(), error.clone());
+    glib::spawn_future_local(async move {
+        let win: gtk::Window = c.window.clone().upcast();
+        let res: Result<(String, Option<Vec<u8>>), crate::google::GError> = async {
+            let acc = crate::google::sign_in(&win).await?;
+            let blob = match crate::google::find_vault().await? {
+                Some(id) => Some(crate::google::download(id).await?),
+                None => None,
+            };
+            Ok((acc.email, blob))
+        }
+        .await;
+        b.set_sensitive(true);
+        c.window.present();
+        match res {
+            Ok((email, blob)) => {
+                *c.pending_email.borrow_mut() = Some(email);
+                match blob {
+                    Some(blob) => show_restore(&c, blob),
+                    None => show_create(&c),
+                }
+            }
+            Err(crate::google::GError::Cancelled) => {}
+            Err(e) => {
+                err.set_label(&e.to_string());
+                err.set_visible(true);
+            }
+        }
+    });
+}
+
+// ---- Pulihkan dari Google Drive ----
+
+fn show_restore(ctx: &Ctx, blob: Vec<u8>) {
+    let (scroll, col) = column();
+    col.set_halign(gtk::Align::Center);
+    let icon = gtk::Image::from_icon_name("folder-download-symbolic");
+    icon.set_pixel_size(40);
+    icon.add_css_class("accent");
+    col.append(&icon);
+    let title = gtk::Label::new(Some(&tr!("Vault ditemukan di Google Drive")));
+    title.add_css_class("djie-title");
+    title.set_margin_top(14);
+    col.append(&title);
+    let sub = gtk::Label::builder()
+        .label(tr!("Masukkan master password yang kamu pakai di perangkat lain untuk memulihkan host dan SSH key."))
+        .wrap(true)
+        .justify(gtk::Justification::Center)
+        .build();
+    sub.add_css_class("djie-muted");
+    sub.set_margin_top(6);
+    col.append(&sub);
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    row.set_margin_top(24);
+    let pw = password_entry(&tr!("Master password"));
+    let go = gtk::Button::from_icon_name("go-next-symbolic");
+    go.add_css_class("suggested-action");
+    go.add_css_class("circular");
+    row.append(&pw);
+    row.append(&go);
+    col.append(&row);
+    let error = gtk::Label::new(None);
+    error.add_css_class("djie-error");
+    error.set_visible(false);
+    error.set_margin_top(10);
+    col.append(&error);
+    let fresh = gtk::Button::with_label(&tr!("Mulai vault baru saja"));
+    fresh.add_css_class("flat");
+    fresh.set_margin_top(24);
+    {
+        let c = ctx.clone();
+        fresh.connect_clicked(move |_| show_create(&c));
+    }
+    col.append(&fresh);
+
+    let blob = std::rc::Rc::new(blob);
+    let run = {
+        let (ctx, pw, go, error) = (ctx.clone(), pw.clone(), go.clone(), error.clone());
+        move || {
+            let password = pw.text().to_string();
+            if password.is_empty() || !go.is_sensitive() {
+                return;
+            }
+            go.set_sensitive(false);
+            let data = (*blob).clone();
+            let (ctx, pw, go, error) = (ctx.clone(), pw.clone(), go.clone(), error.clone());
+            glib::spawn_future_local(async move {
+                let path = config::vault_path();
+                let res = gio::spawn_blocking(move || {
+                    // Tulis salinan Drive sebagai vault lokal (0600), lalu buka dengan password
+                    {
+                        use std::io::Write;
+                        use std::os::unix::fs::OpenOptionsExt;
+                        let mut f = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&path).map_err(|e| e.to_string())?;
+                        f.write_all(&data).map_err(|e| e.to_string())?;
+                    }
+                    Vault::unlock(path.clone(), password).map_err(|e| {
+                        let _ = std::fs::remove_file(&path);
+                        match e {
+                            djie_core::CoreError::WrongPassword => tr!("Master password salah"),
+                            other => crate::i18n::msg(&other.to_string()),
+                        }
+                    })
+                })
+                .await;
+                go.set_sensitive(true);
+                match res {
+                    Ok(Ok(vault)) => {
+                        if let Some(e) = ctx.pending_email.borrow_mut().take() {
+                            let _ = vault.set_account_email(Some(e));
+                        }
+                        finish(&ctx, vault);
+                    }
+                    Ok(Err(msg)) => {
+                        error.set_label(&msg);
+                        error.set_visible(true);
+                        pw.set_text("");
+                        pw.grab_focus();
+                    }
+                    Err(_) => {}
+                }
+            });
+        }
+    };
+    let r = run.clone();
+    go.connect_clicked(move |_| r());
+    pw.connect_activate(move |_| run());
+    set_page(ctx, "restore", &scroll);
+    pw.grab_focus();
 }
 
 // ---- Buat master password ----
@@ -277,7 +443,14 @@ pub fn show_create(ctx: &Ctx) {
     let title = label(&tr!("Buat master password"), "djie-title");
     title.set_margin_top(14);
     col.append(&title);
-    let sub = label(&tr!("Password ini mengunci semua host dan SSH key di perangkat ini."), "djie-muted");
+    let pending = ctx.pending_email.borrow().clone();
+    let sub = label(
+        &match &pending {
+            Some(e) => format!("{} {}", tr!("Masuk sebagai {}.", e), tr!("Password ini mengunci vault-mu dan tidak pernah dikirim ke Google.")),
+            None => tr!("Password ini mengunci semua host dan SSH key di perangkat ini."),
+        },
+        "djie-muted",
+    );
     sub.set_margin_top(6);
     col.append(&sub);
 
@@ -351,7 +524,12 @@ pub fn show_create(ctx: &Ctx) {
             glib::spawn_future_local(async move {
                 let res = gio::spawn_blocking(move || Vault::create(config::vault_path(), password)).await;
                 match res {
-                    Ok(Ok(vault)) => finish(&ctx, vault),
+                    Ok(Ok(vault)) => {
+                        if let Some(e) = ctx.pending_email.borrow_mut().take() {
+                            let _ = vault.set_account_email(Some(e));
+                        }
+                        finish(&ctx, vault)
+                    }
                     Ok(Err(e)) => {
                         error.set_label(&crate::i18n::msg(&e.to_string()));
                         error.set_visible(true);

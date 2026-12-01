@@ -193,5 +193,11 @@
  "{} server": "{} server(s)",
  "Isi (Tab)": "Fill (Tab)",
  "Isi password sudo untuk {}?": "Fill the sudo password for {}?",
- "Riwayat hanya tersimpan di komputer ini dan dipakai untuk saran autocomplete.": "History stays on this computer only and is used for autocomplete suggestions."
+ "Riwayat hanya tersimpan di komputer ini dan dipakai untuk saran autocomplete.": "History stays on this computer only and is used for autocomplete suggestions.",
+ "Masuk sebagai {}.": "Signed in as {}.",
+ "Masuk sebagai {}": "Signed in as {}",
+ "Vault terenkripsi tersinkron lewat Google Drive milikmu (folder app tersembunyi).": "Your encrypted vault syncs through your own Google Drive (hidden app folder).",
+ "{} mnt lalu": "{} min ago",
+ "{} jam lalu": "{} h ago",
+ "Tim menyusul di versi Linux.": "Team is coming to the Linux version."
 }

@@ -78,7 +78,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     list.connect_row_selected(|_, _| {});
     let list_scroll = gtk::ScrolledWindow::builder().vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&list).build();
 
-    let soon = gtk::Label::new(Some(&tr!("Tim dan sync Google menyusul di versi Linux.")));
+    let soon = gtk::Label::new(Some(&tr!("Tim menyusul di versi Linux.")));
     soon.add_css_class("djie-hint");
     soon.set_wrap(true);
     soon.set_xalign(0.0);
@@ -94,9 +94,8 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     footer.set_margin_start(10);
     footer.set_margin_end(10);
     footer.set_margin_bottom(10);
-    let local_label = gtk::Label::builder().label(tr!("Vault lokal")).xalign(0.0).hexpand(true).build();
-    local_label.add_css_class("djie-hint");
-    footer.append(&local_label);
+    // Status sync Google Drive + menu akun
+    footer.append(&crate::sync::status_button(ctx));
     footer.append(&language_button(ctx, false));
     footer.append(&lock);
 

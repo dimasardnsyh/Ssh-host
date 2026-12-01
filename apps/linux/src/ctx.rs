@@ -30,6 +30,8 @@ pub struct App {
     vetoes: RefCell<Vec<(adw::TabPage, Rc<dyn Fn() -> bool>)>>,
     /// Sembunyikan alamat host (privasi saat berbagi layar).
     pub hide_addresses: Cell<bool>,
+    /// Email Google dari login di layar awal (dipasang ke vault yang dibuat / dipulihkan).
+    pub pending_email: RefCell<Option<String>>,
 }
 
 impl App {
@@ -51,6 +53,7 @@ impl App {
             closers: RefCell::new(Vec::new()),
             vetoes: RefCell::new(Vec::new()),
             hide_addresses: Cell::new(false),
+            pending_email: RefCell::new(None),
         })
     }
 

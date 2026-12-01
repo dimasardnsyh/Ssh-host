@@ -1160,6 +1160,7 @@ dependencies = [
  "libadwaita",
  "libc",
  "serde_json",
+ "tokio",
  "uuid",
  "vte4",
 ]

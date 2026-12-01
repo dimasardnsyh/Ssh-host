@@ -9,7 +9,7 @@ use djie_core::ChangelogRelease;
 use crate::ctx::Ctx;
 use crate::{page, theme};
 
-pub fn build(_ctx: &Ctx) -> gtk::Widget {
+pub fn build(ctx: &Ctx) -> gtk::Widget {
     let (root, body) = page::scaffold(&tr!("Tentang"), &tr!("Semua servermu, satu terminal."), &[]);
 
     // ---- Identitas app ----
@@ -29,6 +29,44 @@ pub fn build(_ctx: &Ctx) -> gtk::Widget {
     names.append(&v);
     head.append(&names);
     body.append(&head);
+
+    // Tautan
+    let links = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).max_children_per_line(4).column_spacing(8).row_spacing(8).build();
+    for (title, icon, url) in [
+        (tr!("Website"), "web-browser-symbolic", "https://masadjie.github.io/djie-shell/"),
+        (tr!("GitHub"), "applications-engineering-symbolic", "https://github.com/masadjie/djie-shell"),
+        (tr!("Catatan rilis"), "starred-symbolic", "https://github.com/masadjie/djie-shell/releases"),
+        (tr!("Laporkan bug"), "dialog-warning-symbolic", "https://github.com/masadjie/djie-shell/issues"),
+    ] {
+        let b = gtk::Button::builder().build();
+        b.set_child(Some(&adw::ButtonContent::builder().icon_name(icon).label(title).build()));
+        b.add_css_class("pill");
+        let c = ctx.clone();
+        b.connect_clicked(move |_| c.open_url(url));
+        links.append(&b);
+    }
+    body.append(&links);
+
+    // Rincian teknis
+    let info = gtk::ListBox::new();
+    info.add_css_class("boxed-list");
+    info.set_selection_mode(gtk::SelectionMode::None);
+    for (k, v) in [
+        (tr!("Dibuat oleh"), "Adjie Kurniawan".to_string()),
+        (tr!("Antarmuka"), "GTK4 + libadwaita".to_string()),
+        (tr!("Inti"), "djie-core · Rust".to_string()),
+        (tr!("Enkripsi"), "Argon2id + XChaCha20-Poly1305".to_string()),
+        (tr!("Terminal"), "VTE · OpenSSH".to_string()),
+        (tr!("Lisensi"), "MIT".to_string()),
+    ] {
+        let row = adw::ActionRow::builder().title(k).build();
+        let l = gtk::Label::new(Some(&v));
+        l.add_css_class("djie-muted");
+        l.set_selectable(true);
+        row.add_suffix(&l);
+        info.append(&row);
+    }
+    body.append(&info);
 
     body.append(&changelog_view());
     root

@@ -166,5 +166,7 @@
  "Tutup semua": "Collapse all",
  "VERSI INI": "THIS VERSION",
  "{} perubahan": "{} changes",
- "Versi {} · core {}": "Version {} · core {}"
+ "Versi {} · core {}": "Version {} · core {}",
+ "Lisensi": "License",
+ "Mencari sesi di komputer ini…": "Searching for sessions on this computer…"
 }

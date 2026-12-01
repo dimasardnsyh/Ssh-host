@@ -7,10 +7,11 @@ use crate::ctx::{App, Ctx};
 use crate::{hosts, keychain, onboarding, snippets, terminal, theme};
 
 /// Halaman sidebar MVP: (id, judul, ikon).
-const SECTIONS: [(&str, &str, &str); 4] = [
+const SECTIONS: &[(&str, &str, &str)] = &[
     ("hosts", "Hosts", "network-server-symbolic"),
     ("keychain", "Keychain", "dialog-password-symbolic"),
     ("snippets", "Snippets", "accessories-text-editor-symbolic"),
+    ("donate", "Donasi", "emblem-favorite-symbolic"),
     ("about", "Tentang", "help-about-symbolic"),
 ];
 
@@ -55,7 +56,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     let list = gtk::ListBox::new();
     list.add_css_class("navigation-sidebar");
     list.add_css_class("djie-sidebar");
-    for (_, title, icon) in SECTIONS {
+    for &(_, title, icon) in SECTIONS {
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.append(&gtk::Image::from_icon_name(icon));
         row.append(&gtk::Label::new(Some(&tr!(title))));
@@ -107,6 +108,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     ctx.pages.add_named(&hosts::build(ctx), Some("hosts"));
     ctx.pages.add_named(&keychain::build(ctx), Some("keychain"));
     ctx.pages.add_named(&snippets::build(ctx), Some("snippets"));
+    ctx.pages.add_named(&crate::donate::build(ctx), Some("donate"));
     ctx.pages.add_named(&crate::about::build(ctx), Some("about"));
     // Sorot baris sidebar sesuai halaman
     let l = list.clone();

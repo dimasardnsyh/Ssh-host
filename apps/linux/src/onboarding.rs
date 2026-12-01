@@ -43,6 +43,18 @@ fn demo(ctx: &Ctx) {
         h.username = user.into();
         let _ = v.upsert_host(h);
     }
+    // DJIE_DEMO_SSH=user:password@host : tambah host sungguhan untuk tes (SFTP, info server, …)
+    if let Some((cred, host)) = std::env::var("DJIE_DEMO_SSH").ok().and_then(|s| s.rsplit_once('@').map(|(a, b)| (a.to_string(), b.to_string()))) {
+        let (user, pass) = cred.split_once(':').map(|(u, p)| (u.to_string(), Some(p.to_string()))).unwrap_or((cred.clone(), None));
+        let mut h = crate::ctx::blank_host();
+        h.label = "test-server".into();
+        h.hostname = host;
+        h.username = user;
+        h.password = pass;
+        h.color = "#22C55E".into();
+        h.group = Some("Lab".into());
+        let _ = v.upsert_host(h);
+    }
     let _ = v.generate_key("Laptop Linux".into());
     for (label, cmd) in [("Cek disk", "df -h"), ("Update sistem", "sudo apt update && sudo apt upgrade -y")] {
         let _ = v.upsert_snippet(djie_core::Snippet { id: String::new(), label: label.into(), command: cmd.into(), updated_at: 0, deleted: false });
@@ -50,6 +62,10 @@ fn demo(ctx: &Ctx) {
     finish(ctx, v);
     if let Ok(page) = std::env::var("DJIE_DEMO_PAGE") {
         ctx.show_page(&page);
+    }
+    // DJIE_DEMO_DIALOG=import : buka dialog untuk tes tampilan
+    if std::env::var("DJIE_DEMO_DIALOG").as_deref() == Ok("import") {
+        crate::import::open(ctx);
     }
     if std::env::var_os("DJIE_DEMO_LOCAL").is_some() {
         crate::terminal::open_local(ctx);

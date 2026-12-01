@@ -41,6 +41,11 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     add.set_tooltip_text(Some(&tr!("Host Baru (Ctrl+Shift+N)")));
     let c = ctx.clone();
     add.connect_clicked(move |_| editor::open(&c, None));
+    let import = gtk::Button::builder().valign(gtk::Align::Center).tooltip_text(tr!("Impor host")).build();
+    import.set_child(Some(&adw::ButtonContent::builder().icon_name("document-open-symbolic").label(tr!("Impor")).build()));
+    let c = ctx.clone();
+    import.connect_clicked(move |_| crate::import::open(&c));
+    header.append(&import);
     header.append(&add);
     root.append(&header);
 

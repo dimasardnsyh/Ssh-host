@@ -18,6 +18,7 @@ vte = { package = "vte4", version = "0.9" }
 uuid = { version = "1", features = ["v4"] }
 libc = "0.2"
 serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "macros"] }
 
 [profile.release]
 lto = true

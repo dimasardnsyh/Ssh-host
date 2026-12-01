@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use adw::prelude::*;
-use djie_core::{Host, SshKey, Snippet, Vault};
+use djie_core::{AuthMethod, Host, SshKey, SshTarget, Snippet, Vault};
 
 use crate::terminal::Session;
 
@@ -58,6 +58,11 @@ impl App {
         self.toasts.add_toast(t);
     }
 
+    /// Buka URL di browser bawaan.
+    pub fn open_url(&self, url: &str) {
+        gtk::UriLauncher::new(url).launch(Some(&self.window), gtk::gio::Cancellable::NONE, |_| {});
+    }
+
     pub fn error(&self, e: impl std::fmt::Display) {
         self.toast(&crate::i18n::msg(&e.to_string()));
     }
@@ -85,6 +90,27 @@ impl App {
 
     pub fn snippets(&self) -> Vec<Snippet> {
         self.vault().map(|v| v.snippets()).unwrap_or_default()
+    }
+
+    /// Target SSH untuk core (SFTP, info server, tunnel, …) — sama dengan `sshTarget` di Mac.
+    pub fn ssh_target(&self, h: &Host) -> SshTarget {
+        let key = h.key_id.as_ref().and_then(|id| self.keys().into_iter().find(|k| &k.id == id));
+        SshTarget {
+            hostname: h.hostname.clone(),
+            port: h.port,
+            username: h.username.clone(),
+            password: if h.auth == AuthMethod::Password { h.password.clone() } else { None },
+            private_key: if h.auth == AuthMethod::Key { key.as_ref().map(|k| k.private_key.clone()) } else { None },
+            passphrase: if h.auth == AuthMethod::Key { key.and_then(|k| k.passphrase) } else { None },
+            use_agent: true,
+            proxy: h.proxy.clone(),
+        }
+    }
+
+    /// (jump host, target) untuk `connect_via`.
+    pub fn targets(&self, h: &Host) -> (Option<SshTarget>, SshTarget) {
+        let jump = h.jump_host_id.as_ref().and_then(|id| self.host(id)).map(|j| self.ssh_target(&j));
+        (jump, self.ssh_target(h))
     }
 
     pub fn host(&self, id: &str) -> Option<Host> {

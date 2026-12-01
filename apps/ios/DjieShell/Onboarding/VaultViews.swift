@@ -4,11 +4,10 @@ import SwiftUI
 private struct Brand: View {
     var body: some View {
         VStack(spacing: 14) {
-            Image(systemName: "chevron.right.2")
-                .font(.system(size: 40, weight: .bold))
-                .foregroundStyle(Theme.brandGradient)
+            Image("Logo")
+                .resizable()
                 .frame(width: 88, height: 88)
-                .background(Color(uiColor: Theme.terminalBg), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .shadow(color: Theme.accent.opacity(0.35), radius: 24)
             Text("Djie Shell").font(.largeTitle.bold())
         }

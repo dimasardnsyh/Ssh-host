@@ -5,6 +5,7 @@ struct HostsView: View {
     @State private var query = ""
     @State private var editing: Host?
     @State private var importing = false
+    @AppStorage("hosts.dashboard") private var dashboardMode = false
 
     private var filtered: [Host] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
@@ -29,6 +30,12 @@ struct HostsView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     PageHeader(title: "Hosts", subtitle: subtitle) {
                         HStack(spacing: 10) {
+                            if !model.hosts.isEmpty {
+                                CircleIconButton(symbol: dashboardMode ? "list.bullet" : "gauge.with.dots.needle.67percent") {
+                                    withAnimation(.djie) { dashboardMode.toggle() }
+                                }
+                                .accessibilityLabel(dashboardMode ? L("Daftar host") : L("Dashboard"))
+                            }
                             CircleIconButton(symbol: "square.and.arrow.down") { importing = true }
                                 .accessibilityLabel(L("Impor host"))
                             CircleIconButton(symbol: "plus", prominent: true) { editing = .blank() }
@@ -51,6 +58,9 @@ struct HostsView: View {
                             Text(L("Tidak ada host yang cocok dengan “{}”", query))
                                 .foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)
                         }
+                        if dashboardMode {
+                            DashboardGrid(hosts: filtered)
+                        } else {
                         ForEach(grouped, id: \.0) { group, hosts in
                             VStack(alignment: .leading, spacing: 10) {
                                 SectionCaps(title: group.isEmpty ? "Hosts" : group, count: hosts.count)
@@ -63,6 +73,7 @@ struct HostsView: View {
                                 }
                             }
                         }
+                        }
                     }
                 }
                 .padding(.horizontal, 18)
@@ -72,6 +83,10 @@ struct HostsView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .djiePage()
+            .onAppear { if dashboardMode { model.dashboard.start(model) } }
+            .onDisappear { model.dashboard.stop() }
+            .onChange(of: dashboardMode) { _, on in if on { model.dashboard.start(model) } else { model.dashboard.stop() } }
+            .onChange(of: model.hosts.map(\.id)) { _, _ in if dashboardMode { model.dashboard.start(model) } }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { route in
                 switch route {
@@ -91,6 +106,9 @@ struct HostsView: View {
     }
 
     private var subtitle: String {
+        if dashboardMode && model.dashboard.running {
+            return L("{} online · {} offline", model.dashboard.online, model.dashboard.offline)
+        }
         let base = L("{} server", model.hosts.count)
         return online > 0 ? base + " · " + L("{} terhubung", online) : base
     }

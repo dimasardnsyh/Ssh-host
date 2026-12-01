@@ -152,5 +152,10 @@
  "Pause": "Pause",
  "Lanjutkan": "Resume",
  "Up": "Up",
- "Pull image": "Pull images"
+ "Pull image": "Pull images",
+ "Daftar host": "Host list",
+ "{} online · {} offline": "{} online · {} offline",
+ "online": "online",
+ "offline": "offline",
+ "perlu perhatian": "need attention"
 }

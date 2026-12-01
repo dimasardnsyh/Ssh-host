@@ -63,6 +63,8 @@ final class AppModel {
     /// Panel Info & Kelola Server yang terbuka, per host.
     var serverPanels: [ServerPanel] = []
     var dockerPanels: [DockerPanel] = []
+    /// Status live semua server (mode Dashboard di halaman Hosts).
+    let dashboard = DashboardModel()
     /// Tumpukan navigasi tab Hosts.
     var routes: [Route] = []
     var toast: String?
@@ -192,6 +194,7 @@ final class AppModel {
 
     func lock() {
         syncTask?.cancel()
+        dashboard.stop()
         let sftp = sftpSessions, panels = serverPanels, docker = dockerPanels
         sftpSessions = []
         serverPanels = []

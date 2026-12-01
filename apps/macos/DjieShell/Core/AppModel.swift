@@ -733,6 +733,19 @@ final class AppModel {
         changed()
     }
 
+    // MARK: Impor host
+
+    func importCheck(_ hosts: [ImportedHost]) -> [ImportedHost] {
+        vault?.importCheck(hosts: hosts) ?? hosts
+    }
+
+    func importHosts(_ hosts: [ImportedHost]) throws -> ImportReport {
+        guard let vault else { throw CoreError.NotFound }
+        let report = try vault.importHosts(hosts: hosts)
+        changed()
+        return report
+    }
+
     func renameKey(_ key: SshKey, to label: String) {
         try? vault?.renameKey(id: key.id, label: label)
         changed(animated: false)

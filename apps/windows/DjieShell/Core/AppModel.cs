@@ -673,6 +673,15 @@ internal sealed class AppModel
         DataChanged();
     }
 
+    public ImportedHost[] ImportCheck(ImportedHost[] hosts) => _vault?.ImportCheck(hosts) ?? hosts;
+
+    public ImportReport ImportHosts(ImportedHost[] hosts)
+    {
+        var r = _vault!.ImportHosts(hosts);
+        DataChanged();
+        return r;
+    }
+
     public void RenameKey(SshKey k, string label) { try { _vault?.RenameKey(k.Id, label); } catch { } DataChanged(); }
     public void DeleteKey(SshKey k) { try { _vault?.DeleteKey(k.Id); } catch { } DataChanged(); }
 

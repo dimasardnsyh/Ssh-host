@@ -49,7 +49,9 @@ internal sealed class HostsPage : PageBase
         var search = Ui.Search(L.T("Cari host, IP, tag…"), _query, q => { _query = q; Render(); }, M.EditingHost == null ? 220 : 160);
         var add = Ui.Primary(L.T("Host Baru"), G.Add, () => M.Edit(HostExt.Blank()));
         ToolTipService.SetToolTip(add, L.T("Host baru (Ctrl+N)"));
-        var right = Ui.Row(8, layout, eye, search, add);
+        var import = Ui.IconBtn(G.Download, L.T("Impor dari PuTTY, WinSCP, MobaXterm, ssh config…"), () => _ = ImportHostsDialog.Show());
+        import.Background = Theme.Ink(0.07);
+        var right = Ui.Row(8, layout, eye, search, import, add);
         return Ui.Columns("*,Auto", 12, left, right).With(g => g.Name = "header");
     }
 
@@ -86,7 +88,8 @@ internal sealed class HostsPage : PageBase
         if (M.Hosts.Length == 0)
         {
             _groups.Children.Add(Ui.EmptyState(G.Server, L.T("Belum ada host"), L.T("Tambahkan server pertamamu, lalu connect dengan satu klik."),
-                Ui.Primary(L.T("Tambah host"), G.Add, () => M.Edit(HostExt.Blank()))));
+                Ui.Row(10, Ui.Primary(L.T("Tambah host"), G.Add, () => M.Edit(HostExt.Blank())),
+                    Ui.Secondary(L.T("Impor dari aplikasi lain"), G.Download, () => _ = ImportHostsDialog.Show()))));
         }
         else if (hosts.Length == 0)
         {

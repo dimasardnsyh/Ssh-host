@@ -159,5 +159,12 @@
  "file tim tidak ditemukan di Google Drive (terhapus?)": "the team file wasn't found on Google Drive (deleted?)",
  "key ini sudah ada di Keychain": "this key is already in the Keychain",
  "\"{}\" adalah tim milikmu — kamu adminnya. Rekan bergabung dari Djie Shell di perangkat mereka, yang masuk dengan akun Google yang kamu undang": "\"{}\" is your own team — you're the admin. Teammates join from Djie Shell on their own devices, signed in with the Google account you invited",
- "kamu masuk sebagai admin tim ini, tapi kunci admin tidak ada di vault ini — buka Djie Shell di perangkat tempat tim dibuat lalu sinkronkan, atau buat tim baru": "you're signed in as this team's admin, but the admin key isn't in this vault — open Djie Shell on the device where the team was created and sync, or create a new team"
+ "kamu masuk sebagai admin tim ini, tapi kunci admin tidak ada di vault ini — buka Djie Shell di perangkat tempat tim dibuat lalu sinkronkan, atau buat tim baru": "you're signed in as this team's admin, but the admin key isn't in this vault — open Djie Shell on the device where the team was created and sync, or create a new team",
+ "{}: file key {} tidak ditemukan, pasang key-nya lewat Keychain": "{}: key file {} not found, add the key in the Keychain",
+ "{}: key {}: {}": "{}: key {}: {}",
+ "{}: jump host \"{}\" tidak ditemukan, atur manual di Edit": "{}: jump host \"{}\" not found, set it manually in Edit",
+ "key .ppk memakai passphrase; ekspor dulu ke OpenSSH lewat PuTTYgen lalu impor di Keychain": "the .ppk key has a passphrase; export it to OpenSSH with PuTTYgen first, then import it in the Keychain",
+ "jenis key .ppk {} belum didukung; ekspor ke OpenSSH lewat PuTTYgen": ".ppk key type {} is not supported yet; export it to OpenSSH with PuTTYgen",
+ "bukan file .ppk": "not a .ppk file",
+ "format file tidak dikenali. Pakai ekspor PuTTY/WinSCP (.reg), WinSCP.ini, MobaXterm.ini/.mxtsessions, ~/.ssh/config, atau CSV": "unrecognized file format. Use a PuTTY/WinSCP export (.reg), WinSCP.ini, MobaXterm.ini/.mxtsessions, ~/.ssh/config, or CSV"
 }

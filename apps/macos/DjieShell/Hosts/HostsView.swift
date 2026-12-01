@@ -7,6 +7,11 @@ struct HostsView: View {
     @AppStorage(PrivacyKeys.hideAddresses) private var hideAddresses = true
     @AppStorage("hostLayout") private var layout: HostLayout = .grid
     @State private var query = ""
+    #if DEBUG
+    @State private var importing = ProcessInfo.processInfo.arguments.contains("-DjieDemoImport")
+    #else
+    @State private var importing = false
+    #endif
     @Namespace private var ns
 
     private var filtered: [Host] {
@@ -30,7 +35,7 @@ struct HostsView: View {
                 VStack(alignment: .leading, spacing: 26) {
                     header
                     if model.hosts.isEmpty {
-                        EmptyHosts { model.editingHost = .blank() }
+                        EmptyHosts(onAdd: { model.editingHost = .blank() }, onImport: { importing = true })
                     } else if filtered.isEmpty {
                         Text(L("Tidak ada host yang cocok dengan “{}”", query))
                             .foregroundStyle(.secondary)
@@ -81,6 +86,14 @@ struct HostsView: View {
             }
         }
         .animation(.djie, value: model.selection.isEmpty)
+        #if DEBUG
+        // Tes tampilan: jendela impor di dalam jendela utama (sheet tidak bisa ditangkap screenshot latar)
+        .overlay {
+            if ProcessInfo.processInfo.arguments.contains("-DjieDemoImportInline") {
+                ImportHostsSheet().background(Theme.field, in: RoundedRectangle(cornerRadius: 14)).shadow(radius: 30)
+            }
+        }
+        #endif
     }
 
     private var header: some View {
@@ -111,6 +124,10 @@ struct HostsView: View {
             .buttonStyle(SecondaryButtonStyle())
             .help(hideAddresses ? L("Tampilkan alamat host") : L("Sembunyikan alamat host"))
             SearchField(text: $query, prompt: L("Cari host, IP, tag…"))
+            Button { importing = true } label: { Image(systemName: "square.and.arrow.down") }
+                .buttonStyle(SecondaryButtonStyle())
+                .help(L("Impor dari PuTTY, WinSCP, MobaXterm, ssh config…"))
+                .sheet(isPresented: $importing) { ImportHostsSheet() }
             ViewThatFits(in: .horizontal) {
                 Button { model.editingHost = .blank() } label: { Label(L("Host Baru"), systemImage: "plus") }
                     .buttonStyle(PrimaryButtonStyle()).fixedSize()
@@ -496,6 +513,7 @@ struct SelectionBar: View {
 
 struct EmptyHosts: View {
     var onAdd: () -> Void
+    var onImport: () -> Void
     @State private var animate = false
 
     var body: some View {
@@ -517,8 +535,12 @@ struct EmptyHosts: View {
             Text(L("Belum ada host")).font(.title3.bold())
             Text(L("Tambahkan server pertamamu, lalu connect dengan satu klik."))
                 .foregroundStyle(.secondary)
-            Button(action: onAdd) { Label(L("Tambah host"), systemImage: "plus") }
-                .buttonStyle(PrimaryButtonStyle())
+            HStack(spacing: 10) {
+                Button(action: onAdd) { Label(L("Tambah host"), systemImage: "plus") }
+                    .buttonStyle(PrimaryButtonStyle())
+                Button(action: onImport) { Label(L("Impor dari aplikasi lain"), systemImage: "square.and.arrow.down") }
+                    .buttonStyle(SecondaryButtonStyle())
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 50)

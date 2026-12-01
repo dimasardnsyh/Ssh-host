@@ -74,7 +74,7 @@ struct ImportHostsSheet: View {
             error = nil
             withAnimation(.djie) { scan = s }
         } catch {
-            self.error = Lmsg(error.localizedDescription)
+            self.error = error.djieMessage
         }
     }
 
@@ -131,7 +131,7 @@ struct ImportHostsSheet: View {
             let r = try model.importHosts(picked.sorted().map { hosts[$0] })
             withAnimation(.djie) { report = r }
         } catch {
-            self.error = Lmsg(error.localizedDescription)
+            self.error = error.djieMessage
         }
     }
 

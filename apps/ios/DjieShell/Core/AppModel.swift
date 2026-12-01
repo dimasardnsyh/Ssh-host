@@ -13,6 +13,9 @@ enum Config {
 
     static var vaultPath: String { appSupport.appendingPathComponent("vault.djie").path }
 
+    /// OAuth Client ID Google (tipe iOS), sama dengan versi macOS: vault di Google Drive dipakai bersama.
+    static let googleClientID = "311371837872-fj25ea2esclbv4kt79beo4edjsutaig2.apps.googleusercontent.com"
+
     /// Core menyimpan `~/.ssh/known_hosts` di bawah `$HOME`; di iOS root container tidak bisa ditulis,
     /// jadi `HOME` diarahkan ke folder data app sebelum core dipakai.
     static func prepareEnvironment() {
@@ -20,7 +23,12 @@ enum Config {
     }
 }
 
-enum Phase { case welcome, locked, main }
+/// Layar awal: sambutan (login Google / tanpa akun) → buat password atau pulihkan dari Drive → app.
+enum Phase { case welcome, createPassword, restore, locked, main }
+
+enum SyncState: Equatable {
+    case off, idle, syncing, synced(Date), needsLogin, failed(String)
+}
 
 @MainActor
 @Observable
@@ -34,7 +42,16 @@ final class AppModel {
     var activeSession: TerminalSession?
     var toast: String?
 
+    /// Email Google yang terhubung ke vault (nil = tanpa akun).
+    var accountEmail: String?
+    var sync: SyncState = .off
+    /// Selama onboarding: akun Google yang baru login & salinan vault dari Drive (jika ada).
+    var pendingAccountEmail: String?
+    var pendingRemoteBlob: Data?
+    var profileName: String? = UserDefaults.standard.string(forKey: "profile.name")
+
     private var vault: Vault?
+    @ObservationIgnored private var syncTask: Task<Void, Never>?
 
     init() {
         Config.prepareEnvironment()
@@ -83,8 +100,26 @@ final class AppModel {
     func createVault(password: String) async throws {
         let path = Config.vaultPath
         let v = try await Task.detached { try Vault.create(path: path, password: password) }.value
+        if let email = pendingAccountEmail { try v.setAccountEmail(email: email) }
         open(v)
         BiometricUnlock.store(key: v.exportKey())
+    }
+
+    /// Pulihkan vault dari Google Drive di perangkat ini (master password yang sama dengan perangkat lain).
+    func restore(password: String) async throws {
+        guard let blob = pendingRemoteBlob else { return }
+        let path = Config.vaultPath
+        try blob.write(to: URL(fileURLWithPath: path), options: .atomic)
+        do {
+            let v = try await Task.detached { try Vault.unlock(path: path, password: password) }.value
+            if let email = pendingAccountEmail { try v.setAccountEmail(email: email) }
+            pendingRemoteBlob = nil
+            open(v)
+            BiometricUnlock.store(key: v.exportKey())
+        } catch {
+            try? FileManager.default.removeItem(atPath: path)
+            throw error
+        }
     }
 
     func unlock(password: String) async throws {
@@ -102,6 +137,7 @@ final class AppModel {
     }
 
     func lock() {
+        syncTask?.cancel()
         sessions.forEach { $0.disconnect() }
         sessions = []
         activeSession = nil
@@ -113,7 +149,95 @@ final class AppModel {
     private func open(_ v: Vault) {
         vault = v
         reload()
+        accountEmail = v.accountEmail()
+        sync = accountEmail == nil ? .off : .idle
         withAnimation(.djie) { phase = .main }
+        if accountEmail != nil { syncNow() }
+    }
+
+    // MARK: Akun Google & sync
+
+    /// Login Google. `true` = vault sudah ada di Drive (perlu dipulihkan), `false` = buat vault baru.
+    /// Jika vault sudah terbuka, akun langsung dihubungkan dan disinkron.
+    func signInGoogle() async throws -> Bool {
+        let r = try await GoogleAuth().signIn()
+        UserDefaults.standard.set(r.name, forKey: "profile.name")
+        profileName = r.name
+        pendingAccountEmail = r.email
+        if let vault {
+            try vault.setAccountEmail(email: r.email)
+            accountEmail = r.email
+            sync = .idle
+            syncNow()
+            return false
+        }
+        if let file = try await DriveClient.find() {
+            pendingRemoteBlob = try await DriveClient.download(file)
+            return true
+        }
+        return false
+    }
+
+    /// Putuskan Google: vault tetap di perangkat ini, salinan di Drive tidak dihapus.
+    func disconnectGoogle() {
+        GoogleTokens.forget()
+        try? vault?.setAccountEmail(email: nil)
+        accountEmail = nil
+        profileName = nil
+        UserDefaults.standard.removeObject(forKey: "profile.name")
+        withAnimation(.djie) { sync = .off }
+    }
+
+    /// Keluar & hapus vault dari perangkat ini → kembali ke layar sambutan (salinan Drive tetap ada).
+    func signOutAndErase() {
+        disconnectGoogle()
+        lock()
+        try? FileManager.default.removeItem(atPath: Config.vaultPath)
+        BiometricUnlock.forget()
+        pendingRemoteBlob = nil
+        pendingAccountEmail = nil
+        withAnimation(.djie) { phase = .welcome }
+    }
+
+    private func scheduleSync() {
+        guard accountEmail != nil else { return }
+        syncTask?.cancel()
+        syncTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2.5))
+            guard !Task.isCancelled else { return }
+            await self?.performSync()
+        }
+    }
+
+    func syncNow() {
+        guard accountEmail != nil else { return }
+        syncTask?.cancel()
+        syncTask = Task { [weak self] in await self?.performSync() }
+    }
+
+    private func performSync() async {
+        guard let vault else { return }
+        guard GoogleTokens.hasRefreshToken else {
+            withAnimation(.djie) { sync = .needsLogin }
+            return
+        }
+        withAnimation(.djie) { sync = .syncing }
+        do {
+            if let remote = try await DriveClient.find() {
+                let blob = try await DriveClient.download(remote)
+                let outcome = try vault.mergeRemote(blob: blob)
+                if outcome.localChanged { withAnimation(.djie) { reload() } }
+                if outcome.remoteOutdated { try await DriveClient.upload(try vault.encryptedBlob(), replacing: remote) }
+            } else {
+                try await DriveClient.upload(try vault.encryptedBlob(), replacing: nil)
+            }
+            withAnimation(.djie) { sync = .synced(Date()) }
+        } catch is CancellationError {
+        } catch DriveError.notSignedIn {
+            withAnimation(.djie) { sync = .needsLogin }
+        } catch {
+            withAnimation(.djie) { sync = .failed(error.djieMessage) }
+        }
     }
 
     private func reload() {
@@ -123,8 +247,10 @@ final class AppModel {
         snippets = vault.snippets()
     }
 
+    /// Setelah setiap perubahan data: muat ulang tampilan & jadwalkan sync.
     private func changed() {
         withAnimation(.djie) { reload() }
+        scheduleSync()
     }
 
     func flash(_ message: String) {

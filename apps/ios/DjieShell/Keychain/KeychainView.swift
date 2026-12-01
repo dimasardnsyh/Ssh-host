@@ -130,7 +130,7 @@ private struct GenerateKeySheet: View {
                 if result == nil {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(L("Buat")) {
-                            do { result = try model.generateKey(label: label) } catch { self.error = Lmsg(error.localizedDescription) }
+                            do { result = try model.generateKey(label: label) } catch { self.error = error.djieMessage }
                         }.bold()
                     }
                 }
@@ -178,7 +178,7 @@ private struct ImportKeySheet: View {
                                                 passphrase: passphrase.isEmpty ? nil : passphrase)
                             model.flash(L("Key “{}” diimport", label.isEmpty ? "SSH key" : label))
                             dismiss()
-                        } catch { self.error = Lmsg(error.localizedDescription) }
+                        } catch { self.error = error.djieMessage }
                     }.bold().disabled(pem.isEmpty)
                 }
             }

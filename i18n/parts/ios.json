@@ -62,5 +62,17 @@
  "Versi {} · core {}": "Version {} · core {}",
  "{} perintah tersimpan": "{} saved commands",
  "Kirim ke terminal": "Send to terminal",
- "{} sesi terbuka": "{} open sessions"
+ "{} sesi terbuka": "{} open sessions",
+ "Sudah pakai Djie Shell di Mac atau Windows? Masuk dengan akun Google yang sama untuk memulihkan semua host.": "Already using Djie Shell on Mac or Windows? Sign in with the same Google account to restore all your hosts.",
+ "Vault ditemukan": "Vault found",
+ "Masukkan master password yang kamu pakai di perangkat lain untuk memulihkan semua host, key, dan snippet.": "Enter the master password you use on your other devices to restore all hosts, keys, and snippets.",
+ "Memulihkan…": "Restoring…",
+ "Keluar & hapus dari iPhone ini": "Sign out & erase from this iPhone",
+ "Hapus vault dari iPhone ini?": "Erase the vault from this iPhone?",
+ "Semua host, key, dan snippet di iPhone ini dihapus dan tidak bisa dipulihkan.": "All hosts, keys, and snippets on this iPhone are erased and can't be recovered.",
+ "Vault di iPhone ini dihapus. Salinan di Google Drive tetap ada dan bisa dipulihkan dengan login lagi.": "The vault on this iPhone is erased. The copy in Google Drive stays and can be restored by signing in again.",
+ "Sync Google Drive": "Google Drive sync",
+ "Masuk lagi dengan Google": "Sign in again with Google",
+ "Sync sekarang": "Sync now",
+ "Sync vault ke Google Drive milikmu, terenkripsi.": "Sync the vault to your own Google Drive, encrypted."
 }

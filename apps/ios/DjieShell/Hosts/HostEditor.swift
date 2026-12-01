@@ -105,7 +105,7 @@ struct HostEditor: View {
             try model.save(out)
             dismiss()
         } catch {
-            self.error = Lmsg(error.localizedDescription)
+            self.error = error.djieMessage
         }
     }
 }

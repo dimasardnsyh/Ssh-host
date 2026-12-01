@@ -78,7 +78,7 @@ final class TerminalSession: Identifiable {
                 }
             } catch {
                 guard let self, !Task.isCancelled else { return }
-                let msg = Lmsg(error.localizedDescription)
+                let msg = error.djieMessage
                 self.status = .failed(msg)
                 self.view.feed(text: "\r\n\u{1b}[31m" + msg + "\u{1b}[0m\r\n")
             }

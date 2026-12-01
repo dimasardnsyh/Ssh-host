@@ -12,7 +12,7 @@ struct DjieShellApp: App {
                 .tint(Theme.accent)
                 .onChange(of: scenePhase) { _, phase in
                     // iOS memutus koneksi saat app di latar belakang: sambung ulang ketika kembali
-                    if phase == .active, model.phase == .main { model.resumeSessions() }
+                    if phase == .active, model.phase == .main { model.resumeSessions(); model.syncNow() }
                 }
         }
     }
@@ -27,6 +27,8 @@ struct RootView: View {
             Group {
                 switch model.phase {
                 case .welcome: WelcomeView().transition(.opacity)
+                case .createPassword: CreatePasswordView().transition(.opacity)
+                case .restore: RestoreView().transition(.opacity)
                 case .locked: LockedView().transition(.opacity)
                 case .main: MainTabs().transition(.opacity.combined(with: .scale(scale: 1.03)))
                 }

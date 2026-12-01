@@ -187,6 +187,8 @@ pub(crate) fn parse(out: &str) -> ServerInfo {
 #[derive(uniffi::Object)]
 pub struct ServerMonitor {
     handle: tokio::sync::Mutex<Option<russh::client::Handle<ssh::Client>>>,
+    /// Koneksi jump host (jika lewat ProxyJump).
+    jump: tokio::sync::Mutex<Option<russh::client::Handle<ssh::Client>>>,
 }
 
 impl ServerMonitor {
@@ -217,8 +219,14 @@ impl ServerMonitor {
     /// Sambung ke host (password/key/agent/proxy sesuai target).
     #[uniffi::constructor]
     pub async fn connect(target: SshTarget) -> Result<std::sync::Arc<Self>, CoreError> {
-        let handle = ssh::connect(&target).await?;
-        Ok(std::sync::Arc::new(Self { handle: tokio::sync::Mutex::new(Some(handle)) }))
+        Self::connect_via(None, target).await
+    }
+
+    /// Sama dengan `connect`, lewat jump host jika `jump` diisi.
+    #[uniffi::constructor]
+    pub async fn connect_via(jump: Option<SshTarget>, target: SshTarget) -> Result<std::sync::Arc<Self>, CoreError> {
+        let (handle, jump) = ssh::connect_via(jump.as_ref(), &target).await?;
+        Ok(std::sync::Arc::new(Self { handle: tokio::sync::Mutex::new(Some(handle)), jump: tokio::sync::Mutex::new(jump) }))
     }
 
     /// Spesifikasi lengkap: OS, CPU, RAM, storage, uptime.
@@ -238,6 +246,9 @@ impl ServerMonitor {
     pub async fn close(&self) {
         if let Some(h) = self.handle.lock().await.take() {
             let _ = h.disconnect(russh::Disconnect::ByApplication, "", "en").await;
+        }
+        if let Some(j) = self.jump.lock().await.take() {
+            let _ = j.disconnect(russh::Disconnect::ByApplication, "", "en").await;
         }
     }
 }

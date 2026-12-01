@@ -37,6 +37,7 @@ struct TunnelState {
 enum Route: Hashable {
     case terminal(UUID)
     case sftp(UUID)
+    case server(UUID)
 }
 
 enum SyncState: Equatable {
@@ -58,6 +59,8 @@ final class AppModel {
     var activeSession: TerminalSession?
     /// Koneksi SFTP yang terbuka, per host.
     var sftpSessions: [SftpSession] = []
+    /// Panel Info & Kelola Server yang terbuka, per host.
+    var serverPanels: [ServerPanel] = []
     /// Tumpukan navigasi tab Hosts.
     var routes: [Route] = []
     var toast: String?
@@ -139,6 +142,7 @@ final class AppModel {
             if args.contains("-DjieDemoTerm") { connect(h) }
             if args.contains("-DjieDemoJump"), let vj = viaJump { connect(vj) }
             if args.contains("-DjieDemoTunnel"), let f = forwards.first { startTunnel(f) }
+            if args.contains("-DjieDemoServer") { openServer(h) }
         }
     }
     #endif
@@ -186,8 +190,10 @@ final class AppModel {
 
     func lock() {
         syncTask?.cancel()
-        let sftp = sftpSessions
+        let sftp = sftpSessions, panels = serverPanels
         sftpSessions = []
+        serverPanels = []
+        Task { for p in panels { await p.close() } }
         routes = []
         Task { for s in sftp { await s.close() } }
         sessions.forEach { $0.disconnect() }
@@ -411,6 +417,19 @@ final class AppModel {
             Task { await t.stop() }
             startTunnel(f)
         }
+    }
+
+    // MARK: Info & Kelola Server
+
+    func openServer(_ host: Host) {
+        let p: ServerPanel
+        if let old = serverPanels.first(where: { $0.host.id == host.id }) {
+            p = old
+        } else {
+            p = ServerPanel(host: host, target: sshTarget(for: host), jump: jumpTarget(for: host))
+            serverPanels.append(p)
+        }
+        routes.append(.server(p.id))
     }
 
     // MARK: SFTP

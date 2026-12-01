@@ -108,6 +108,8 @@ pub struct LogChunk {
 #[derive(uniffi::Object)]
 pub struct ServerAdmin {
     handle: tokio::sync::Mutex<Option<russh::client::Handle<ssh::Client>>>,
+    /// Koneksi jump host (jika lewat ProxyJump).
+    jump: tokio::sync::Mutex<Option<russh::client::Handle<ssh::Client>>>,
     root: AtomicBool,
     sudo: AtomicBool,
 }
@@ -209,10 +211,21 @@ const NEED_ROOT: &str = "Butuh akses root. Login sebagai root, atau izinkan user
 impl ServerAdmin {
     #[uniffi::constructor]
     pub async fn connect(target: SshTarget) -> Result<Arc<Self>, CoreError> {
-        let handle = tokio::time::timeout(Duration::from_secs(20), ssh::connect(&target))
+        Self::connect_via(None, target).await
+    }
+
+    /// Sama dengan `connect`, lewat jump host jika `jump` diisi.
+    #[uniffi::constructor]
+    pub async fn connect_via(jump: Option<SshTarget>, target: SshTarget) -> Result<Arc<Self>, CoreError> {
+        let (handle, jump) = tokio::time::timeout(Duration::from_secs(20), ssh::connect_via(jump.as_ref(), &target))
             .await
             .map_err(|_| CoreError::Ssh { msg: "server tidak menjawab (20 detik)".into() })??;
-        Ok(Arc::new(Self { handle: tokio::sync::Mutex::new(Some(handle)), root: AtomicBool::new(false), sudo: AtomicBool::new(false) }))
+        Ok(Arc::new(Self {
+            handle: tokio::sync::Mutex::new(Some(handle)),
+            jump: tokio::sync::Mutex::new(jump),
+            root: AtomicBool::new(false),
+            sudo: AtomicBool::new(false),
+        }))
     }
 
     /// Cek user, sudo, systemd, journal, crontab.
@@ -448,6 +461,9 @@ done"#,
     pub async fn close(&self) {
         if let Some(h) = self.handle.lock().await.take() {
             let _ = h.disconnect(russh::Disconnect::ByApplication, "", "en").await;
+        }
+        if let Some(j) = self.jump.lock().await.take() {
+            let _ = j.disconnect(russh::Disconnect::ByApplication, "", "en").await;
         }
     }
 }

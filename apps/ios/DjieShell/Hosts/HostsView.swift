@@ -57,7 +57,7 @@ struct HostsView: View {
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 10) {
                                     ForEach(hosts) { h in
                                         HostCard(host: h, connected: isConnected(h), onOpen: { open(h) },
-                                                 onSftp: { model.openSftp(h) }, onEdit: { editing = h },
+                                                 onSftp: { model.openSftp(h) }, onServer: { model.openServer(h) }, onEdit: { editing = h },
                                                  onDuplicate: { duplicate(h) }, onDelete: { withAnimation(.djie) { model.delete(h) } })
                                     }
                                 }
@@ -79,6 +79,8 @@ struct HostsView: View {
                     if let s = model.sessions.first(where: { $0.id == id }) { TerminalScreen(session: s) }
                 case .sftp(let id):
                     if let s = model.sftpSessions.first(where: { $0.id == id }) { SftpScreen(session: s) }
+                case .server(let id):
+                    if let p = model.serverPanels.first(where: { $0.id == id }) { ServerScreen(panel: p) }
                 }
             }
             .sheet(item: $editing) { HostEditor(original: $0) }
@@ -134,6 +136,7 @@ struct HostCard: View {
     let connected: Bool
     let onOpen: () -> Void
     let onSftp: () -> Void
+    let onServer: () -> Void
     let onEdit: () -> Void
     let onDuplicate: () -> Void
     let onDelete: () -> Void
@@ -199,6 +202,8 @@ struct HostCard: View {
         .contextMenu {
             Button(action: onOpen) { Label(L("Connect"), systemImage: "bolt.fill") }
             Button(action: onSftp) { Label(L("Buka SFTP"), systemImage: "folder") }
+            Button(action: onServer) { Label(L("Info & Kelola Server"), systemImage: "gauge.with.dots.needle.67percent") }
+            Divider()
             Button(action: onEdit) { Label(L("Edit"), systemImage: "pencil") }
             Button(action: onDuplicate) { Label(L("Duplikat"), systemImage: "doc.on.doc") }
             Button { UIPasteboard.general.string = host.hostname } label: { Label(L("Salin alamat"), systemImage: "doc.on.clipboard") }

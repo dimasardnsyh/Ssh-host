@@ -1155,11 +1155,13 @@ dependencies = [
 name = "djie-shell"
 version = "0.5.3"
 dependencies = [
+ "base64 0.22.1",
  "djie-core",
  "gtk4",
  "libadwaita",
  "libc",
  "serde_json",
+ "sha2 0.10.9",
  "tokio",
  "uuid",
  "vte4",

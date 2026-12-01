@@ -16,6 +16,7 @@ mod config;
 mod ctx;
 mod editor;
 mod forwarding;
+mod history;
 mod hosts;
 mod keychain;
 mod onboarding;

@@ -119,6 +119,12 @@ fn demo(ctx: &Ctx) {
                 crate::database::open(ctx, &c);
             }
         }
+        Ok("split") => {
+            // test-server dua kali: cukup untuk menguji broadcast
+            if let Some(h) = test_host() {
+                crate::terminal::open_split(ctx, vec![h.clone(), h]);
+            }
+        }
         Ok("run") => crate::run_many::open(ctx, Some("uname -sr; uptime".into())),
         Ok("admin") => {
             if let Some(h) = test_host() {

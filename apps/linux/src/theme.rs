@@ -44,6 +44,9 @@ const CSS: &str = r#"
 .djie-chip.offline { background: alpha(#F0616D, .18); color: #D0404D; }
 .djie-chip.warn { background: alpha(#F2A65A, .22); color: #C0702A; }
 .djie-abbr { font-weight: 800; font-size: 12px; }
+.djie-split { background: alpha(@view_fg_color, .12); }
+.djie-split.broadcasting { background: #F2A65A; }
+.djie-pane-head { padding: 3px 8px; font-size: 12px; background: @headerbar_bg_color; }
 .djie-section-title { font-size: 18px; font-weight: 800; }
 .djie-badge { font-size: 10px; font-weight: 800; letter-spacing: 1px; padding: 2px 8px; border-radius: 6px; }
 .djie-badge.new { background: alpha(#3FD0B4, .18); color: #1E9E86; }

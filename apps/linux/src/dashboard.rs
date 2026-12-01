@@ -204,6 +204,12 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
         run.connect_clicked(move |_| crate::run_many::open(&c, None));
     }
     header.append(&run);
+    let split = gtk::Button::builder().valign(gtk::Align::Center).icon_name("view-grid-symbolic").tooltip_text(tr!("Split & broadcast")).build();
+    {
+        let c = ctx.clone();
+        split.connect_clicked(move |_| crate::hosts::split_dialog(&c));
+    }
+    header.append(&split);
     header.append(&notify);
     let retry = gtk::Button::builder().icon_name("view-refresh-symbolic").tooltip_text(tr!("Coba lagi semua server yang offline")).valign(gtk::Align::Center).build();
     header.append(&retry);

@@ -185,5 +185,10 @@
  "Pilih Docker di komputer ini atau di server": "Choose Docker on this computer or on a server",
  "Tim dan sync Google menyusul di versi Linux.": "Team and Google sync are coming to the Linux version.",
  "Data": "Data",
- "Ctrl+Enter untuk menjalankan": "Ctrl+Enter to run"
+ "Ctrl+Enter untuk menjalankan": "Ctrl+Enter to run",
+ "Pilih 2–4 server": "Choose 2–4 servers",
+ "Ketik sekali, kirim ke semua panel split": "Type once, send to every split pane",
+ "Tambahkan host dulu": "Add a host first",
+ "Split · {}": "Split · {}",
+ "{} server": "{} server(s)"
 }

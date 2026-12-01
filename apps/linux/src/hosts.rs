@@ -45,6 +45,10 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     import.set_child(Some(&adw::ButtonContent::builder().icon_name("document-open-symbolic").label(tr!("Impor")).build()));
     let c = ctx.clone();
     import.connect_clicked(move |_| crate::import::open(&c));
+    let split = gtk::Button::builder().valign(gtk::Align::Center).icon_name("view-grid-symbolic").tooltip_text(tr!("Split & broadcast")).build();
+    let c = ctx.clone();
+    split.connect_clicked(move |_| split_dialog(&c));
+    header.append(&split);
     header.append(&import);
     header.append(&add);
     root.append(&header);
@@ -311,3 +315,62 @@ pub fn confirm_delete(ctx: &Ctx, h: &Host) {
     d.present(Some(&ctx.window));
 }
 
+
+/// Pilih 2–4 server untuk dibuka berdampingan (split & broadcast).
+pub fn split_dialog(ctx: &Ctx) {
+    let hosts = ctx.hosts();
+    if hosts.len() < 2 {
+        return ctx.toast(&tr!("Tambahkan host dulu"));
+    }
+    let d = adw::AlertDialog::new(Some(&tr!("Split & broadcast")), Some(&tr!("Buka berdampingan, ketikan dikirim ke semua")));
+    let list = gtk::ListBox::new();
+    list.add_css_class("boxed-list");
+    list.set_selection_mode(gtk::SelectionMode::None);
+    let picked: std::rc::Rc<std::cell::RefCell<Vec<String>>> = Default::default();
+    let checks: std::rc::Rc<std::cell::RefCell<Vec<gtk::CheckButton>>> = Default::default();
+    for h in &hosts {
+        let c = gtk::CheckButton::new();
+        let row = adw::ActionRow::builder()
+            .title(gtk::glib::markup_escape_text(&ctx::host_title(h)))
+            .subtitle(gtk::glib::markup_escape_text(&ctx::host_address(h, ctx.hide_addresses.get())))
+            .activatable_widget(&c)
+            .build();
+        row.add_prefix(&c);
+        let (p, id, cs, c2) = (picked.clone(), h.id.clone(), checks.clone(), c.clone());
+        c.connect_toggled(move |b| {
+            let mut v = p.borrow_mut();
+            v.retain(|x| x != &id);
+            if b.is_active() {
+                v.push(id.clone());
+            }
+            // Maksimal 4: kunci kotak lain
+            let full = v.len() >= 4;
+            for o in cs.borrow().iter().filter(|o| **o != c2) {
+                o.set_sensitive(!full || o.is_active());
+            }
+        });
+        checks.borrow_mut().push(c);
+        list.append(&row);
+    }
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    b.append(&gtk::ScrolledWindow::builder().child(&list).propagate_natural_height(true).max_content_height(360).min_content_width(340).build());
+    let hint = gtk::Label::new(Some(&tr!("Maksimal {} server dalam satu split", 4)));
+    hint.add_css_class("djie-hint");
+    b.append(&hint);
+    d.set_extra_child(Some(&b));
+    d.add_responses(&[("cancel", &tr!("Batal")), ("open", &tr!("Split & broadcast"))]);
+    d.set_response_appearance("open", adw::ResponseAppearance::Suggested);
+    let c = ctx.clone();
+    d.connect_response(None, move |_, r| {
+        if r != "open" {
+            return;
+        }
+        let ids = picked.borrow().clone();
+        let chosen: Vec<Host> = ids.iter().filter_map(|id| hosts.iter().find(|h| &h.id == id).cloned()).collect();
+        if chosen.len() < 2 {
+            return c.toast(&tr!("Pilih 2–4 server"));
+        }
+        crate::terminal::open_split(&c, chosen);
+    });
+    d.present(Some(&ctx.window));
+}

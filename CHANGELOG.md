@@ -8,6 +8,11 @@ Download versi terbaru: [Releases](https://github.com/masadjie/djie-shell/releas
 
 ## [Unreleased]
 
+## [0.5.3] — 2026-12-01
+
+### Baru
+- **📥 Impor host dari aplikasi lain** — tombol Impor di halaman Hosts memindahkan sesi sekaligus dari **PuTTY**, **WinSCP**, **MobaXterm**, **`~/.ssh/config`**, atau **CSV**, tanpa mengisi satu per satu. Di Windows, sesi PuTTY & WinSCP (registry) dan `WinSCP.ini` / `MobaXterm.ini` ditemukan otomatis; di macOS pilih file ekspornya (`.reg`, `.ini`, `.mxtsessions`). Ada pratinjau sebelum menyimpan: folder jadi grup, host yang sudah ada dilewati, sesi non-SSH (RDP, FTP, Telnet, …) diabaikan. Private key OpenSSH dan `.ppk` tanpa passphrase ikut masuk Keychain, password tersimpan WinSCP ikut diimpor (kecuali WinSCP memakai master password), dan ProxyJump di ssh config jadi jump host (core, macOS & Windows)
+
 ## [0.5.2] — 2026-11-26
 
 ### Baru

@@ -349,7 +349,9 @@ Konsep & arsitektur lengkap: [CONCEPT.md](CONCEPT.md)
 
 ## Dukung
 
-Djie Shell dibuat oleh **Adjie Kurniawan** dan dibagikan gratis. Kalau bermanfaat, [traktir kopi lewat QRIS](https://masadjie.github.io/djie-shell/#donasi) atau beri ⭐ di repo ini.
+Djie Shell dibuat oleh **Adjie Kurniawan** dan dibagikan gratis. Kalau bermanfaat, [traktir kopi lewat Saweria](https://saweria.co/adjiedotapk) (QRIS, GoPay, OVO, DANA, LinkAja) atau beri ⭐ di repo ini.
+
+<a href="https://saweria.co/adjiedotapk"><img src="https://img.shields.io/badge/Dukung-Saweria-F2A65A?style=for-the-badge" alt="Dukung lewat Saweria" /></a>
 
 <div align="center">
 <sub>Lisensi <a href="LICENSE">MIT</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://github.com/masadjie/djie-shell/issues">Laporkan bug</a> · <a href="https://masadjie.github.io/djie-shell/privacy.html">Privasi</a></sub>

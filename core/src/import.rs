@@ -38,6 +38,8 @@ pub struct ImportedHost {
     pub jump: Option<String>,
     /// Tanpa key/password: pakai SSH agent (umum di `~/.ssh/config`).
     pub use_agent: bool,
+    /// Tag host (CSV, mis. ekspor/template Termius).
+    pub tags: Vec<String>,
     /// Diisi `Vault::import_check`: host dengan alamat, port, dan user sama sudah ada.
     pub exists: bool,
 }
@@ -278,6 +280,7 @@ fn host(label: String, hostname: String, port: u16, username: Option<String>, gr
         key_path: None,
         jump: None,
         use_agent: false,
+        tags: Vec::new(),
         exists: false,
     }
 }
@@ -633,21 +636,39 @@ fn csv_scan(text: &str, location: &str) -> Option<ImportScan> {
     let sep = if head.matches(';').count() > head.matches(',').count() { ';' } else { ',' };
     let cols: Vec<String> = csv_fields(head, sep).iter().map(|c| c.to_lowercase().replace([' ', '_', '-'], "")).collect();
     let find = |names: &[&str]| cols.iter().position(|c| names.contains(&c.as_str()));
-    let host_col = find(&["host", "hostname", "address", "ip", "server", "alamat"])?;
+    // Nama kolom umum + gaya Termius ("Hostname/IP", "Groups", "Tags", "Protocol")
+    let host_col = find(&["host", "hostname", "address", "ip", "server", "alamat", "hostname/ip", "host/ip", "ipaddress", "hostnameorip", "ip/hostname"])?;
     let label_col = find(&["label", "name", "nama", "title", "alias"]);
-    let port_col = find(&["port"]);
-    let user_col = find(&["user", "username", "login", "pengguna"]);
-    let group_col = find(&["group", "folder", "grup", "groups"]);
+    let port_col = find(&["port", "sshport"]);
+    let user_col = find(&["user", "username", "login", "pengguna", "sshusername"]);
+    let group_col = find(&["group", "folder", "grup", "groups", "path"]);
+    let tags_col = find(&["tags", "tag", "label(s)"]);
+    let pass_col = find(&["password", "pass", "sshpassword", "katasandi"]);
+    let proto_col = find(&["protocol", "protokol", "type"]);
     let mut hosts = Vec::new();
+    let mut skipped = 0;
     for line in lines {
         let f = csv_fields(line, sep);
         let at = |i: Option<usize>| i.and_then(|i| f.get(i)).map(String::as_str);
         let Some(raw_host) = non_empty(at(Some(host_col))) else { continue };
+        // Termius juga menyimpan Telnet/serial; hanya SSH (dan Mosh, yang memakai SSH) yang diambil
+        if let Some(p) = non_empty(at(proto_col)).map(|p| p.to_lowercase()) {
+            if !matches!(p.as_str(), "ssh" | "mosh" | "sftp" | "ssh+mosh") {
+                skipped += 1;
+                continue;
+            }
+        }
         let (hostname, user) = split_user_host(&raw_host, non_empty(at(user_col)));
         let label = non_empty(at(label_col)).unwrap_or_else(|| hostname.clone());
-        hosts.push(host(label, hostname, port_of(at(port_col)), user, non_empty(at(group_col))));
+        let group = non_empty(at(group_col)).map(|g| g.split(['>', '/', '\\']).map(str::trim).filter(|x| !x.is_empty()).collect::<Vec<_>>().join("/")).filter(|g| !g.is_empty());
+        let mut h = host(label, hostname, port_of(at(port_col)), user, group);
+        h.password = non_empty(at(pass_col));
+        h.tags = at(tags_col)
+            .map(|t| t.split([',', ';', '|']).map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect())
+            .unwrap_or_default();
+        hosts.push(h);
     }
-    Some(ImportScan { format: ImportFormat::Csv, title: "CSV".into(), location: location.into(), hosts, skipped: 0 })
+    Some(ImportScan { format: ImportFormat::Csv, title: "CSV".into(), location: location.into(), hosts, skipped })
 }
 
 // ---------------------------------------------------------------------------
@@ -864,6 +885,18 @@ mod tests {
         assert_eq!(s.hosts.len(), 2);
         assert_eq!(s.hosts[0].label, "Prod; API");
         assert_eq!((s.hosts[1].label.as_str(), s.hosts[1].username.as_str()), ("10.0.0.2", "root"));
+    }
+
+    #[test]
+    fn csv_termius_style() {
+        let csv = "Groups,Label,Tags,Hostname/IP,Protocol,Port,Username,Password\nProduksi > Web,web-1,\"nginx, prod\",10.0.0.1,ssh,2222,deploy,rahasia\nLab,switch,,10.0.0.2,telnet,23,admin,\n";
+        let s = import_parse(csv.as_bytes().to_vec(), "termius.csv".into()).unwrap();
+        assert_eq!((s.hosts.len(), s.skipped), (1, 1));
+        let h = &s.hosts[0];
+        assert_eq!((h.label.as_str(), h.hostname.as_str(), h.port, h.username.as_str()), ("web-1", "10.0.0.1", 2222, "deploy"));
+        assert_eq!(h.group.as_deref(), Some("Produksi/Web"));
+        assert_eq!(h.tags, vec!["nginx".to_string(), "prod".to_string()]);
+        assert_eq!(h.password.as_deref(), Some("rahasia"));
     }
 
     #[test]

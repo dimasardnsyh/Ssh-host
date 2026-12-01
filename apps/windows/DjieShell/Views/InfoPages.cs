@@ -272,7 +272,8 @@ internal sealed class AboutPage : PageBase
         legal.HorizontalAlignment = HorizontalAlignment.Center;
         var copy = Ui.Text(L.T("© 2026 Adjie Kurniawan · Lisensi MIT"), 11, fg: Theme.Text3).With(t => t.HorizontalAlignment = HorizontalAlignment.Center);
 
-        var col = Ui.Col(18, logo, title, tagline, badges, desc, links, update, infoCard, legal, copy);
+        var changes = ChangelogPanel.Build().With(c => ((FrameworkElement)c).HorizontalAlignment = HorizontalAlignment.Center);
+        var col = Ui.Col(18, logo, title, tagline, badges, desc, links, update, infoCard, changes, legal, copy);
         col.Padding = new Thickness(0, 24, 0, 24);
         for (int i = 0; i < col.Children.Count; i++) Ui.StaggerIn(col.Children[i], i);
         Children.Add(Ui.Scroll(col));
@@ -285,7 +286,7 @@ internal sealed class AboutPage : PageBase
     };
 }
 
-/// <summary>Donasi lewat QRIS.</summary>
+/// <summary>Donasi lewat Saweria (QRIS, GoPay, OVO, DANA, LinkAja).</summary>
 internal sealed class DonatePage : PageBase
 {
     public DonatePage() : base()
@@ -296,13 +297,15 @@ internal sealed class DonatePage : PageBase
     protected override void Render()
     {
         Children.Clear();
+        var qrImage = new Image { Source = new BitmapImage(new Uri("ms-appx:///Assets/saweria-qr.png")), Stretch = Stretch.Uniform };
         var qr = new Border
         {
-            Background = Theme.Brush("#FFFFFF"), CornerRadius = new CornerRadius(18), Padding = new Thickness(12), Width = 294,
-            Child = new Image { Source = new BitmapImage(new Uri("ms-appx:///Assets/qris.png")), Stretch = Stretch.Uniform }
+            Background = Theme.Brush("#FFFFFF"), CornerRadius = new CornerRadius(18), Padding = new Thickness(22), Width = 294,
+            Child = Ui.Plain(qrImage, () => Ui.Open(Config.Saweria), new Thickness(0))
         };
+        ToolTipService.SetToolTip(qr, L.T("Buka halaman Saweria"));
         Ui.Float(qr);
-        var qrCol = Ui.Col(10, qr, Ui.Columns("*,Auto", 8, Ui.Text("Ruang Kiitaa", 10, fg: Theme.Text2, mono: true), Ui.Text("NMID ID1026525837765", 10, fg: Theme.Text2, mono: true)).With(g => g.Width = 294));
+        var qrCol = Ui.Col(10, qr, Ui.Columns("*,Auto", 8, Ui.Text("Saweria", 10, fg: Theme.Text2, mono: true), Ui.Text("saweria.co/adjiedotapk", 10, fg: Theme.Text2, mono: true)).With(g => g.Width = 294));
 
         var heading = new TextBlock { Text = L.T("Traktir kopi\npembuatnya."), FontSize = 40, FontWeight = FontWeights.ExtraBold, LineHeight = 44, Foreground = Theme.Text };
         var para = new TextBlock { TextWrapping = TextWrapping.WrapWholeWords, Foreground = Theme.Text2, FontSize = 13.5 };
@@ -311,23 +314,20 @@ internal sealed class DonatePage : PageBase
         para.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = L.T(" dan dibagikan gratis. Donasi membantu fitur berikutnya lahir lebih cepat.") });
         UIElement Step(int n, string t) => Ui.Columns("Auto,*", 10, Ui.Text($"{n}.", 12, fg: Theme.AccentBrush, mono: true), Ui.Secondary(t, 13, true));
         var steps = Ui.Col(10,
-            Step(1, L.T("Buka aplikasi bank atau e-wallet berlogo QRIS: GoPay, OVO, DANA, ShopeePay, atau m-banking.")),
-            Step(2, L.T("Scan kode QRIS dan isi nominal seikhlasnya.")),
-            Step(3, L.T("Kirim bukti transfer ke nomor di bawah.")));
+            Step(1, L.T("Buka halaman Saweria Djie Shell, atau scan QR code dari HP.")),
+            Step(2, L.T("Isi nominal seikhlasnya dan pesan (boleh pakai nama samaran).")),
+            Step(3, L.T("Bayar lewat QRIS, GoPay, OVO, DANA, atau LinkAja — selesai, tanpa perlu kirim bukti transfer.")));
         Button copyBtn = null!;
-        copyBtn = Ui.Secondary(L.T("Salin nomor"), G.Copy, () =>
+        copyBtn = Ui.Secondary(L.T("Salin link"), G.Link, () =>
         {
-            Ui.CopyText(Config.DonateNumberDisplay.Replace("-", ""));
+            Ui.CopyText(Config.Saweria);
             copyBtn.Content = Ui.Row(7, Ui.Icon(G.Check, 13), Ui.Text(L.T("Tersalin!"), 13, FontWeights.SemiBold));
-            _ = Task.Delay(1600).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => copyBtn.Content = Ui.Row(7, Ui.Icon(G.Copy, 13), Ui.Text(L.T("Salin nomor"), 13, FontWeights.SemiBold))));
+            _ = Task.Delay(1600).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => copyBtn.Content = Ui.Row(7, Ui.Icon(G.Link, 13), Ui.Text(L.T("Salin link"), 13, FontWeights.SemiBold))));
         });
-        var confirm = Ui.Card(Ui.Col(10,
-            Ui.Text(L.T("KONFIRMASI DONASI"), 10, FontWeights.SemiBold, Theme.Text2, mono: true).With(t => t.CharacterSpacing = 150),
-            Ui.Text(Config.DonateNumberDisplay, 30, FontWeights.ExtraBold).With(t => t.IsTextSelectionEnabled = true),
-            Ui.Row(8, Ui.Primary("Chat WhatsApp", G.Chat, () => Ui.Open($"https://wa.me/{Config.DonateWhatsApp}")), copyBtn)), 16);
+        var actions = Ui.Row(8, Ui.Primary(L.T("Dukung lewat Saweria"), G.Heart, () => Ui.Open(Config.Saweria), large: true), copyBtn);
         var right = Ui.Col(16,
             Ui.Text(L.T("DONASI"), 11, FontWeights.SemiBold, Theme.AccentBrush, mono: true).With(t => t.CharacterSpacing = 200),
-            heading, para, steps, confirm);
+            heading, para, steps, actions);
         right.MaxWidth = 440;
         var row = Ui.Row(44, qrCol, right);
         row.HorizontalAlignment = HorizontalAlignment.Center;

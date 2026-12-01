@@ -8,8 +8,7 @@ enum Links {
     static let releases = URL(string: "https://github.com/masadjie/djie-shell/releases")!
     static let privacy = URL(string: "https://masadjie.github.io/djie-shell/privacy.html")!
     static let terms = URL(string: "https://masadjie.github.io/djie-shell/terms.html")!
-    static let donateWhatsApp = "6281269494591"
-    static let donateNumberDisplay = "0812-6949-4591"
+    static let saweria = URL(string: "https://saweria.co/adjiedotapk")!
 }
 
 // MARK: - Tentang
@@ -78,6 +77,9 @@ struct AboutView: View {
                 LanguagePicker()
                     .staggerIn(5, base: 0.1)
 
+                ChangelogView()
+                    .staggerIn(6, base: 0.1)
+
                 HStack(spacing: 16) {
                     Link(L("Kebijakan Privasi"), destination: Links.privacy)
                     Link(L("Syarat Layanan"), destination: Links.terms)
@@ -127,7 +129,6 @@ struct LinkButton: View {
 // MARK: - Donasi
 
 struct DonateView: View {
-    @Environment(AppModel.self) private var model
     @State private var tilt = false
     @State private var copied = false
 
@@ -135,20 +136,22 @@ struct DonateView: View {
         ScrollView {
             HStack(alignment: .center, spacing: 44) {
                 VStack(spacing: 10) {
-                    Image("QRIS")
+                    Image("SaweriaQR")
                         .resizable()
-                        .interpolation(.high)
-                        .aspectRatio(874.0 / 1240.0, contentMode: .fit)
-                        .frame(width: 270)
-                        .padding(12)
+                        .interpolation(.none)
+                        .aspectRatio(1, contentMode: .fit)
+                        .frame(width: 250)
+                        .padding(22)
                         .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .shadow(color: Theme.accent.opacity(0.25), radius: 30, y: 12)
                         .rotation3DEffect(.degrees(tilt ? 2 : -2), axis: (x: 0, y: 1, z: 0))
                         .animation(.easeInOut(duration: 3).repeatForever(), value: tilt)
+                        .onTapGesture { NSWorkspace.shared.open(Links.saweria) }
+                        .help(L("Buka halaman Saweria"))
                     HStack {
-                        Text(L("Ruang Kiitaa"))
+                        Text("Saweria")
                         Spacer()
-                        Text(L("NMID ID1026525837765"))
+                        Text("saweria.co/adjiedotapk")
                     }
                     .font(.system(size: 10, design: .monospaced))
                     .foregroundStyle(.secondary)
@@ -163,39 +166,32 @@ struct DonateView: View {
                         .font(.system(size: 40, weight: .heavy, design: .rounded))
                         .lineSpacing(-4)
                     (Text(L("Djie Shell dibuat oleh ")) + Text("Adjie Kurniawan").bold()
-                        + Text(L(" dan dibagikan gratis. Donasi membantu fitur berikutnya — termasuk versi Windows — lahir lebih cepat.")))
+                        + Text(L(" dan dibagikan gratis. Donasi membantu fitur berikutnya lahir lebih cepat.")))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Step(n: 1, text: L("Buka aplikasi bank atau e-wallet berlogo QRIS: GoPay, OVO, DANA, ShopeePay, atau m-banking."))
-                        Step(n: 2, text: L("Scan kode QRIS dan isi nominal seikhlasnya."))
-                        Step(n: 3, text: L("Kirim bukti transfer ke nomor di bawah."))
+                        Step(n: 1, text: L("Buka halaman Saweria Djie Shell, atau scan QR code dari HP."))
+                        Step(n: 2, text: L("Isi nominal seikhlasnya dan pesan (boleh pakai nama samaran)."))
+                        Step(n: 3, text: L("Bayar lewat QRIS, GoPay, OVO, DANA, atau LinkAja — selesai, tanpa perlu kirim bukti transfer."))
                     }
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(L("KONFIRMASI DONASI")).font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1.5)
-                            .foregroundStyle(.secondary)
-                        Text(Links.donateNumberDisplay).font(.system(size: 30, weight: .heavy, design: .rounded))
-                            .textSelection(.enabled)
-                        HStack(spacing: 8) {
-                            Button {
-                                NSWorkspace.shared.open(URL(string: "https://wa.me/\(Links.donateWhatsApp)")!)
-                            } label: { Label(L("Chat WhatsApp"), systemImage: "message.fill") }
-                                .buttonStyle(PrimaryButtonStyle())
-                            Button {
-                                NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(Links.donateNumberDisplay.replacingOccurrences(of: "-", with: ""), forType: .string)
-                                withAnimation(.djieSnappy) { copied = true }
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation(.djie) { copied = false } }
-                            } label: {
-                                Label(copied ? L("Tersalin!") : L("Salin nomor"), systemImage: copied ? "checkmark" : "doc.on.doc")
-                                    .contentTransition(.symbolEffect(.replace))
-                            }
-                            .buttonStyle(SecondaryButtonStyle())
+                    HStack(spacing: 8) {
+                        Button { NSWorkspace.shared.open(Links.saweria) } label: {
+                            Label(L("Dukung lewat Saweria"), systemImage: "heart.fill")
                         }
+                        .buttonStyle(PrimaryButtonStyle(size: .large))
+                        Button {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(Links.saweria.absoluteString, forType: .string)
+                            withAnimation(.djieSnappy) { copied = true }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation(.djie) { copied = false } }
+                        } label: {
+                            Label(copied ? L("Tersalin!") : L("Salin link"), systemImage: copied ? "checkmark" : "link")
+                                .contentTransition(.symbolEffect(.replace))
+                        }
+                        .buttonStyle(SecondaryButtonStyle(size: .large))
                     }
-                    .glassCard(padding: 16)
                 }
                 .frame(maxWidth: 440, alignment: .leading)
                 .staggerIn(1, base: 0.1)

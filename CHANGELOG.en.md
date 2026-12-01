@@ -1,0 +1,159 @@
+# Changelog
+
+All notable changes to Djie Shell. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
+
+Indonesian version: [CHANGELOG.md](CHANGELOG.md) · Latest download: [Releases](https://github.com/masadjie/djie-shell/releases/latest) · Website: [masadjie.github.io/djie-shell](https://masadjie.github.io/djie-shell/)
+
+---
+
+## [Unreleased]
+
+### New
+- **📜 Version history in About** — the About page lists every release from 0.1.0 onward (new, changed, fixed), in the app's language; the newest release is expanded and the version you are running is marked (macOS & Windows)
+- **Termius-style CSV import** — CSV import now understands the `Hostname/IP`, `Groups` (subgroups as `Parent > Child`), `Tags`, `Password`, and `Protocol` columns (Telnet/serial sessions are skipped); tags and passwords are saved too. Termius itself has no host export yet, so this applies to CSV files prepared for Termius or written by hand (core)
+
+### Changed
+- **❤️ Donations through Saweria** — the Donate page (macOS & Windows), the website, and the GitHub Sponsor button now point to [saweria.co/adjiedotapk](https://saweria.co/adjiedotapk): pay with QRIS, GoPay, OVO, DANA, or LinkAja with no receipt to send; a QR code replaces the old QRIS
+
+## [0.5.3] — 2026-12-01
+
+### New
+- **📥 Import hosts from other apps** — the Import button on the Hosts page brings over sessions from **PuTTY**, **WinSCP**, **MobaXterm**, **`~/.ssh/config`**, or **CSV** in one go, instead of adding them one by one. On Windows, PuTTY & WinSCP sessions (registry) and `WinSCP.ini` / `MobaXterm.ini` are found automatically; on macOS pick the exported file (`.reg`, `.ini`, `.mxtsessions`). A preview comes before saving: folders become groups, hosts you already have are skipped, non-SSH sessions (RDP, FTP, Telnet, …) are ignored. OpenSSH private keys and `.ppk` keys without a passphrase go into the Keychain, WinSCP saved passwords are imported (unless WinSCP uses a master password), and ProxyJump in ssh config becomes a jump host (core, macOS & Windows)
+
+## [0.5.2] — 2026-11-26
+
+### New
+- **🔑 Fill the sudo password from the saved host** — when the SSH terminal shows a `[sudo] password for <user>:` prompt (or `Password:` after a `sudo` command), it offers to fill in that host's saved password: **Tab** or click to fill, **Esc** to dismiss. It only appears when the user in the prompt matches the host's user and a password is saved; it never fills automatically, is never broadcast or kept in history, and is not offered for `su` (the root password) or SSH logins to other servers (macOS & Windows)
+
+## [0.5.1] — 2026-11-23
+
+Bug-fix release for v0.5.
+
+### Fixed
+- Terminal: Oh My Posh / Starship / Powerlevel prompt icons (folders, OS, git, powerline arrows) no longer show as boxes □. Djie Shell now bundles the [Symbols Nerd Font](https://www.nerdfonts.com/) icon font as a fallback, with nothing to install; regular text keeps the terminal font (macOS & Windows)
+- Team: an admin no longer turns into a member "waiting for the admin" after the same vault is used with another Google account and synced. Teams already in that state are restored on sync if the admin key is still in the vault; otherwise the app explains the problem (core, macOS & Windows UI)
+- Team (macOS): the sync time label follows the app language
+- Terminal broadcast no longer forwards the terminal's automatic replies (e.g. the cursor position report `ESC[10;10R`) to other panes — before, stray text such as `;10R` could appear on other servers (macOS & Windows)
+
+## [0.5.0] — 2026-11-21
+
+The biggest release so far: a Dashboard for all servers, Server Admin, database backups, Docker, split & broadcast, and a Linux version (beta).
+
+### New
+- **🌐 Bilingual: Indonesian & English** on Mac, Windows, and Linux — follows the system language, or pick it in the View menu / About page / Account ("Bahasa / Language"). Error messages from servers & the core are translated too. Shared dictionary in `i18n/`
+- **🐧 Linux (beta)** — the first Linux app (GTK4 + libadwaita + VTE terminal) on the same Rust core: encrypted vault, host list & editor (password / SSH key / agent, jump host, proxy), SSH & local terminal tabs, Keychain, and Snippets. Basic AppImage & Flatpak build scripts in `scripts/`. SFTP, Database, Docker, Dashboard, Team, and Google sync will follow
+- **📊 Dashboard for all servers** — a new item at the top of the sidebar
+  - One card per server: CPU with a small chart, RAM, disk, load, uptime, network speed — refreshed every 5 seconds, no agent needed (just SSH)
+  - Summary: servers online, ones needing attention, average CPU, total RAM in use
+  - Orange warning above 75% and red above 90%; offline servers are marked and retried automatically every 20 seconds
+  - Filters *All · Needs attention · Offline* and search (name, OS, group)
+  - Pick 2–4 servers → **Split & broadcast** in one click; or open a terminal / SFTP straight from a card
+- **🔔 Server notifications** — the *Notifications* button on the Dashboard keeps monitoring in the background and shows a desktop notification (macOS & Windows) when a server goes down, comes back, or CPU/RAM/disk goes over 90%; clicking the notification opens the Dashboard
+- **▶️ Run a command on many servers** — one command on many servers at once (8 in parallel)
+  - Results per server: success/failure, exit code, output (stdout + stderr), duration; failures open automatically
+  - Choose servers (all / online only), take a command from Snippets, set a time limit (30 seconds – 30 minutes)
+  - *Retry failed* and *Copy all* output
+- **🛠️ Server Admin** — a new section: pick a server, then
+  - **Processes**, htop style: sort by CPU/memory/PID, search, stop (SIGTERM) or kill -9
+  - **systemd services**: start, stop, restart, reload, enable/disable at boot, full status, jump to their logs (confirmation before stopping SSH)
+  - **Cron**: schedules explained in plain language ("Every Monday–Friday at 08:00"), add/edit with presets, enable/disable, delete
+  - **Logs**: journalctl per service & level, common log files (nginx, syslog, auth, …), filter, follow mode
+  - Actions that need root use `sudo -n` automatically; users without sudo get a clear explanation
+- **💾 Database backup & restore** — a backup button on every MySQL, MariaDB, PostgreSQL, MongoDB, and SQLite connection
+  - Through an SSH host: `mysqldump` / `pg_dump` / `mongodump` run on the server, and the result is streamed & compressed on this computer (nothing to install)
+  - Direct connections: use the tools on this computer (PATH, Homebrew, MAMP, Local Server components)
+  - Daily / weekly schedule at a chosen time, keep the last N backups, optional upload to Google Drive; a notification when a scheduled backup fails
+  - Restore from the backup list with confirmation; progress & a cancel button
+- **🐳 Docker** — manage Docker on this computer or on any server over SSH, without exposing the Docker port
+  - Containers grouped by Compose project: start, stop, restart, pause, remove
+  - Live CPU & RAM per container, following logs (300 – 5,000 lines)
+  - One click opens a shell inside a container (SSH tab, or local terminal)
+  - Compose projects: up, restart, stop, down; list & remove images
+  - Works with Docker Desktop, OrbStack, Rancher, Colima; on servers it tries `sudo -n` automatically when the user isn't in the `docker` group
+  - OrbStack-style layout: Containers · Volumes · Images · Networks sidebar, collapsible Compose projects, buttons that appear on hover
+  - Container detail panel: CPU & RAM, ports you can open in the browser, command, restart policy, health, IP & network, mounts, environment (masked)
+  - List & remove volumes, list networks
+- **🪟 Split & broadcast terminals**
+  - Split the screen into 2–4 terminals side by side (2 columns, 3 columns, 2×2): duplicate a tab (⌘D / Ctrl+Shift+D), merge open tabs, or open a new host
+  - **Broadcast** (⇧⌘B / Ctrl+Shift+B): type once, sent to every split pane — panes are marked orange
+  - Click a pane to focus it; take a pane out of the split without closing the tab
+
+## [0.4.0] — 2026-11-20
+
+Three big features: a MAMP-style local server, sharing hosts with a team, and editing files right on the server. 🎬 [Intro video](https://masadjie.github.io/djie-shell/#video)
+
+### New
+- **🧱 Local Server** — run a web server & databases on your own computer, like MAMP / XAMPP
+  - **Apache or Nginx + PHP 8.4** with configurable port & project folder, an *Open in browser* button
+  - **MySQL 8.4, PostgreSQL 17, MongoDB 8** — Start/Stop per database, an *Open in Database* button
+  - Components download automatically on first use, with progress & a cancel button; the Apache that ships with macOS is used directly
+  - Listens on `127.0.0.1` only; every service stops when the app closes, and leftover processes are cleaned up when it opens again
+  - Windows: a button to install the Microsoft Visual C++ Runtime when it's missing
+- **👥 Team** — an admin shares hosts with colleagues by email
+  - Create a team, choose the hosts to share, invite by email right from the app (Google sends the invitation email)
+  - Colleagues join through **Team → Join team** and the [Join team](https://masadjie.github.io/djie-shell/team.html) page; team hosts appear in the Hosts list (read-only) together with their passwords & SSH keys
+  - End-to-end encrypted in the admin's Google Drive: the team key is wrapped per member (X25519), team content is signed by the admin (Ed25519)
+  - Host changes by the admin are sent automatically; removing a member revokes their Drive access and rotates the team key
+- **📝 SFTP: edit & open with other apps**
+  - **Built-in editor**: double-click a text file on the server — line numbers, search, save with ⌘S / Ctrl+S, a warning if someone else changed the file, CRLF/LF line endings kept
+  - **Open with** VS Code, Sublime, Notepad++, Preview, or any app — every save uploads the file back to the server automatically
+
+### Changed
+- Google sign-in now also asks for the `drive.file` permission (only files created/chosen through Djie Shell) for the Team feature — existing users just click **Allow Google Drive access** on the Team page
+- Privacy policy updated for the new permission
+- Website: Local Server, Team, SFTP editor sections, and the *New in v0.4* / *Full tour* video options
+
+### Fixed
+- Windows: the SFTP editor showed only the first line of a file
+
+## [0.3.0] — 2026-11-20
+
+### New
+- **📊 Server info** — click *Server info* in the active SSH tab (⇧⌘I / Ctrl+Shift+I)
+  - Specs: OS & version, kernel, CPU (model, architecture, core count), uptime, load
+  - **Live charts** for CPU, RAM, and network speed, refreshed every 3 seconds
+  - RAM, swap, and per-partition storage usage
+  - Linux servers (Ubuntu, Debian, CentOS, Alpine, …) & macOS, over SSH — uses the host's key & proxy, nothing installed on the server
+- Promo video with narration and captions, plus a 9:16 version for Reels / TikTok / Shorts
+
+### Changed
+- Windows build pinned to the .NET 9 SDK for stable CI
+
+## [0.2.0] — 2026-11-20
+
+### New
+- **🪟 Windows version** (WinUI 3) with every feature of the Mac version; per-user `Setup.exe` installer, no admin rights needed (x64 & ARM64)
+- **🌐 SOCKS5 / HTTP proxy** per host, with login — used by the terminal, SFTP, port forwarding, and database tunnels
+- **🗄️ phpMyAdmin-style database**: database & table tree, table overview, paging, structure, a per-column **Search** tab (`=`, `LIKE %…%`, `IN`, `BETWEEN`, `IS NULL`, …), quick search across all columns, a table list you can show/hide
+- **⌨️ Local terminal**: zsh on Mac, PowerShell / CMD / WSL on Windows (⇧⌘T / Ctrl+Shift+T)
+- Command **autocomplete** in the terminal from the host's history, snippets, and common commands
+- SSH agent on Windows: OpenSSH agent & Pageant
+- Website: direct DMG / EXE downloads, database, proxy, and local terminal sections
+
+### Fixed
+- Windows: blurry rendering on high-DPI screens
+- Clearer error messages on macOS
+
+## [0.1.0] — 2026-11-20
+
+First release (macOS).
+
+### New
+- Encrypted vault (Argon2id + XChaCha20-Poly1305) with a master password and **Touch ID**
+- **Hosts** in a grid or list, groups, tags, card colors, connect to many hosts at once
+- SSH terminal (password, SSH key, agent), jump host, agent forwarding, startup snippet, env vars, 7 terminal themes
+- Two-pane **SFTP** with drag & drop, progress, chmod
+- SSH key **Keychain** (create Ed25519 / import), local/remote/SOCKS **Port forwarding**, **Snippets**, **Known Hosts**, **Logs**
+- Database client (MySQL, PostgreSQL, SQL Server, SQLite, Redis, MongoDB, ClickHouse, …)
+- **Google Drive sync** (hidden `drive.appdata` folder), Account page, dark & light mode
+- Website with privacy policy & terms
+
+[Unreleased]: https://github.com/masadjie/djie-shell/compare/v0.5.3...main
+[0.5.3]: https://github.com/masadjie/djie-shell/releases/tag/v0.5.3
+[0.5.2]: https://github.com/masadjie/djie-shell/releases/tag/v0.5.2
+[0.5.1]: https://github.com/masadjie/djie-shell/releases/tag/v0.5.1
+[0.5.0]: https://github.com/masadjie/djie-shell/releases/tag/v0.5.0
+[0.4.0]: https://github.com/masadjie/djie-shell/releases/tag/v0.4.0
+[0.3.0]: https://github.com/masadjie/djie-shell/releases/tag/v0.3.0
+[0.2.0]: https://github.com/masadjie/djie-shell/releases/tag/v0.2.0
+[0.1.0]: https://github.com/masadjie/djie-shell/tree/v0.1.0

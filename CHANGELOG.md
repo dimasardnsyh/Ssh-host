@@ -2,11 +2,18 @@
 
 Semua perubahan penting di Djie Shell. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
-Download versi terbaru: [Releases](https://github.com/masadjie/djie-shell/releases/latest) · Website: [masadjie.github.io/djie-shell](https://masadjie.github.io/djie-shell/)
+Versi bahasa Inggris: [CHANGELOG.en.md](CHANGELOG.en.md) · Download versi terbaru: [Releases](https://github.com/masadjie/djie-shell/releases/latest) · Website: [masadjie.github.io/djie-shell](https://masadjie.github.io/djie-shell/)
 
 ---
 
 ## [Unreleased]
+
+### Baru
+- **📜 Riwayat versi di Tentang** — halaman Tentang menampilkan semua rilis sejak 0.1.0 (baru, diubah, diperbaiki) sesuai bahasa app; rilis terbaru terbuka dan versi yang sedang dipakai ditandai (macOS & Windows)
+- **Impor CSV gaya Termius** — impor CSV kini mengenali kolom `Hostname/IP`, `Groups` (subgrup `Induk > Anak`), `Tags`, `Password`, dan `Protocol` (sesi Telnet/serial dilewati); tag dan password ikut tersimpan. Termius sendiri belum punya fitur ekspor host, jadi ini berlaku untuk CSV yang disiapkan untuk Termius atau dibuat manual (core)
+
+### Diubah
+- **❤️ Donasi lewat Saweria** — halaman Donasi (macOS & Windows), website, dan tombol Sponsor di GitHub kini mengarah ke [saweria.co/adjiedotapk](https://saweria.co/adjiedotapk): bayar lewat QRIS, GoPay, OVO, DANA, atau LinkAja tanpa perlu kirim bukti transfer; QR code menggantikan QRIS lama
 
 ## [0.5.3] — 2026-12-01
 
@@ -143,7 +150,8 @@ Rilis pertama (macOS).
 - **Sync Google Drive** (folder tersembunyi `drive.appdata`), halaman Akun, mode gelap & terang
 - Website dengan kebijakan privasi & ketentuan
 
-[Unreleased]: https://github.com/masadjie/djie-shell/compare/v0.5.2...main
+[Unreleased]: https://github.com/masadjie/djie-shell/compare/v0.5.3...main
+[0.5.3]: https://github.com/masadjie/djie-shell/releases/tag/v0.5.3
 [0.5.2]: https://github.com/masadjie/djie-shell/releases/tag/v0.5.2
 [0.5.1]: https://github.com/masadjie/djie-shell/releases/tag/v0.5.1
 [0.5.0]: https://github.com/masadjie/djie-shell/releases/tag/v0.5.0

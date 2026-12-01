@@ -371,7 +371,7 @@ impl Vault {
                 hostname: item.hostname.trim().to_string(),
                 label,
                 group,
-                tags: Vec::new(),
+                tags: item.tags.iter().map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect(),
                 color: COLORS[gi % COLORS.len()].to_string(),
                 port: item.port,
                 username: if item.username.trim().is_empty() { "root".into() } else { item.username.trim().to_string() },

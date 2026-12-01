@@ -20,8 +20,7 @@ internal static class Config
     public const string Releases = "https://github.com/masadjie/djie-shell/releases";
     public const string Privacy = "https://masadjie.github.io/djie-shell/privacy.html";
     public const string Terms = "https://masadjie.github.io/djie-shell/terms.html";
-    public const string DonateWhatsApp = "6281269494591";
-    public const string DonateNumberDisplay = "0812-6949-4591";
+    public const string Saweria = "https://saweria.co/adjiedotapk";
 
     /// <summary>Data tersinkron (vault) di %APPDATA%\Djie Shell.</summary>
     public static string DataDir

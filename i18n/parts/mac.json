@@ -948,5 +948,20 @@
  "PuTTY: `regedit` → ekspor `HKEY_CURRENT_USER\\Software\\SimonTatham\\PuTTY\\Sessions`. WinSCP: Tools → Export/Backup Configuration. MobaXterm: klik kanan folder sesi → Export, atau salin `MobaXterm.ini`.": "PuTTY: `regedit` → export `HKEY_CURRENT_USER\\Software\\SimonTatham\\PuTTY\\Sessions`. WinSCP: Tools → Export/Backup Configuration. MobaXterm: right-click the sessions folder → Export, or copy `MobaXterm.ini`.",
  "Pilih file ekspor PuTTY, WinSCP, MobaXterm, ssh config, atau CSV": "Choose a PuTTY, WinSCP, MobaXterm, ssh config, or CSV export",
  "Mengimpor…": "Importing…",
- "Lewat jump host {}": "Through jump host {}"
+ "Lewat jump host {}": "Through jump host {}",
+ "Riwayat versi": "Version history",
+ "{} rilis": "{} releases",
+ "Tutup semua": "Collapse all",
+ "Buka semua": "Expand all",
+ "VERSI INI": "THIS VERSION",
+ "{} perubahan": "{} changes",
+ "Baru": "New",
+ "Diperbaiki": "Fixed",
+ "Buka halaman Saweria": "Open the Saweria page",
+ " dan dibagikan gratis. Donasi membantu fitur berikutnya lahir lebih cepat.": " and shared for free. Donations help the next features arrive sooner.",
+ "Buka halaman Saweria Djie Shell, atau scan QR code dari HP.": "Open the Djie Shell Saweria page, or scan the QR code with your phone.",
+ "Isi nominal seikhlasnya dan pesan (boleh pakai nama samaran).": "Enter any amount and a message (a nickname is fine).",
+ "Bayar lewat QRIS, GoPay, OVO, DANA, atau LinkAja — selesai, tanpa perlu kirim bukti transfer.": "Pay with QRIS, GoPay, OVO, DANA, or LinkAja — that's it, no need to send a receipt.",
+ "Dukung lewat Saweria": "Support on Saweria",
+ "Salin link": "Copy link"
 }

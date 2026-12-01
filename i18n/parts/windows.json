@@ -842,5 +842,19 @@
  "Impor dari PuTTY, WinSCP, MobaXterm, ssh config…": "Import from PuTTY, WinSCP, MobaXterm, ssh config…",
  "Impor dari aplikasi lain": "Import from another app",
  "Mencari sesi PuTTY, WinSCP, MobaXterm…": "Looking for PuTTY, WinSCP, MobaXterm sessions…",
- "Tidak ada sesi PuTTY, WinSCP, atau MobaXterm yang ditemukan otomatis di komputer ini.": "No PuTTY, WinSCP, or MobaXterm sessions were found on this computer automatically."
+ "Tidak ada sesi PuTTY, WinSCP, atau MobaXterm yang ditemukan otomatis di komputer ini.": "No PuTTY, WinSCP, or MobaXterm sessions were found on this computer automatically.",
+ "Riwayat versi": "Version history",
+ "{} rilis": "{} releases",
+ "Tutup semua": "Collapse all",
+ "Buka semua": "Expand all",
+ "VERSI INI": "THIS VERSION",
+ "{} perubahan": "{} changes",
+ "Baru": "New",
+ "Diperbaiki": "Fixed",
+ "Buka halaman Saweria": "Open the Saweria page",
+ "Buka halaman Saweria Djie Shell, atau scan QR code dari HP.": "Open the Djie Shell Saweria page, or scan the QR code with your phone.",
+ "Isi nominal seikhlasnya dan pesan (boleh pakai nama samaran).": "Enter any amount and a message (a nickname is fine).",
+ "Bayar lewat QRIS, GoPay, OVO, DANA, atau LinkAja — selesai, tanpa perlu kirim bukti transfer.": "Pay with QRIS, GoPay, OVO, DANA, or LinkAja — that's it, no need to send a receipt.",
+ "Dukung lewat Saweria": "Support on Saweria",
+ "Salin link": "Copy link"
 }

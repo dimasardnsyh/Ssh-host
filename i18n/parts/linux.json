@@ -182,5 +182,8 @@
  "Kelola Server · {}": "Manage Server · {}",
  "Database, Docker, Tim, dan sync Google menyusul di versi Linux.": "Database, Docker, Team, and Google sync are coming to the Linux version.",
  "Database, Tim, dan sync Google menyusul di versi Linux.": "Database, Team, and Google sync are coming to the Linux version.",
- "Pilih Docker di komputer ini atau di server": "Choose Docker on this computer or on a server"
+ "Pilih Docker di komputer ini atau di server": "Choose Docker on this computer or on a server",
+ "Tim dan sync Google menyusul di versi Linux.": "Team and Google sync are coming to the Linux version.",
+ "Data": "Data",
+ "Ctrl+Enter untuk menjalankan": "Ctrl+Enter to run"
 }

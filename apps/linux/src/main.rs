@@ -5,6 +5,7 @@ mod i18n;
 mod about;
 mod admin;
 mod dashboard;
+mod database;
 mod docker;
 mod donate;
 mod import;

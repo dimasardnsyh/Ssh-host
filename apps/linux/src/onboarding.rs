@@ -54,6 +54,25 @@ fn demo(ctx: &Ctx) {
         h.color = "#22C55E".into();
         h.group = Some("Lab".into());
         if let Ok(saved) = v.upsert_host(h) {
+            let db = |label: &str, engine, port, user: &str, pw: Option<&str>, database: &str, file: &str, ssh: Option<String>, color: &str| djie_core::DbConnection {
+                id: String::new(),
+                label: label.into(),
+                engine,
+                host: "127.0.0.1".into(),
+                port,
+                username: user.into(),
+                password: pw.map(str::to_string),
+                database: database.into(),
+                file_path: file.into(),
+                tls: false,
+                ssh_host_id: ssh,
+                color: color.into(),
+                updated_at: 0,
+                deleted: false,
+            };
+            let _ = v.upsert_database(db("Toko (MariaDB)", djie_core::DbEngine::Mariadb, 3306, "app", Some("rahasia"), "toko", "", Some(saved.id.clone()), "#C0765A"));
+            let notes = std::env::temp_dir().join("demo.sqlite");
+            let _ = v.upsert_database(db("Catatan", djie_core::DbEngine::Sqlite, 0, "", None, "", &notes.to_string_lossy(), None, "#0F80CC"));
             let _ = v.upsert_forward(djie_core::PortForward {
                 id: String::new(),
                 label: "SSH lewat tunnel".into(),
@@ -93,6 +112,11 @@ fn demo(ctx: &Ctx) {
         Ok("docker") => {
             if let Some(h) = test_host() {
                 crate::docker::open_for(ctx, &h);
+            }
+        }
+        Ok("db") => {
+            if let Some(c) = ctx.vault().and_then(|v| v.databases().into_iter().find(|d| d.label.starts_with("Toko"))) {
+                crate::database::open(ctx, &c);
             }
         }
         Ok("run") => crate::run_many::open(ctx, Some("uname -sr; uptime".into())),

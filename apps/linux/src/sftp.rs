@@ -827,10 +827,10 @@ fn transfer_row(from: Side, name: &str) -> (gtk::ListBoxRow, gtk::ProgressBar, g
 
 /// Progress transfer yang dibaca UI tiap 250 ms.
 #[derive(Default)]
-struct Progress {
-    state: Mutex<(u64, u64, String)>,
-    cancel: AtomicBool,
-    finished: AtomicBool,
+pub(crate) struct Progress {
+    pub state: Mutex<(u64, u64, String)>,
+    pub cancel: AtomicBool,
+    pub finished: AtomicBool,
 }
 
 impl TransferProgress for Progress {

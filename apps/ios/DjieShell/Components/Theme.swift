@@ -106,6 +106,90 @@ struct DjieField<Field: View>: View {
     }
 }
 
+/// Kolom password dengan ikon di kiri dan tombol mata untuk menampilkan / menyembunyikan isinya.
+struct PasswordField: View {
+    let title: String
+    @Binding var text: String
+    var icon = "lock"
+    var error = false
+    var contentType: UITextContentType = .password
+    var onSubmit: () -> Void = {}
+
+    @State private var revealed = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(focused ? AnyShapeStyle(Theme.brandGradient) : AnyShapeStyle(.secondary))
+                .frame(width: 20)
+            ZStack {
+                // Dua kolom ditumpuk agar fokus & keyboard tidak hilang saat beralih
+                TextField(title, text: $text)
+                    .opacity(revealed ? 1 : 0)
+                    .allowsHitTesting(revealed)
+                SecureField(title, text: $text)
+                    .opacity(revealed ? 0 : 1)
+                    .allowsHitTesting(!revealed)
+            }
+            .textContentType(contentType)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .focused($focused)
+            .onSubmit(onSubmit)
+            .font(.body)
+            Button {
+                revealed.toggle()
+                UISelectionFeedbackGenerator().selectionChanged()
+            } label: {
+                Image(systemName: revealed ? "eye.slash.fill" : "eye.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(revealed ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(revealed ? L("Sembunyikan password") : L("Tampilkan password"))
+        }
+        .padding(.leading, 14).padding(.trailing, 8)
+        .frame(height: 52)
+        .background(Theme.field, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(error ? AnyShapeStyle(Color.red.opacity(0.7)) : focused ? AnyShapeStyle(Theme.brandGradient) : AnyShapeStyle(Theme.cardStroke),
+                              lineWidth: focused || error ? 1.5 : 1)
+        )
+        .animation(.djieSnappy, value: focused)
+    }
+}
+
+/// Password di dalam Form (editor host, passphrase key): baris biasa + tombol mata.
+struct FormPasswordField: View {
+    let title: String
+    @Binding var text: String
+    @State private var revealed = false
+
+    var body: some View {
+        HStack {
+            ZStack {
+                TextField(title, text: $text).opacity(revealed ? 1 : 0).allowsHitTesting(revealed)
+                SecureField(title, text: $text).opacity(revealed ? 0 : 1).allowsHitTesting(!revealed)
+            }
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            Button { revealed.toggle() } label: {
+                Image(systemName: revealed ? "eye.slash.fill" : "eye.fill")
+                    .foregroundStyle(revealed ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(revealed ? L("Sembunyikan password") : L("Tampilkan password"))
+        }
+    }
+}
+
 // MARK: - Tombol
 
 /// Tombol utama: gradien merek dengan glow; abu-abu netral saat nonaktif.

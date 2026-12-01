@@ -163,7 +163,7 @@ private struct ImportKeySheet: View {
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
                 Section {
-                    SecureField(L("Passphrase (jika ada)"), text: $passphrase)
+                    FormPasswordField(title: L("Passphrase (jika ada)"), text: $passphrase)
                 }
                 if let error { Section { Text(error).foregroundStyle(.red).font(.footnote) } }
             }

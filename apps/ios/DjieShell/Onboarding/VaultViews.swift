@@ -173,11 +173,7 @@ struct RestoreView: View {
                         .staggerIn(2, base: 0.05)
 
                     VStack(spacing: 14) {
-                        DjieField(icon: "lock", error: error != nil) {
-                            SecureField(L("Master password"), text: $password)
-                                .textContentType(.password)
-                                .onSubmit(restore)
-                        }
+                        PasswordField(title: L("Master password"), text: $password, error: error != nil, onSubmit: restore)
                         if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                         Button(action: restore) {
                             HStack(spacing: 8) {
@@ -303,15 +299,10 @@ struct CreatePasswordView: View {
                              : L("Password ini mengunci vault-mu dan tidak pernah dikirim ke Google."))
                             .font(.subheadline).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
-                        DjieField(icon: "lock") {
-                            SecureField(L("Master password"), text: $password).textContentType(.newPassword)
-                        }
+                        PasswordField(title: L("Master password"), text: $password, contentType: .newPassword)
                         StrengthBar(level: strength).padding(.horizontal, 4)
-                        DjieField(icon: "lock.rotation", error: !confirm.isEmpty && confirm != password) {
-                            SecureField(L("Ulangi master password"), text: $confirm)
-                                .textContentType(.newPassword)
-                                .onSubmit(create)
-                        }
+                        PasswordField(title: L("Ulangi master password"), text: $confirm, icon: "lock.rotation",
+                                      error: !confirm.isEmpty && confirm != password, contentType: .newPassword, onSubmit: create)
                         if let error {
                             Text(error).font(.footnote).foregroundStyle(.red)
                         }
@@ -383,11 +374,7 @@ struct LockedView: View {
                     .staggerIn(2, base: 0.05)
 
                 VStack(spacing: 14) {
-                    DjieField(icon: "lock", error: error != nil) {
-                        SecureField(L("Master password"), text: $password)
-                            .textContentType(.password)
-                            .onSubmit(unlock)
-                    }
+                    PasswordField(title: L("Master password"), text: $password, error: error != nil, onSubmit: unlock)
                     if let error {
                         Text(error).font(.footnote).foregroundStyle(.red).transition(.opacity)
                     }

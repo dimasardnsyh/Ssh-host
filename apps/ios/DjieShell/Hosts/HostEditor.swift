@@ -56,7 +56,7 @@ struct HostEditor: View {
                             }
                         }
                     } else {
-                        SecureField(L("Password (opsional)"), text: Binding(get: { h.password ?? "" }, set: { h.password = $0.isEmpty ? nil : $0 }))
+                        FormPasswordField(title: L("Password (opsional)"), text: Binding(get: { h.password ?? "" }, set: { h.password = $0.isEmpty ? nil : $0 }))
                     }
                 }
 

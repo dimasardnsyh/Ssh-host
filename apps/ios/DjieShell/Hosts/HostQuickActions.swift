@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Deretan tombol berlabel untuk pindah ke fitur lain dari host yang sama (Terminal, SFTP, Info Server, Docker).
-/// Ditampilkan langsung di layar supaya tidak tersembunyi di menu ⋯.
+/// Dock melayang di bawah layar untuk pindah ke fitur lain dari host yang sama
+/// (Terminal, SFTP, Info Server, Docker) — selalu terlihat, tidak tersembunyi di menu ⋯.
 struct HostQuickActions: View {
     enum Item { case terminal, sftp, server, docker }
 
@@ -11,35 +11,75 @@ struct HostQuickActions: View {
     let current: Item
     /// Folder awal terminal (dari SFTP).
     var terminalDir: String?
+    @State private var appear = false
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                if current != .terminal {
-                    button(L("Terminal"), "apple.terminal.fill", "#3FD0B4", prominent: true) { model.connect(host, cd: terminalDir) }
-                }
-                if current != .sftp { button("SFTP", "folder.fill", "#5B9CF5") { model.openSftp(host) } }
-                if current != .server { button(L("Info Server"), "gauge.with.dots.needle.67percent", "#3FD0B4") { model.openServer(host) } }
-                if current != .docker { button("Docker", "shippingbox.fill", "#9D7CF2") { model.openDocker(host) } }
+        HStack(spacing: 6) {
+            if current != .terminal {
+                terminal
             }
-            .padding(.horizontal, 14)
+            if current != .sftp { item("SFTP", "folder.fill", "#5B9CF5") { model.openSftp(host) } }
+            if current != .server { item(L("Server"), "gauge.with.dots.needle.67percent", "#3FD0B4") { model.openServer(host) } }
+            if current != .docker { item("Docker", "shippingbox.fill", "#9D7CF2") { model.openDocker(host) } }
         }
+        .padding(6)
+        .background {
+            Capsule().fill(.ultraThinMaterial)
+            Capsule().fill(Theme.accent.opacity(0.06))
+        }
+        .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.28), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom)))
+        .shadow(color: .black.opacity(0.35), radius: 22, y: 10)
+        .shadow(color: Theme.accent.opacity(0.18), radius: 18)
+        .scaleEffect(appear ? 1 : 0.85)
+        .opacity(appear ? 1 : 0)
+        .offset(y: appear ? 0 : 24)
+        .onAppear { withAnimation(.spring(response: 0.5, dampingFraction: 0.72).delay(0.15)) { appear = true } }
     }
 
-    private func button(_ title: String, _ icon: String, _ color: String, prominent: Bool = false, action: @escaping () -> Void) -> some View {
-        Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            action()
-        } label: {
-            Label(title, systemImage: icon)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .foregroundStyle(prominent ? AnyShapeStyle(Color.black.opacity(0.85)) : AnyShapeStyle(Color(hex: color)))
-                .background {
-                    if prominent { Capsule().fill(Theme.brandGradient) } else { Capsule().fill(Color(hex: color).opacity(0.14)) }
-                }
-                .overlay(Capsule().strokeBorder(prominent ? AnyShapeStyle(.clear) : AnyShapeStyle(Color(hex: color).opacity(0.3))))
+    /// Tombol utama: gradien merek dengan label.
+    private var terminal: some View {
+        Button { tap { model.connect(host, cd: terminalDir) } } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "apple.terminal.fill").font(.system(size: 15, weight: .bold))
+                Text(L("Terminal")).font(.system(size: 14, weight: .bold, design: .rounded))
+            }
+            .foregroundStyle(Color.black.opacity(0.85))
+            .padding(.horizontal, 16)
+            .frame(height: 46)
+            .background(Theme.brandGradient, in: Capsule())
+            .shadow(color: Theme.accent.opacity(0.45), radius: 10, y: 3)
         }
         .buttonStyle(PressableStyle())
+        .accessibilityLabel(L("Buka Terminal"))
+    }
+
+    /// Tombol sekunder: ikon berwarna dengan label kecil.
+    private func item(_ title: String, _ icon: String, _ color: String, action: @escaping () -> Void) -> some View {
+        Button { tap(action) } label: {
+            VStack(spacing: 2) {
+                Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color(hex: color))
+                Text(title).font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .frame(width: 62, height: 46)
+            .background(Color(hex: color).opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(title)
+    }
+
+    private func tap(_ action: @escaping () -> Void) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        action()
+    }
+}
+
+extension View {
+    /// Pasang dock aksi host melayang di bawah layar.
+    func hostDock(_ host: Host, current: HostQuickActions.Item, terminalDir: String? = nil, visible: Bool = true) -> some View {
+        overlay(alignment: .bottom) {
+            if visible {
+                HostQuickActions(host: host, current: current, terminalDir: terminalDir).padding(.bottom, 10)
+            }
+        }
     }
 }

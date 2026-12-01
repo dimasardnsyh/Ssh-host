@@ -43,7 +43,15 @@ struct SftpScreen: View {
         .navigationTitle(session.host.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
-        .overlay(alignment: .bottom) { TransfersBar(session: session, share: { sharing = $0 }) }
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 8) {
+                TransfersBar(session: session, share: { sharing = $0 })
+                if session.status == .connected {
+                    HostQuickActions(host: session.host, current: .sftp, terminalDir: session.path)
+                }
+            }
+            .padding(.bottom, 10)
+        }
         .overlay(alignment: .top) { errorBanner }
         .fileImporter(isPresented: $importingFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { uploadFiles(urls) }
@@ -81,7 +89,6 @@ struct SftpScreen: View {
     private var browser: some View {
         VStack(spacing: 0) {
             breadcrumb
-            HostQuickActions(host: session.host, current: .sftp, terminalDir: session.path).padding(.bottom, 6)
             ScrollView {
                 LazyVStack(spacing: 0) {
                     if session.path != "/" {

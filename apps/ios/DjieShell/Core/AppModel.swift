@@ -129,13 +129,21 @@ final class AppModel {
            let pem = env["DJIE_DEMO_KEY"]?.replacingOccurrences(of: "\\n", with: "\n"),
            let k = try? v.importKey(label: "mac-test", privateKey: pem, passphrase: nil) {
             var h = Host.blank()
-            h.label = "mac-test"; h.username = String(target[..<at])
+            h.label = env["DJIE_DEMO_TEST_LABEL"] ?? "mac-test"; h.username = String(target[..<at])
             h.hostname = String(target[target.index(after: at)..<colon]); h.port = UInt16(target[target.index(after: colon)...]) ?? 22
             h.auth = .key; h.keyId = k.id; h.color = "#F2A65A"; h.group = "Uji"
             // Server uji membuat host key baru tiap dijalankan
             try? KnownHostsFile.remove(host: h.hostname, port: h.port)
             try? KnownHostsFile.remove(host: "localhost", port: h.port)
             testHost = try? v.upsertHost(host: h)
+            // DJIE_DEMO_ALL_LOCAL=1: semua host contoh memakai server uji (Dashboard penuh online, untuk promo)
+            if env["DJIE_DEMO_ALL_LOCAL"] == "1" {
+                for var other in v.hosts() where other.id != testHost?.id {
+                    other.hostname = h.hostname; other.port = h.port; other.username = h.username
+                    other.auth = .key; other.keyId = k.id
+                    _ = try? v.upsertHost(host: other)
+                }
+            }
         }
         vault = v
         reload()

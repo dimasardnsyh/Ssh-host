@@ -152,6 +152,7 @@ struct DockerScreen: View {
             }
         }
         .djiePage()
+        .hostDock(panel.host, current: .docker, visible: panel.status == .connected)
         .navigationTitle(L("Docker · {}", panel.host.title))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: Binding(get: { logs.map { LogSheet(title: $0.0, text: $0.1) } }, set: { if $0 == nil { logs = nil } })) { s in
@@ -179,7 +180,6 @@ struct DockerScreen: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                HostQuickActions(host: panel.host, current: .docker).padding(.horizontal, -14)
                 if let i = panel.info { summary(i) }
                 Picker("", selection: $page) {
                     ForEach(Page.allCases) { Text($0.title).tag($0) }
@@ -199,7 +199,7 @@ struct DockerScreen: View {
                     ForEach(panel.images, id: \.id) { i in image(i) }
                 }
             }
-            .padding(.horizontal, 14).padding(.bottom, 30)
+            .padding(.horizontal, 14).padding(.bottom, 96)
         }
         .refreshable { await panel.refresh() }
     }

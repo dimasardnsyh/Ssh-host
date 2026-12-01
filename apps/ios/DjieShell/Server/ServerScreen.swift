@@ -48,7 +48,6 @@ struct ServerScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .connected:
                 pager
-                HostQuickActions(host: panel.host, current: .server).padding(.bottom, 6)
                 Group {
                     switch page {
                     case .overview: OverviewPage(panel: panel)
@@ -62,6 +61,7 @@ struct ServerScreen: View {
             }
         }
         .djiePage()
+        .hostDock(panel.host, current: .server, visible: panel.status == .connected)
         .navigationTitle(panel.host.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { if panel.status == .connecting { await panel.connect() } else { panel.startPolling() } }
@@ -127,7 +127,7 @@ private struct OverviewPage: View {
                 if let i = panel.info, !i.disks.isEmpty { disks(i) }
                 if let i = panel.info { specs(i) }
             }
-            .padding(.horizontal, 14).padding(.bottom, 30)
+            .padding(.horizontal, 14).padding(.bottom, 96)
         }
     }
 
@@ -534,7 +534,7 @@ private struct LogsPage: View {
                 Spacer()
                 Button { if let s = source { Task { await panel.readLog(s) } } } label: { Image(systemName: "arrow.clockwise") }.disabled(source == nil)
             }
-            .padding(.horizontal, 14).padding(.bottom, 8)
+            .padding(.horizontal, 14).padding(.bottom, 76)
         }
         .task { if panel.logSources.isEmpty { await panel.loadLogSources() } }
         .task(id: follow) {
@@ -566,7 +566,7 @@ private struct AdminList<Content: View>: View {
                 }
                 content
             }
-            .padding(.horizontal, 14).padding(.bottom, 30)
+            .padding(.horizontal, 14).padding(.bottom, 96)
         }
         .refreshable { await refresh() }
         .overlay { if panel.loading { ProgressView().padding(20).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14)) } }

@@ -72,11 +72,6 @@ struct TerminalScreen: View {
         TerminalHost(session: session, onZoom: { z in withAnimation(.djie) { zooming = z } })
             .ignoresSafeArea(.container, edges: .bottom)
             .background(SwiftUI.Color(hex: session.theme.bg))
-            .safeAreaInset(edge: .top, spacing: 0) {
-                HostQuickActions(host: session.host, current: .terminal)
-                    .padding(.vertical, 6)
-                    .background(SwiftUI.Color(hex: session.theme.bg))
-            }
             .overlay(alignment: .top) { banner }
             .overlay {
                 if zooming {
@@ -100,7 +95,15 @@ struct TerminalScreen: View {
                     }
                     .foregroundStyle(session.theme.isLight ? SwiftUI.Color.black : .white)
                 }
-                ToolbarItem(placement: .topBarTrailing) { menu }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button { model.openSftp(session.host) } label: { Image(systemName: "folder.fill") }
+                        .accessibilityLabel("SFTP")
+                    Button { model.openServer(session.host) } label: { Image(systemName: "gauge.with.dots.needle.67percent") }
+                        .accessibilityLabel(L("Info Server"))
+                    Button { model.openDocker(session.host) } label: { Image(systemName: "shippingbox.fill") }
+                        .accessibilityLabel("Docker")
+                    menu
+                }
             }
             .onAppear { model.activeSession = session }
             .confirmationDialog(L("Percayai kunci server baru?"), isPresented: $trustAsk, titleVisibility: .visible) {

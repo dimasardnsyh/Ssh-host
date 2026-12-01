@@ -90,6 +90,7 @@ fn demo(ctx: &Ctx) {
                 crate::terminal::open_host(ctx, &h, Some("exit 3".into()));
             }
         }
+        Ok("run") => crate::run_many::open(ctx, Some("uname -sr; uptime".into())),
         Ok("admin") => {
             if let Some(h) = test_host() {
                 crate::admin::open(ctx, &h);

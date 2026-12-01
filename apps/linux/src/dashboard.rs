@@ -197,6 +197,13 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
         .tooltip_text(tr!("Nyalakan notifikasi: pantau terus di latar belakang, beri tahu saat server mati atau CPU/RAM/disk di atas 90%"))
         .build();
     notify.set_child(Some(&adw::ButtonContent::builder().icon_name("preferences-system-notifications-symbolic").label(tr!("Notifikasi")).build()));
+    let run = gtk::Button::builder().valign(gtk::Align::Center).tooltip_text(tr!("Jalankan satu perintah di banyak server sekaligus, hasilnya per server")).build();
+    run.set_child(Some(&adw::ButtonContent::builder().icon_name("utilities-terminal-symbolic").label(tr!("Jalankan perintah")).build()));
+    {
+        let c = ctx.clone();
+        run.connect_clicked(move |_| crate::run_many::open(&c, None));
+    }
+    header.append(&run);
     header.append(&notify);
     let retry = gtk::Button::builder().icon_name("view-refresh-symbolic").tooltip_text(tr!("Coba lagi semua server yang offline")).valign(gtk::Align::Center).build();
     header.append(&retry);

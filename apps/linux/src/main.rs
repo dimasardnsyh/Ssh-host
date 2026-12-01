@@ -9,6 +9,7 @@ mod donate;
 mod import;
 mod remote_edit;
 mod rt;
+mod run_many;
 mod sftp;
 mod server_info;
 mod widgets;

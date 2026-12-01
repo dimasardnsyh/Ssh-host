@@ -168,5 +168,10 @@
  "Riwayat perintah dihapus": "Command history cleared",
  "Hapus riwayat perintah": "Clear command history",
  "Saran diambil dari riwayat perintah per host (hanya di iPhone ini), snippet, dan perintah umum.": "Suggestions come from each host's command history (on this iPhone only), snippets, and common commands.",
- "Versi iOS: Hosts, Dashboard, terminal SSH, SFTP, Tunnel, Info & Kelola Server, Docker, Keychain, Snippets, dan impor host.": "iOS version: Hosts, Dashboard, SSH terminal, SFTP, Tunnels, server info & admin, Docker, Keychain, Snippets, and host import."
+ "Versi iOS: Hosts, Dashboard, terminal SSH, SFTP, Tunnel, Info & Kelola Server, Docker, Keychain, Snippets, dan impor host.": "iOS version: Hosts, Dashboard, SSH terminal, SFTP, Tunnels, server info & admin, Docker, Keychain, Snippets, and host import.",
+ "Fingerprint server tercatat otomatis saat pertama kali connect. Jika kunci server berubah, koneksi ditolak sampai fingerprint lama dihapus.": "Server fingerprints are recorded automatically on first connect. If a server key changes, connections are refused until the old fingerprint is removed.",
+ "Percayai kunci server baru?": "Trust the new server key?",
+ "Hapus kunci lama & sambung ulang": "Remove old key & reconnect",
+ "Lakukan hanya jika kamu yakin server memang diganti atau dipasang ulang. Kunci yang berubah tanpa alasan bisa berarti ada serangan man-in-the-middle.": "Only do this if you're sure the server was replaced or reinstalled. A key that changes for no reason may mean a man-in-the-middle attack.",
+ "Percayai kunci baru": "Trust new key"
 }

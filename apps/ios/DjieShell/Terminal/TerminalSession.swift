@@ -31,6 +31,8 @@ final class TerminalSession: Identifiable {
     var status: Status = .connecting
     var title: String
     var fontSize = TerminalFont.size
+    /// Koneksi ditolak karena kunci server berubah (bisa dipercayai ulang dari banner).
+    var keyChanged = false
     /// Saran perintah (riwayat, snippet, perintah umum) dan tawaran password sudo.
     let autocomplete: Autocomplete
 
@@ -60,6 +62,14 @@ final class TerminalSession: Identifiable {
             guard let sh = self?.shell else { return }
             Task { try? await sh.write(data: Data(text.utf8)) }
         }
+    }
+
+    /// Hapus fingerprint lama host ini (dan jump host-nya jika itu yang berubah), lalu sambung ulang.
+    func trustNewKey() {
+        try? KnownHostsFile.remove(host: target.hostname, port: target.port)
+        if let j = jump { try? KnownHostsFile.remove(host: j.hostname, port: j.port) }
+        keyChanged = false
+        connect()
     }
 
     func connect() {
@@ -96,6 +106,7 @@ final class TerminalSession: Identifiable {
             } catch {
                 guard let self, !Task.isCancelled else { return }
                 let msg = error.djieMessage
+                self.keyChanged = { if case CoreError.HostKeyChanged = error { return true }; return msg.contains("Kunci server berubah") || msg.contains("server key has changed") }()
                 self.status = .failed(msg)
                 self.view.feed(text: "\r\n\u{1b}[31m" + msg + "\u{1b}[0m\r\n")
             }

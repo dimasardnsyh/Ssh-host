@@ -68,6 +68,7 @@ struct SettingsView: View {
                 } header: { Text(L("SSH key")) }
 
                 Section(L("Keamanan")) {
+                    NavigationLink { KnownHostsView() } label: { row("touchid", "#9D7CF2", "Known Hosts") }
                     Button { model.lock() } label: { row("lock.fill", "#F0616D", L("Kunci vault")) }
                         .foregroundStyle(.primary)
                     Button(role: .destructive) { confirmErase = true } label: {

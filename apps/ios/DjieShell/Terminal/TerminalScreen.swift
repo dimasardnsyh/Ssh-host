@@ -66,6 +66,7 @@ struct TerminalScreen: View {
     @Environment(\.dismiss) private var dismiss
     let session: TerminalSession
     @State private var zooming = false
+    @State private var trustAsk = false
 
     var body: some View {
         TerminalHost(session: session, onZoom: { z in withAnimation(.djie) { zooming = z } })
@@ -97,6 +98,11 @@ struct TerminalScreen: View {
                 ToolbarItem(placement: .topBarTrailing) { menu }
             }
             .onAppear { model.activeSession = session }
+            .confirmationDialog(L("Percayai kunci server baru?"), isPresented: $trustAsk, titleVisibility: .visible) {
+                Button(L("Hapus kunci lama & sambung ulang"), role: .destructive) { session.trustNewKey() }
+            } message: {
+                Text(L("Lakukan hanya jika kamu yakin server memang diganti atau dipasang ulang. Kunci yang berubah tanpa alasan bisa berarti ada serangan man-in-the-middle."))
+            }
     }
 
     private var dotColor: SwiftUI.Color {
@@ -116,9 +122,14 @@ struct TerminalScreen: View {
                 .background(.ultraThinMaterial, in: Capsule()).padding(.top, 8)
         case .ended, .failed:
             HStack(spacing: 10) {
-                Text(statusText).font(.footnote).lineLimit(2)
-                Button(L("Sambung ulang")) { session.connect() }
-                    .font(.footnote.bold()).buttonStyle(.borderedProminent).tint(Theme.accent)
+                Text(statusText).font(.footnote).lineLimit(3)
+                if session.keyChanged {
+                    Button(L("Percayai kunci baru")) { trustAsk = true }
+                        .font(.footnote.bold()).buttonStyle(.borderedProminent).tint(.orange)
+                } else {
+                    Button(L("Sambung ulang")) { session.connect() }
+                        .font(.footnote.bold()).buttonStyle(.borderedProminent).tint(Theme.accent)
+                }
             }
             .padding(.horizontal, 14).padding(.vertical, 8)
             .background(.ultraThinMaterial, in: Capsule()).padding(.top, 8)

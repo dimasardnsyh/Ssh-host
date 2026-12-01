@@ -126,6 +126,9 @@ final class AppModel {
             h.label = "mac-test"; h.username = String(target[..<at])
             h.hostname = String(target[target.index(after: at)..<colon]); h.port = UInt16(target[target.index(after: colon)...]) ?? 22
             h.auth = .key; h.keyId = k.id; h.color = "#F2A65A"; h.group = "Uji"
+            // Server uji membuat host key baru tiap dijalankan
+            try? KnownHostsFile.remove(host: h.hostname, port: h.port)
+            try? KnownHostsFile.remove(host: "localhost", port: h.port)
             testHost = try? v.upsertHost(host: h)
         }
         vault = v
@@ -147,6 +150,14 @@ final class AppModel {
             if args.contains("-DjieDemoJump"), let vj = viaJump { connect(vj) }
             if args.contains("-DjieDemoTunnel"), let f = forwards.first { startTunnel(f) }
             if args.contains("-DjieDemoServer") { openServer(h) }
+            if args.contains("-DjieDemoDocker") { openDocker(h) }
+            if args.contains("-DjieDemoDashboard") { UserDefaults.standard.set(true, forKey: "hosts.dashboard") }
+            // -DjieDemoType "teks": ketik teks di terminal (uji autocomplete)
+            if let i = args.firstIndex(of: "-DjieDemoType"), args.indices.contains(i + 1) {
+                connect(h)
+                let text = args[i + 1], s = activeSession
+                Task { try? await Task.sleep(for: .seconds(4)); s?.send(text) }
+            }
         }
     }
     #endif

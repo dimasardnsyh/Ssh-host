@@ -204,7 +204,9 @@ final class ServerPanel: Identifiable {
 
 enum Fmt {
     static func bytes(_ b: UInt64) -> String { ByteCountFormatter.string(fromByteCount: Int64(b), countStyle: .memory) }
-    static func rate(_ bps: Double) -> String { ByteCountFormatter.string(fromByteCount: Int64(bps), countStyle: .binary) + "/s" }
+    static func rate(_ bps: Double) -> String {
+        bps < 1 ? "0 B/s" : ByteCountFormatter.string(fromByteCount: Int64(bps), countStyle: .binary) + "/s"
+    }
 
     static func uptime(_ secs: UInt64) -> String {
         let d = secs / 86400, h = (secs % 86400) / 3600, m = (secs % 3600) / 60

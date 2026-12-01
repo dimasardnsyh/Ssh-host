@@ -238,6 +238,69 @@
   .arch a { color: var(--ink-2); }
   .soon { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-3); margin-top: 14px; }
 
+  /* Mobile (segera hadir): dua ponsel dari CSS */
+  #mobile { position: relative; }
+  .mob { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; align-items: center; margin-top: 10px; }
+  @media (max-width: 900px) { .mob { grid-template-columns: 1fr; gap: 40px; } }
+  .soon-tag { display: inline-flex; align-items: center; gap: 8px; font: 600 11px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: #06110f; background: var(--grad); padding: 7px 12px; border-radius: 999px; box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--teal) 70%, transparent); }
+  .soon-tag i { width: 7px; height: 7px; border-radius: 50%; background: #06110f; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .25; transform: scale(.7); } }
+  .stores { display: flex; gap: 10px; flex-wrap: wrap; margin: 26px 0 14px; }
+  .store { position: relative; display: inline-flex; align-items: center; gap: 11px; padding: 10px 18px 10px 14px; border-radius: 13px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); cursor: default; overflow: hidden; }
+  .store svg { width: 26px; height: 26px; flex: none; }
+  .store small { display: block; font: 500 10px/1.2 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .store b { display: block; font: 700 17px/1.15 var(--f-display); letter-spacing: -.01em; }
+  .store::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--teal) 18%, transparent) 50%, transparent 65%); transform: translateX(-100%); animation: sheen 3.6s ease-in-out infinite; }
+  .store + .store::after { animation-delay: 1.8s; }
+  @keyframes sheen { 60%, 100% { transform: translateX(100%); } }
+  .mob .watch { font-size: 14px; color: var(--ink-2); }
+  .mob .watch a { color: var(--teal); text-decoration: none; font-weight: 600; }
+  .mob .watch a:hover { text-decoration: underline; }
+
+  .phones { position: relative; height: 560px; display: flex; justify-content: center; align-items: center; isolation: isolate; }
+  .phones::before { content: ""; position: absolute; width: 78%; aspect-ratio: 1; border-radius: 50%; z-index: -1;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--teal) 30%, transparent), color-mix(in srgb, var(--violet) 18%, transparent) 55%, transparent 75%); filter: blur(30px); animation: drift 12s ease-in-out infinite alternate; }
+  .phone { position: absolute; width: 238px; aspect-ratio: 9 / 19.3; border-radius: 40px; padding: 9px; background: linear-gradient(160deg, #2b3242, #0b0e14 40%, #1a1f2b); box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 50px 90px -30px rgba(0,0,0,.75), inset 0 0 0 2px rgba(255,255,255,.04); }
+  .phone .scr { position: relative; height: 100%; border-radius: 32px; overflow: hidden; background: #0b0e13; color: #dbe6f3; font: 11px/1.4 var(--f-body); display: flex; flex-direction: column; }
+  .phone.ios { transform: translateX(-108px) rotate(-6deg); z-index: 2; animation: bob 6s ease-in-out infinite; }
+  .phone.and { transform: translateX(118px) translateY(26px) rotate(7deg); border-radius: 34px; animation: bob2 6s ease-in-out -3s infinite; }
+  .phone.and .scr { border-radius: 27px; }
+  @keyframes bob { 50% { transform: translateX(-108px) translateY(-12px) rotate(-5deg); } }
+  @keyframes bob2 { 50% { transform: translateX(118px) translateY(12px) rotate(6deg); } }
+  @media (max-width: 1100px) and (min-width: 901px) { .phone { width: 210px; } }
+  @media (max-width: 520px) { .phones { height: 440px; } .phone { width: 176px; } .phone.ios { transform: translateX(-62px) rotate(-6deg); animation-name: bobS; } .phone.and { transform: translateX(70px) translateY(20px) rotate(7deg); animation-name: bob2S; } }
+  @keyframes bobS { 50% { transform: translateX(-62px) translateY(-10px) rotate(-5deg); } }
+  @keyframes bob2S { 50% { transform: translateX(70px) translateY(10px) rotate(6deg); } }
+  .island { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: 78px; height: 22px; border-radius: 12px; background: #000; z-index: 3; }
+  .punch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 11px; height: 11px; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #10141b; z-index: 3; }
+  .sb { display: flex; justify-content: space-between; align-items: center; padding: 11px 22px 6px; font: 600 10.5px var(--f-body); color: #e8eef6; }
+  .and .sb { padding: 9px 16px 6px; }
+  .sb span:last-child { letter-spacing: 2px; font-size: 9px; opacity: .85; }
+  .app-h { padding: 12px 16px 8px; }
+  .app-h b { font: 800 22px/1 var(--f-display); letter-spacing: -.02em; }
+  .app-h small { display: block; color: #7d889b; font-size: 10px; margin-top: 4px; }
+  .srch { margin: 4px 14px 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.06); color: #6f7a8d; font-size: 10px; }
+  .hcard { margin: 0 12px 8px; padding: 10px; border-radius: 13px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.06); display: grid; grid-template-columns: auto 1fr auto; gap: 9px; align-items: center; animation: slideIn .7s cubic-bezier(.2,.8,.2,1) both; }
+  .hcard:nth-child(2) { animation-delay: .1s; } .hcard:nth-child(3) { animation-delay: .2s; } .hcard:nth-child(4) { animation-delay: .3s; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(16px); } }
+  .hcard .av { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font: 700 10px var(--f-mono); color: #06110f; }
+  .hcard b { display: block; font-size: 11.5px; } .hcard small { color: #7d889b; font: 9.5px var(--f-mono); }
+  .hcard .st { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,.18); }
+  .hcard .st.warn { background: #f2a65a; box-shadow: 0 0 0 3px rgba(242,166,90,.18); } .hcard .st.off { background: #5c6678; box-shadow: none; }
+  .meter { grid-column: 1 / -1; height: 4px; border-radius: 3px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .meter i { display: block; height: 100%; width: var(--w); border-radius: 3px; background: var(--grad); animation: grow 2.4s ease-in-out infinite alternate; }
+  @keyframes grow { from { width: calc(var(--w) * .6); } }
+  .tabbar { margin-top: auto; display: flex; justify-content: space-around; padding: 10px 10px 18px; border-top: 1px solid rgba(255,255,255,.06); background: rgba(255,255,255,.02); }
+  .tabbar i { width: 18px; height: 18px; border-radius: 6px; background: rgba(255,255,255,.12); } .tabbar i.on { background: var(--grad); }
+  .tterm { flex: 1; padding: 8px 12px; font: 9.6px/1.65 var(--f-mono); color: #cfe0ee; overflow: hidden; }
+  .tterm .p { color: #3fd0b4; } .tterm .h { color: #5b9cf5; } .tterm .ok { color: #8bd450; } .tterm .dim { color: #5c6678; }
+  .ttab { display: flex; gap: 6px; padding: 6px 12px 4px; }
+  .ttab span { font: 600 9px var(--f-mono); padding: 4px 8px; border-radius: 7px; background: rgba(255,255,255,.06); color: #9aa6b8; }
+  .ttab span.on { background: color-mix(in srgb, #3fd0b4 22%, transparent); color: #3fd0b4; }
+  .keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 8px 10px 14px; background: rgba(255,255,255,.03); border-top: 1px solid rgba(255,255,255,.06); }
+  .keys span { text-align: center; font: 600 9px var(--f-mono); padding: 6px 0; border-radius: 6px; background: rgba(255,255,255,.08); color: #cfd8e6; }
+  #mobTyped::after { content: "▍"; color: #3fd0b4; animation: blink 1s steps(1) infinite; margin-left: 1px; }
+
   .faq { margin-top: 36px; border-top: 1px solid var(--line); }
   .faq details { border-bottom: 1px solid var(--line); padding: 20px 0; }
   .faq summary { cursor: pointer; list-style: none; font: 600 18px var(--f-display); display: flex; justify-content: space-between; gap: 20px; }
@@ -249,16 +312,14 @@
 
   .donate { display: grid; grid-template-columns: 340px 1fr; gap: 64px; align-items: center; }
   @media (max-width: 860px) { .donate { grid-template-columns: 1fr; gap: 36px; } .qris-wrap { max-width: 340px; margin: 0 auto; } }
-  .qris-card { background: #fff; border-radius: 18px; padding: 14px; border: 1px solid var(--line); box-shadow: var(--shadow); transform: rotate(-2deg); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .qris-card { display: block; background: #fff; border-radius: 18px; padding: 14px; border: 1px solid var(--line); box-shadow: var(--shadow); transform: rotate(-2deg); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
   .qris-card:hover { transform: rotate(0) scale(1.02); }
   .qris-card img { width: 100%; height: auto; border-radius: 8px; }
   .qris-meta { display: flex; justify-content: space-between; font: 400 11px var(--f-mono); color: var(--ink-3); margin-top: 12px; }
   .donate ol { padding-left: 0; list-style: none; counter-reset: d; margin: 18px 0 24px; }
   .donate ol li { counter-increment: d; color: var(--ink-2); padding-left: 30px; position: relative; margin-bottom: 8px; }
   .donate ol li::before { content: counter(d) "."; position: absolute; left: 0; font: 500 13px var(--f-mono); color: var(--teal); }
-  .confirm { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
-  .confirm .num { font: 800 34px/1.2 var(--f-display); letter-spacing: -.02em; margin: 6px 0 14px; }
-  .confirm .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .donate .row { display: flex; gap: 8px; flex-wrap: wrap; }
 
   footer { margin-top: 120px; border-top: 1px solid var(--line); padding: 40px 0 60px; color: var(--ink-3); font-size: 14px; }
   footer .f { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
@@ -284,6 +345,7 @@
     <nav class="links">
       <a href="#hosts" data-i18n="nav.feat">Fitur</a>
       <a href="#video">Video</a>
+      <a href="#mobile">Mobile</a>
       <a href="#install">Install</a>
       <a href="#faq">FAQ</a>
       <a href="#donasi" data-i18n="nav.donate">Donasi</a>
@@ -656,6 +718,60 @@
     </div>
   </section>
 
+  <section class="feat wrap" id="mobile">
+    <div class="mob">
+      <div class="copy reveal">
+        <span class="soon-tag"><i></i><span data-i18n="mb.tag">Segera hadir · iOS &amp; Android</span></span>
+        <h2 style="margin:18px 0 18px" data-i18n="mb.t">Servermu,<br /><span class="grad-text">di dalam saku.</span></h2>
+        <p class="lead" data-i18n="mb.p">Djie Shell untuk iPhone dan Android sedang dibuat di atas core Rust yang sama. Vault yang sama, host yang sama — server mati jam 2 pagi? Buka HP, connect, beres.</p>
+        <div class="spec" style="margin-top:24px">
+          <div><span class="k" data-i18n="mb.k1">Terminal</span><span class="v" data-i18n="mb.v1">SSH native dengan baris tombol Esc · Tab · Ctrl · panah, tema, pinch untuk zoom, isi password sudo</span></div>
+          <div><span class="k" data-i18n="mb.k2">Pantau</span><span class="v" data-i18n="mb.v2">Dashboard semua server, info server dengan grafik live, Kelola Server &amp; Docker</span></div>
+          <div><span class="k">SFTP</span><span class="v" data-i18n="mb.v3">Jelajahi file server, upload dari Files / Galeri, edit file teks langsung</span></div>
+          <div><span class="k" data-i18n="mb.k4">Aman</span><span class="v" data-i18n="mb.v4">Vault terenkripsi dengan Face ID / sidik jari, tersinkron lewat Google Drive-mu</span></div>
+        </div>
+        <div class="stores">
+          <span class="store" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.2 1-4.1 2.5-1.8 3-.5 7.5 1.2 10 .8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.5.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-3.9zM14 5.1c.7-.8 1.1-1.9 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg><span><small data-i18n="mb.soon">Segera di</small><b>App Store</b></span></span>
+          <span class="store" aria-disabled="true"><svg viewBox="0 0 24 24"><path fill="#3fd0b4" d="M4.2 2.4 13.6 12l-9.4 9.6c-.4-.2-.7-.7-.7-1.3V3.7c0-.6.3-1.1.7-1.3z"/><path fill="#5b9cf5" d="m16.8 8.8-3.2 3.2-9.4-9.6c.3-.1.7-.1 1 .1z"/><path fill="#9d7cf2" d="m16.8 15.2-11.6 6.4c-.3.2-.7.2-1 .1l9.4-9.7z"/><path fill="#f2a65a" d="M20.3 10.7c.9.5.9 1.9 0 2.4l-3.5 2.1-3.2-3.2 3.2-3.2z"/></svg><span><small data-i18n="mb.soon2">Segera di</small><b>Google Play</b></span></span>
+        </div>
+        <p class="watch" data-i18n="mb.watch">Mau dikabari? Klik <a href="https://github.com/masadjie/djie-shell" target="_blank" rel="noopener">Watch → Custom → Releases</a> di GitHub.</p>
+      </div>
+      <div class="phones reveal" aria-hidden="true">
+        <div class="phone ios">
+          <div class="scr">
+            <div class="island"></div>
+            <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+            <div class="app-h"><b>Hosts</b><small>4 server · 3 online</small></div>
+            <div class="srch">⌕ prod, 10.0.1.*, #web</div>
+            <div>
+              <div class="hcard"><span class="av" style="background:#3fd0b4">pa</span><span><b>prod-api</b><small>ubuntu@10.0.1.10</small></span><span class="st"></span><span class="meter"><i style="--w:38%"></i></span></div>
+              <div class="hcard"><span class="av" style="background:#f0616d">db</span><span><b>prod-db</b><small>postgres@10.0.1.20</small></span><span class="st warn"></span><span class="meter"><i style="--w:81%"></i></span></div>
+              <div class="hcard"><span class="av" style="background:#5b9cf5">st</span><span><b>staging</b><small>deploy@staging</small></span><span class="st"></span><span class="meter"><i style="--w:24%"></i></span></div>
+              <div class="hcard"><span class="av" style="background:#9d7cf2">hl</span><span><b>homelab</b><small>pi@192.168.1.5</small></span><span class="st off"></span><span class="meter"><i style="--w:0%"></i></span></div>
+            </div>
+            <div class="tabbar"><i class="on"></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="phone and">
+          <div class="scr">
+            <div class="punch"></div>
+            <div class="sb"><span>09:41</span><span>▴ ▮</span></div>
+            <div class="ttab"><span class="on">prod-api</span><span>prod-db</span><span>+</span></div>
+            <div class="tterm">
+              <div><span class="p">ubuntu@prod-api</span>:<span class="h">~</span>$ uptime</div>
+              <div class="dim">up 41 days, load 0.42 0.38 0.31</div>
+              <div><span class="p">ubuntu@prod-api</span>:<span class="h">~</span>$ systemctl status nginx</div>
+              <div><span class="ok">● nginx.service</span> — <span class="ok">active (running)</span></div>
+              <div class="dim">Tasks: 5 · Memory: 18.2M</div>
+              <div><span class="p">ubuntu@prod-api</span>:<span class="h">~</span>$ <span id="mobTyped"></span></div>
+            </div>
+            <div class="keys"><span>esc</span><span>tab</span><span>ctrl</span><span>↑</span><span>↓</span><span>⌨︎</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="feat wrap" id="install">
     <div class="head reveal">
       <span class="eyebrow">Install</span>
@@ -723,7 +839,7 @@
   <section class="feat wrap" id="faq">
     <div class="head reveal"><span class="eyebrow">FAQ</span><h2 data-i18n="q.t">Yang sering ditanyakan.</h2></div>
     <div class="faq reveal">
-      <details><summary data-i18n="q.1">Benar-benar gratis?</summary><p data-i18n="q.1a">Ya. Lisensi MIT, tanpa iklan dan tanpa langganan. Donasi sifatnya sukarela.</p></details>
+      <details><summary data-i18n="q.1">Benar-benar gratis?</summary><p data-i18n="q.1a">Ya. Lisensi MIT, tanpa iklan dan tanpa langganan. Donasi lewat Saweria sifatnya sukarela.</p></details>
       <details><summary data-i18n="q.2">Apakah Djie Shell bisa melihat password server saya?</summary><p data-i18n="q.2a">Tidak. Semua data dienkripsi di perangkatmu dengan master password. Djie Shell tidak punya server, dan Google hanya menyimpan file terenkripsi yang tidak bisa dibaca tanpa master password.</p></details>
       <details><summary data-i18n="q.3">Kalau lupa master password?</summary><p data-i18n="q.3a">Vault tidak bisa dibuka — itu konsekuensi enkripsi end-to-end. Simpan master password di tempat yang aman.</p></details>
       <details><summary data-i18n="q.4">Kenapa muncul peringatan saat dibuka?</summary><p data-i18n="q.4a">App belum dinotarisasi Apple dan belum ditandatangani sertifikat Windows, karena keduanya berbayar. Kode sumbernya terbuka di GitHub untuk diperiksa siapa saja. Di Mac buka lewat Privacy &amp; Security → Open Anyway; di Windows klik More info → Run anyway. Cukup sekali.</p></details>
@@ -738,25 +854,20 @@
   <section class="feat wrap" id="donasi">
     <div class="donate">
       <div class="qris-wrap reveal">
-        <div class="qris-card"><img src="assets/qris.png" alt="Kode QRIS untuk donasi Djie Shell atas nama Ruang Kiitaa" width="874" height="1240" loading="lazy" /></div>
-        <div class="qris-meta"><span>Ruang Kiitaa</span><span>NMID ID1026525837765</span></div>
+        <a class="qris-card" href="https://saweria.co/adjiedotapk" target="_blank" rel="noopener"><img src="assets/saweria-qr.png" alt="QR code ke halaman Saweria Djie Shell (saweria.co/adjiedotapk)" width="1024" height="1024" loading="lazy" /></a>
+        <div class="qris-meta"><span>Saweria</span><span>saweria.co/adjiedotapk</span></div>
       </div>
       <div class="reveal">
         <span class="eyebrow" data-i18n="d.eye">Donasi</span>
         <h2 style="margin:16px 0 18px" data-i18n="d.t">Traktir kopi<br />pembuatnya.</h2>
         <p class="lead" data-i18n="d.p">Djie Shell dibuat oleh <b>Adjie Kurniawan</b> dan dibagikan gratis. Donasi membantu fitur berikutnya lahir lebih cepat.</p>
         <ol>
-          <li data-i18n="d.s1">Buka aplikasi bank atau e-wallet berlogo QRIS: GoPay, OVO, DANA, ShopeePay, atau m-banking.</li>
-          <li data-i18n="d.s2">Scan kode QRIS dan isi nominal seikhlasnya.</li>
-          <li data-i18n="d.s3">Kirim bukti transfer ke nomor di bawah.</li>
+          <li data-i18n="d.s1">Buka halaman Saweria Djie Shell, atau scan QR code dari HP.</li>
+          <li data-i18n="d.s2">Isi nominal seikhlasnya dan pesan (boleh pakai nama samaran).</li>
+          <li data-i18n="d.s3">Bayar lewat QRIS, GoPay, OVO, DANA, atau LinkAja — selesai, tanpa perlu kirim bukti transfer.</li>
         </ol>
-        <div class="confirm">
-          <span class="eyebrow" data-i18n="d.conf">Konfirmasi donasi</span>
-          <div class="num">0812-6949-4591</div>
-          <div class="row">
-            <a class="btn wa" href="https://wa.me/6281269494591" target="_blank" rel="noopener">Chat WhatsApp</a>
-            <button class="btn sm" id="copyNum" data-i18n="d.copy">Salin nomor</button>
-          </div>
+        <div class="row">
+          <a class="btn primary" href="https://saweria.co/adjiedotapk" target="_blank" rel="noopener" data-i18n="d.btn">Dukung lewat Saweria</a>
         </div>
       </div>
     </div>
@@ -808,6 +919,14 @@ const EN = {
   "s.c1": "End-to-end encryption", "s.c1p": "Argon2id + XChaCha20-Poly1305. Your master password is never stored or sent anywhere.",
   "s.c2": "Google Drive sync", "s.c2p": "Automatic after every change. Sign in on another Mac or PC, enter your master password, and all your hosts are back.",
   "s.c3p": "Unlock the vault with your fingerprint or face. Lock it any time with ⇧⌘L on Mac or Ctrl+Shift+L on Windows.",
+  "mb.tag": "Coming soon · iOS &amp; Android", "mb.t": "Your servers,<br /><span class=\"grad-text\">in your pocket.</span>",
+  "mb.p": "Djie Shell for iPhone and Android is being built on the same Rust core. Same vault, same hosts — a server down at 2 a.m.? Grab your phone, connect, done.",
+  "mb.k1": "Terminal", "mb.v1": "Native SSH with an Esc · Tab · Ctrl · arrows key row, themes, pinch to zoom, sudo password fill",
+  "mb.k2": "Monitor", "mb.v2": "Dashboard for all servers, server info with live charts, Server Admin &amp; Docker",
+  "mb.v3": "Browse server files, upload from Files / Photos, edit text files in place",
+  "mb.k4": "Secure", "mb.v4": "Encrypted vault with Face ID / fingerprint, synced through your own Google Drive",
+  "mb.soon": "Coming to", "mb.soon2": "Coming to",
+  "mb.watch": "Want a heads-up? Click <a href=\"https://github.com/masadjie/djie-shell\" target=\"_blank\" rel=\"noopener\">Watch → Custom → Releases</a> on GitHub.",
   "i.t": "Download. Open. Connect.", "i.lead": "Free forever, no ads. Found a problem or have an idea? Tell us on GitHub.", "i.h": "Installing on Mac", "i.hw": "Installing on Windows",
   "i.w1": "Download <b>Setup.exe</b>: the <b>x64</b> version for most PCs, or <b>ARM64</b> for ARM PCs such as Snapdragon.",
   "i.w2": "The app isn't signed with a paid certificate yet. If you see <b>Windows protected your PC</b>, click <b>More info → Run anyway</b>.",
@@ -818,7 +937,7 @@ const EN = {
   "i.s2": "The app isn't notarized by Apple (that needs a paid developer account). On first launch, open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.",
   "i.s3": "If macOS says the app is “damaged”, run this once in Terminal:", "i.rel": "Latest release", "i.d1": "Version", "i.d3": "System", "i.d5": "License",
   "i.notes": "Release notes",
-  "q.t": "Frequently asked.", "q.1": "Is it really free?", "q.1a": "Yes. MIT licensed, no ads, no subscription. Donations are voluntary.",
+  "q.t": "Frequently asked.", "q.1": "Is it really free?", "q.1a": "Yes. MIT licensed, no ads, no subscription. Donations through Saweria are voluntary.",
   "q.2": "Can Djie Shell see my server passwords?", "q.2a": "No. Everything is encrypted on your device with your master password. Djie Shell has no servers, and Google only stores an encrypted file that can't be read without your master password.",
   "q.3": "What if I forget my master password?", "q.3a": "The vault can't be opened — that's the price of end-to-end encryption. Keep your master password somewhere safe.",
   "q.4": "Why is there a warning when I open it?", "q.4a": "The app isn't notarized by Apple or signed with a Windows certificate yet, because both cost money. The source is open on GitHub for anyone to inspect. On Mac use Privacy &amp; Security → Open Anyway; on Windows click More info → Run anyway. Only once.",
@@ -826,8 +945,8 @@ const EN = {
   "q.7": "Can I connect through an office proxy?", "q.7a": "Yes. In the host editor open <b>Advanced → Proxy</b>, pick SOCKS5 or HTTP, and enter the address, port, and login if needed. You can also go the other way: turn an SSH server into a SOCKS proxy with Port Forwarding.",
   "q.6": "Is there a Windows version?", "q.6a": "Yes! Windows 10 and 11, on both x64 and ARM64 PCs. It uses the same Rust core, so one vault works on Mac and Windows through Google Drive sync.",
   "d.eye": "Donate", "d.t": "Buy the maker<br />a coffee.", "d.p": "Djie Shell is made by <b>Adjie Kurniawan</b> and shared for free. Donations help the next features arrive sooner.",
-  "d.s1": "Open a banking or e-wallet app with the QRIS logo: GoPay, OVO, DANA, ShopeePay, or m-banking.", "d.s2": "Scan the QRIS code and enter any amount.",
-  "d.s3": "Send the transfer receipt to the number below.", "d.conf": "Donation confirmation", "d.copy": "Copy number",
+  "d.s1": "Open the Djie Shell Saweria page, or scan the QR code with your phone.", "d.s2": "Enter any amount and a message (a nickname is fine).",
+  "d.s3": "Pay with QRIS, GoPay, OVO, DANA, or LinkAja — that's it, no need to send a receipt.", "d.btn": "Support on Saweria",
   "sf.t": "Server files,<br />as easy as Finder.", "sf.lead": "Two panes side by side: your computer on the left, the server on the right. Drag files or folders from Finder or Explorer to upload, drag back to download — with progress, speed, and a cancel button.",
   "sf.v1": "Upload &amp; download files and folders, in parallel", "sf.k2": "Manage files", "sf.v2": "New folder, rename, delete, chmod with checkboxes",
   "sf.k3": "Login", "sf.v3": "Uses saved hosts: password, SSH key, or agent", "sf.k4": "Security", "sf.v4": "Server fingerprints checked against known_hosts",
@@ -973,11 +1092,21 @@ const typed = document.getElementById("typed"), cmd = "df -h /";
 let k = 0;
 (function tick() { typed.textContent = cmd.slice(0, k); k = k < cmd.length ? k + 1 : 0; setTimeout(tick, k === 0 ? 1600 : 140); })();
 
+// Mockup Android: perintah diketik berulang
+(() => {
+  const el = document.getElementById("mobTyped");
+  if (!el) return;
+  const cmds = ["docker ps", "df -h /", "tail -f /var/log/nginx/access.log", "sudo systemctl restart api"];
+  let c = 0, k = 0;
+  (function tick() {
+    const cmd = cmds[c];
+    el.textContent = cmd.slice(0, k);
+    if (k < cmd.length) { k++; setTimeout(tick, 110); }
+    else { setTimeout(() => { k = 0; c = (c + 1) % cmds.length; tick(); }, 1800); }
+  })();
+})();
+
 function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800); }
-document.getElementById("copyNum").addEventListener("click", () => {
-  const done = () => toast(document.documentElement.lang === "en" ? "Number copied" : "Nomor disalin");
-  if (navigator.clipboard) navigator.clipboard.writeText("081269494591").then(done).catch(() => {});
-});
 
 // Tombol download mengikuti OS pengunjung; PC ARM dapat installer ARM64
 // Link langsung ke file installer (salinan nama tetap di setiap rilis) — klik = langsung terunduh

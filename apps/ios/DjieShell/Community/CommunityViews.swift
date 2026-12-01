@@ -69,6 +69,9 @@ struct AboutView: View {
                 .glassCard(padding: 4, radius: 18)
                 .staggerIn(5, base: 0.1)
 
+                ChangelogView()
+                    .staggerIn(6, base: 0.1)
+
                 HStack(spacing: 16) {
                     Link(L("Kebijakan Privasi"), destination: Links.privacy)
                     Link(L("Syarat Layanan"), destination: Links.terms)

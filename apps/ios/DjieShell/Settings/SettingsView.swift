@@ -7,6 +7,8 @@ struct SettingsView: View {
     @State private var signingIn = false
     @State private var confirmErase = false
     @State private var autocompleteOn = true
+    /// Build debug: `-DjieDemoAbout` langsung membuka halaman Tentang.
+    @State private var showAbout = ProcessInfo.processInfo.arguments.contains("-DjieDemoAbout")
 
     private var appVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?" }
 
@@ -109,6 +111,7 @@ struct SettingsView: View {
             .djiePage()
             .navigationTitle(L("Pengaturan"))
             .task { await model.refreshProfile() }
+            .navigationDestination(isPresented: $showAbout) { AboutView() }
         }
     }
 

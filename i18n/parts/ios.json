@@ -216,5 +216,11 @@
  "CPU, RAM, service, log": "CPU, RAM, services, logs",
  "Container & Compose": "Containers & Compose",
  "Alamat, login, tema": "Address, login, theme",
- "Hapus host {}?": "Delete host {}?"
+ "Hapus host {}?": "Delete host {}?",
+ "Riwayat versi": "Version history",
+ "{} rilis": "{} releases",
+ "Buka semua": "Expand all",
+ "Tutup semua": "Collapse all",
+ "VERSI INI": "THIS VERSION",
+ "{} perubahan": "{} changes"
 }

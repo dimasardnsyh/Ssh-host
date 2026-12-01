@@ -39,7 +39,18 @@ pub fn show_start(ctx: &Ctx) {
 /// `DJIE_DEMO_LOCAL=1` membuka tab terminal lokal, `DJIE_DEMO_PAGE=keychain|snippets` memilih halaman.
 #[cfg(debug_assertions)]
 fn demo(ctx: &Ctx) {
-    let path = std::env::temp_dir().join(format!("djie-demo-{}.djie", std::process::id()));
+    // DJIE_DEMO_VAULT=path : vault demo tetap (dibuka ulang bila sudah ada), mis. untuk tes Tim dua akun
+    let fixed = std::env::var("DJIE_DEMO_VAULT").ok();
+    let path = fixed.clone().map(std::path::PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join(format!("djie-demo-{}.djie", std::process::id())));
+    if fixed.is_some() && path.exists() {
+        if let Ok(v) = Vault::unlock(path.to_string_lossy().into_owned(), "demo-password".into()) {
+            finish(ctx, v);
+            if let Ok(page) = std::env::var("DJIE_DEMO_PAGE") {
+                ctx.show_page(&page);
+            }
+            return;
+        }
+    }
     let Ok(v) = Vault::create(path.to_string_lossy().into_owned(), "demo-password".into()) else { return show_welcome(ctx) };
     let samples: [(&str, &str, Option<&str>, &str, &str); 5] = [
         ("prod-api", "10.0.1.10", Some("Production"), "#3FD0B4", "deploy"),

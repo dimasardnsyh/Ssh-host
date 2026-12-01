@@ -28,6 +28,7 @@ mod onboarding;
 mod page;
 mod snippets;
 mod sync;
+mod team;
 mod terminal;
 mod theme;
 mod window;

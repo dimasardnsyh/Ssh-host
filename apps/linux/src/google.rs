@@ -337,10 +337,11 @@ pub async fn find_vault() -> Result<Option<String>, GError> {
     let token = access_token().await?;
     rt::run(async move {
         let q = enc(&format!("name = '{VAULT_FILE}' and trashed = false"));
-        let url = format!("{}/drive/v3/files?spaces=appDataFolder&q={q}&fields=files(id,modifiedTime)&orderBy=modifiedTime%20desc", drive_base());
+        let url = format!("{}/drive/v3/files?spaces=appDataFolder&q={q}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime%20desc", drive_base());
         let data = send(http()?.get(url).bearer_auth(token)).await?;
         let v: serde_json::Value = serde_json::from_slice(&data).map_err(other)?;
-        Ok(v["files"].as_array().and_then(|a| a.first()).and_then(|f| f["id"].as_str()).map(str::to_string))
+        // Hanya file vault.djie (jaga-jaga bila daftar memuat file lain, mis. file Tim)
+        Ok(v["files"].as_array().and_then(|a| a.iter().find(|f| f["name"].as_str().is_none_or(|n| n == VAULT_FILE))).and_then(|f| f["id"].as_str()).map(str::to_string))
     })
     .await
 }

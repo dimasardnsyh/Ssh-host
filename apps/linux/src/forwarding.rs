@@ -63,7 +63,7 @@ fn start(ctx: &Ctx, f: &PortForward) {
         set_state(&f.id, Some(State::Failed(tr!("host terhapus"))));
         return;
     };
-    let key = host.key_id.as_ref().and_then(|id| ctx.keys().into_iter().find(|k| &k.id == id));
+    let key = host.key_id.as_ref().and_then(|id| ctx.key(id));
     let jump = host.jump_host_id.as_ref().and_then(|id| ctx.host(id));
     let mut extra = vec!["-N".to_string(), "-o".into(), "ExitOnForwardFailure=yes".into(), "-o".into(), "BatchMode=no".into()];
     extra.extend(spec(f));

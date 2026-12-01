@@ -199,5 +199,7 @@
  "Vault terenkripsi tersinkron lewat Google Drive milikmu (folder app tersembunyi).": "Your encrypted vault syncs through your own Google Drive (hidden app folder).",
  "{} mnt lalu": "{} min ago",
  "{} jam lalu": "{} h ago",
- "Tim menyusul di versi Linux.": "Team is coming to the Linux version."
+ "Tim menyusul di versi Linux.": "Team is coming to the Linux version.",
+ "kamu": "you",
+ "Host tim · hanya admin yang bisa mengubah": "Team host · only the admin can change it"
 }

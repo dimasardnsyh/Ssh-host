@@ -188,6 +188,14 @@ fn card(ctx: &Ctx, h: &Host) -> gtk::Widget {
     let bottom = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     let chip = gtk::Label::new(Some(auth_label(h.auth)));
     chip.add_css_class("djie-chip");
+    if ctx.is_team_host(&h.id) {
+        let t = gtk::Label::new(Some(&tr!("Tim")));
+        t.add_css_class("djie-chip");
+        t.add_css_class("team");
+        t.set_valign(gtk::Align::Center);
+        t.set_tooltip_text(Some(&tr!("Host tim · hanya admin yang bisa mengubah")));
+        bottom.append(&t);
+    }
     chip.set_valign(gtk::Align::Center);
     bottom.append(&chip);
     for tag in h.tags.iter().filter(|t| !t.is_empty()).take(2) {
@@ -239,7 +247,12 @@ fn menu_button(ctx: &Ctx, h: &Host) -> gtk::MenuButton {
     let (c, host) = (ctx.clone(), h.clone());
     add("connect", Box::new(move || terminal::open_host(&c, &host, None)));
     let (c, host) = (ctx.clone(), h.clone());
-    add("edit", Box::new(move || editor::open(&c, Some(host.clone()))));
+    add("edit", Box::new(move || {
+        if c.is_team_host(&host.id) {
+            return c.toast(&tr!("Host tim · hanya admin yang bisa mengubah"));
+        }
+        editor::open(&c, Some(host.clone()))
+    }));
     let (c, host) = (ctx.clone(), h.clone());
     add("info", Box::new(move || crate::server_info::open(&c, &host)));
     let (c, host) = (ctx.clone(), h.clone());
@@ -266,7 +279,12 @@ fn menu_button(ctx: &Ctx, h: &Host) -> gtk::MenuButton {
         c.toast(&tr!("Alamat disalin"));
     }));
     let (c, host) = (ctx.clone(), h.clone());
-    add("delete", Box::new(move || confirm_delete(&c, &host)));
+    add("delete", Box::new(move || {
+        if c.is_team_host(&host.id) {
+            return c.toast(&tr!("Host tim · hanya admin yang bisa mengubah"));
+        }
+        confirm_delete(&c, &host)
+    }));
 
     let menu = gio::Menu::new();
     let s1 = gio::Menu::new();

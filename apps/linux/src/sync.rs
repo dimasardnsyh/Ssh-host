@@ -157,7 +157,7 @@ pub fn sync_now(ctx: &Ctx) {
 }
 
 /// Hubungkan akun Google ke vault yang sedang terbuka.
-fn connect_account(ctx: &Ctx) {
+pub fn connect_account(ctx: &Ctx) {
     let c = ctx.clone();
     glib::spawn_future_local(async move {
         let win: gtk::Window = c.window.clone().upcast();

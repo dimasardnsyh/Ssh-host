@@ -181,7 +181,7 @@ pub fn local_host() -> Host {
 
 /// Buka tab SSH ke host (dengan perintah opsional setelah login).
 pub fn open_host(ctx: &Ctx, host: &Host, run: Option<String>) {
-    let key = host.key_id.as_ref().and_then(|id| ctx.keys().into_iter().find(|k| &k.id == id));
+    let key = host.key_id.as_ref().and_then(|id| ctx.key(id));
     let jump = host.jump_host_id.as_ref().and_then(|id| ctx.host(id));
     open(ctx, host.clone(), key, jump, run, false);
 }
@@ -349,7 +349,7 @@ pub fn open_split(ctx: &Ctx, hosts: Vec<Host>) {
 
     let mut sessions: Vec<Rc<Session>> = Vec::new();
     for (i, h) in hosts.iter().enumerate() {
-        let key = h.key_id.as_ref().and_then(|id| ctx.keys().into_iter().find(|k| &k.id == id));
+        let key = h.key_id.as_ref().and_then(|id| ctx.key(id));
         let jump = h.jump_host_id.as_ref().and_then(|id| ctx.host(id));
         let (s, pane) = build_session(ctx, h.clone(), key, jump, None, false);
         s.split.set(true);

@@ -131,8 +131,24 @@ impl App {
 
     // ---- Data vault (kosong jika terkunci) ----
 
+    /// Host milik sendiri + host yang dibagikan tim (hanya-baca).
     pub fn hosts(&self) -> Vec<Host> {
-        self.vault().map(|v| v.hosts()).unwrap_or_default()
+        self.vault().map(|v| {
+            let mut list = v.hosts();
+            list.extend(v.team_hosts());
+            list
+        }).unwrap_or_default()
+    }
+
+    /// Host dari tim (tidak bisa diedit / dihapus di sini).
+    pub fn is_team_host(&self, id: &str) -> bool {
+        self.vault().is_some_and(|v| v.is_team_host(id.to_string()))
+    }
+
+    /// Cari key berdasarkan id, termasuk key yang ikut dibagikan tim.
+    pub fn key(&self, id: &str) -> Option<SshKey> {
+        let v = self.vault()?;
+        v.keys().into_iter().chain(v.team_keys()).find(|k| k.id == id)
     }
 
     pub fn keys(&self) -> Vec<SshKey> {
@@ -145,7 +161,7 @@ impl App {
 
     /// Target SSH untuk core (SFTP, info server, tunnel, …) — sama dengan `sshTarget` di Mac.
     pub fn ssh_target(&self, h: &Host) -> SshTarget {
-        let key = h.key_id.as_ref().and_then(|id| self.keys().into_iter().find(|k| &k.id == id));
+        let key = h.key_id.as_ref().and_then(|id| self.key(id));
         SshTarget {
             hostname: h.hostname.clone(),
             port: h.port,

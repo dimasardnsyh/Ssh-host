@@ -10,6 +10,7 @@ use crate::{hosts, keychain, onboarding, snippets, terminal, theme};
 const SECTIONS: &[(&str, &str, &str)] = &[
     ("hosts", "Hosts", "network-server-symbolic"),
     ("dashboard", "Dashboard", "preferences-system-details-symbolic"),
+    ("team", "Tim", "system-users-symbolic"),
     ("keychain", "Keychain", "dialog-password-symbolic"),
     ("forwarding", "Port Forwarding", "network-transmit-receive-symbolic"),
     ("sftp", "SFTP", "folder-remote-symbolic"),
@@ -78,13 +79,6 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     list.connect_row_selected(|_, _| {});
     let list_scroll = gtk::ScrolledWindow::builder().vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&list).build();
 
-    let soon = gtk::Label::new(Some(&tr!("Tim menyusul di versi Linux.")));
-    soon.add_css_class("djie-hint");
-    soon.set_wrap(true);
-    soon.set_xalign(0.0);
-    soon.set_margin_start(14);
-    soon.set_margin_end(14);
-    soon.set_margin_bottom(8);
 
     let lock = gtk::Button::builder().icon_name("system-lock-screen-symbolic").tooltip_text(tr!("Kunci vault (Ctrl+Shift+L)")).build();
     lock.add_css_class("flat");
@@ -101,7 +95,6 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
 
     sidebar_box.append(&brand);
     sidebar_box.append(&list_scroll);
-    sidebar_box.append(&soon);
     sidebar_box.append(&footer);
 
     let sidebar_view = adw::ToolbarView::new();
@@ -113,6 +106,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     // ---- Halaman di tab Beranda ----
     ctx.pages.add_named(&hosts::build(ctx), Some("hosts"));
     ctx.pages.add_named(&crate::dashboard::build(ctx), Some("dashboard"));
+    ctx.pages.add_named(&crate::team::build(ctx), Some("team"));
     ctx.pages.add_named(&keychain::build(ctx), Some("keychain"));
     ctx.pages.add_named(&crate::forwarding::build(ctx), Some("forwarding"));
     ctx.pages.add_named(&crate::sftp::picker(ctx), Some("sftp"));

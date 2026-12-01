@@ -50,6 +50,7 @@ const CSS: &str = r#"
 .djie-ac > contents { padding: 4px; }
 .djie-ac-list { background: transparent; }
 .djie-ac-list row { padding: 3px 6px; border-radius: 6px; }
+.djie-chip.team { background: alpha(#5B9CF5, .18); color: #3A78D8; }
 .djie-section-title { font-size: 18px; font-weight: 800; }
 .djie-badge { font-size: 10px; font-weight: 800; letter-spacing: 1px; padding: 2px 8px; border-radius: 6px; }
 .djie-badge.new { background: alpha(#3FD0B4, .18); color: #1E9E86; }

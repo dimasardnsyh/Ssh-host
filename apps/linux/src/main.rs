@@ -4,6 +4,7 @@
 mod i18n;
 mod about;
 mod admin;
+mod autocomplete;
 mod dashboard;
 mod database;
 mod docker;

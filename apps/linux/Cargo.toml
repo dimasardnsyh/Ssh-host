@@ -14,7 +14,7 @@ path = "src/main.rs"
 djie-core = { path = "../../core" }
 gtk = { package = "gtk4", version = "0.10", features = ["v4_14"] }
 adw = { package = "libadwaita", version = "0.8", features = ["v1_5"] }
-vte = { package = "vte4", version = "0.9" }
+vte = { package = "vte4", version = "0.9", features = ["v0_72"] }
 uuid = { version = "1", features = ["v4"] }
 libc = "0.2"
 serde_json = "1"

@@ -190,5 +190,8 @@
  "Ketik sekali, kirim ke semua panel split": "Type once, send to every split pane",
  "Tambahkan host dulu": "Add a host first",
  "Split · {}": "Split · {}",
- "{} server": "{} server(s)"
+ "{} server": "{} server(s)",
+ "Isi (Tab)": "Fill (Tab)",
+ "Isi password sudo untuk {}?": "Fill the sudo password for {}?",
+ "Riwayat hanya tersimpan di komputer ini dan dipakai untuk saran autocomplete.": "History stays on this computer only and is used for autocomplete suggestions."
 }

@@ -47,6 +47,9 @@ const CSS: &str = r#"
 .djie-split { background: alpha(@view_fg_color, .12); }
 .djie-split.broadcasting { background: #F2A65A; }
 .djie-pane-head { padding: 3px 8px; font-size: 12px; background: @headerbar_bg_color; }
+.djie-ac > contents { padding: 4px; }
+.djie-ac-list { background: transparent; }
+.djie-ac-list row { padding: 3px 6px; border-radius: 6px; }
 .djie-section-title { font-size: 18px; font-weight: 800; }
 .djie-badge { font-size: 10px; font-weight: 800; letter-spacing: 1px; padding: 2px 8px; border-radius: 6px; }
 .djie-badge.new { background: alpha(#3FD0B4, .18); color: #1E9E86; }

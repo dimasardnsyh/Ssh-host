@@ -32,6 +32,7 @@ pub struct Session {
     ctx: std::rc::Weak<crate::ctx::App>,
     /// Bagian dari tab split (judul tab tidak ikut judul terminal).
     split: Cell<bool>,
+    _autocomplete: Rc<crate::autocomplete::Autocomplete>,
 }
 
 impl Session {
@@ -226,6 +227,19 @@ fn build_session(ctx: &Ctx, host: Host, key: Option<SshKey>, jump: Option<Host>,
     root.append(&banner);
     root.append(&term);
 
+    let ac = crate::autocomplete::Autocomplete::attach(&term, &host.id);
+    {
+        // Password tersimpan host (untuk tawaran isi password sudo); terminal lokal tidak punya
+        let h = host.clone();
+        *ac.secret.borrow_mut() = Box::new(move || {
+            if local || h.auth != AuthMethod::Password {
+                return None;
+            }
+            h.password.clone().filter(|p| !p.is_empty()).map(|p| (h.username.clone(), p))
+        });
+        let w = Rc::downgrade(ctx);
+        *ac.snippets.borrow_mut() = Box::new(move || w.upgrade().map(|c| c.snippets()).unwrap_or_default());
+    }
     let session = Rc::new(Session {
         host,
         local,
@@ -241,6 +255,7 @@ fn build_session(ctx: &Ctx, host: Host, key: Option<SshKey>, jump: Option<Host>,
         running: Cell::new(false),
         ctx: Rc::downgrade(ctx),
         split: Cell::new(false),
+        _autocomplete: ac,
     });
 
     {
@@ -360,7 +375,7 @@ pub fn open_split(ctx: &Ctx, hosts: Vec<Host>) {
     for s in sessions.iter() {
         let (all, me, b, relaying) = (all.clone(), Rc::downgrade(s), broadcast.clone(), relaying.clone());
         s.term.connect_commit(move |_, text, _| {
-            if !b.is_active() || relaying.get() {
+            if !b.is_active() || relaying.get() || crate::autocomplete::SENDING_SECRET.with(Cell::get) {
                 return;
             }
             let Some(me) = me.upgrade() else { return };

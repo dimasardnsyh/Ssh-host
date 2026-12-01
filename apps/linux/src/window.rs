@@ -185,6 +185,43 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
         });
     }
     header.pack_end(&info_btn);
+    // Menu terminal: autocomplete & riwayat perintah
+    let more = gtk::MenuButton::builder().icon_name("view-more-symbolic").tooltip_text(tr!("Autocomplete")).build();
+    let more_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    more_box.set_margin_top(6);
+    more_box.set_margin_bottom(6);
+    more_box.set_margin_start(6);
+    more_box.set_margin_end(6);
+    let ac_switch = gtk::CheckButton::builder().label(tr!("Saran perintah saat mengetik")).active(crate::autocomplete::enabled()).build();
+    ac_switch.connect_toggled(|c| crate::autocomplete::set_enabled(c.is_active()));
+    let clear_hist = gtk::Button::new();
+    clear_hist.add_css_class("flat");
+    let hint = gtk::Label::builder().label(tr!("Saran perintah dari riwayat, snippet, dan perintah umum")).wrap(true).max_width_chars(34).xalign(0.0).build();
+    hint.add_css_class("djie-hint");
+    more_box.append(&ac_switch);
+    more_box.append(&hint);
+    more_box.append(&clear_hist);
+    let more_pop = gtk::Popover::builder().child(&more_box).build();
+    {
+        let b = clear_hist.clone();
+        more_pop.connect_show(move |_| b.set_label(&tr!("Hapus riwayat perintah ({})", crate::autocomplete::history_count())));
+        let c = ctx.clone();
+        let p = more_pop.clone();
+        clear_hist.connect_clicked(move |_| {
+            p.popdown();
+            let d = adw::AlertDialog::new(Some(&tr!("Hapus semua riwayat perintah?")), Some(&tr!("Riwayat hanya tersimpan di komputer ini dan dipakai untuk saran autocomplete.")));
+            d.add_responses(&[("cancel", &tr!("Batal")), ("clear", &tr!("Hapus"))]);
+            d.set_response_appearance("clear", adw::ResponseAppearance::Destructive);
+            d.connect_response(None, |_, r| {
+                if r == "clear" {
+                    crate::autocomplete::clear_history();
+                }
+            });
+            d.present(Some(&c.window));
+        });
+    }
+    more.set_popover(Some(&more_pop));
+    header.pack_end(&more);
     info_btn.set_sensitive(false);
     // Tombol snippet hanya untuk tab terminal
     let b = snippet_btn.clone();

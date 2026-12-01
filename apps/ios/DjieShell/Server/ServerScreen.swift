@@ -48,6 +48,7 @@ struct ServerScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .connected:
                 pager
+                HostQuickActions(host: panel.host, current: .server).padding(.bottom, 6)
                 Group {
                     switch page {
                     case .overview: OverviewPage(panel: panel)
@@ -63,15 +64,6 @@ struct ServerScreen: View {
         .djiePage()
         .navigationTitle(panel.host.title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button { model.connect(panel.host) } label: { Label(L("Buka terminal"), systemImage: "apple.terminal") }
-                    Button { model.openSftp(panel.host) } label: { Label(L("Buka SFTP"), systemImage: "folder") }
-                    Button { model.openDocker(panel.host) } label: { Label("Docker", systemImage: "shippingbox") }
-                } label: { Image(systemName: "ellipsis.circle") }
-            }
-        }
         .task { if panel.status == .connecting { await panel.connect() } else { panel.startPolling() } }
         .onDisappear { panel.stopPolling() }
     }

@@ -179,6 +179,7 @@ struct DockerScreen: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                HostQuickActions(host: panel.host, current: .docker).padding(.horizontal, -14)
                 if let i = panel.info { summary(i) }
                 Picker("", selection: $page) {
                     ForEach(Page.allCases) { Text($0.title).tag($0) }

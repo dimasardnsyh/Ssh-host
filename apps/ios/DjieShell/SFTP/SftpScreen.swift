@@ -81,6 +81,7 @@ struct SftpScreen: View {
     private var browser: some View {
         VStack(spacing: 0) {
             breadcrumb
+            HostQuickActions(host: session.host, current: .sftp, terminalDir: session.path).padding(.bottom, 6)
             ScrollView {
                 LazyVStack(spacing: 0) {
                     if session.path != "/" {
@@ -216,9 +217,6 @@ struct SftpScreen: View {
                 Button { Task { await session.refresh() } } label: { Label(L("Muat ulang"), systemImage: "arrow.clockwise") }
                 Button { UIPasteboard.general.string = session.path; model.flash(L("Path disalin")) } label: {
                     Label(L("Salin path folder"), systemImage: "doc.on.doc")
-                }
-                Button { model.connect(session.host, cd: session.path) } label: {
-                    Label(L("Buka terminal di sini"), systemImage: "apple.terminal")
                 }
             } label: { Image(systemName: "ellipsis.circle") }
             .disabled(session.status != .connected)

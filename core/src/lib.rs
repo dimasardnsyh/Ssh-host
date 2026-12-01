@@ -17,6 +17,7 @@ mod model;
 mod proxy;
 mod remote_run;
 mod server_info;
+mod shell;
 mod sftp;
 mod ssh;
 mod stack;
@@ -33,6 +34,7 @@ pub use model::{AuthMethod, DbConnection, DbEngine, EnvVar, ForwardKind, Host, H
 pub use proxy::proxy_stdio;
 pub use remote_run::{run_remote, RemoteRun};
 pub use server_info::{DiskInfo, ServerInfo, ServerMonitor, ServerSample};
+pub use shell::SshShell;
 pub use sftp::{RemoteEntry, SftpClient, TransferProgress};
 pub use ssh::SshTarget;
 pub use stack::{LocalStack, StackComponent, StackService, StackSettings, StackState};

@@ -10,6 +10,10 @@ apps/macos/build-release/
 apps/macos/*.xcodeproj/
 apps/macos/Frameworks/
 apps/macos/DjieShell/Core/Generated/
+apps/ios/*.xcodeproj/
+apps/ios/build/
+apps/ios/Frameworks/
+apps/ios/DjieShell/Core/Generated/
 xcuserdata/
 DerivedData/
 

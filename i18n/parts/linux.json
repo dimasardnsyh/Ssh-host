@@ -168,5 +168,12 @@
  "{} perubahan": "{} changes",
  "Versi {} · core {}": "Version {} · core {}",
  "Lisensi": "License",
- "Mencari sesi di komputer ini…": "Searching for sessions on this computer…"
+ "Mencari sesi di komputer ini…": "Searching for sessions on this computer…",
+ "Ctrl+S simpan · Ctrl+F cari · Ctrl+Shift+W tutup": "Ctrl+S save · Ctrl+F find · Ctrl+Shift+W close",
+ "Komputer ini": "This computer",
+ "Download ke komputer ini": "Download to this computer",
+ "Izin harus angka oktal, mis. 644 atau 755": "Permissions must be an octal number, e.g. 644 or 755",
+ "Hapus {} item dari komputer ini?": "Delete {} item(s) from this computer?",
+ "Transfer file komputer ini ↔ server": "Transfer files between this computer and servers",
+ "Path disalin": "Path copied"
 }

@@ -67,6 +67,11 @@ fn demo(ctx: &Ctx) {
     let test_host = || ctx.hosts().into_iter().find(|h| h.label == "test-server");
     match std::env::var("DJIE_DEMO_DIALOG").as_deref() {
         Ok("import") => crate::import::open(ctx),
+        Ok("sftp") => {
+            if let Some(h) = test_host() {
+                crate::sftp::open(ctx, &h);
+            }
+        }
         Ok("info") => {
             if let Some(h) = test_host() {
                 crate::server_info::open(ctx, &h);
@@ -381,10 +386,13 @@ pub fn show_lock(ctx: &Ctx) {
 
 /// Kunci vault: tutup semua sesi terminal dan kembali ke layar kunci.
 pub fn lock(ctx: &Ctx) {
-    let mut pages: Vec<adw::TabPage> = ctx.sessions.borrow().iter().filter_map(|s| s.page()).collect();
-    pages.extend(ctx.extra_tabs());
+    let pages: Vec<adw::TabPage> = ctx.sessions.borrow().iter().filter_map(|s| s.page()).collect();
     for p in pages {
         ctx.tabs.close_page(&p);
+    }
+    // Editor dll. ditutup tanpa bertanya (vault terkunci)
+    for p in ctx.extra_tabs() {
+        ctx.force_close(&p);
     }
     *ctx.vault.borrow_mut() = None;
     ctx.changed();

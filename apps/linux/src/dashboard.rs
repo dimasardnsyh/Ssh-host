@@ -510,7 +510,9 @@ fn new_tile(ctx: &Ctx, h: &Host) -> Rc<Tile> {
     term.add_css_class("flat");
     let info = gtk::Button::builder().icon_name("preferences-system-details-symbolic").tooltip_text(tr!("Info server")).build();
     info.add_css_class("flat");
-    for b in [&term, &info] {
+    let sftp = gtk::Button::builder().icon_name("folder-remote-symbolic").tooltip_text(tr!("Buka SFTP")).build();
+    sftp.add_css_class("flat");
+    for b in [&term, &info, &sftp] {
         actions.append(b);
     }
     card.append(&actions);
@@ -519,6 +521,8 @@ fn new_tile(ctx: &Ctx, h: &Host) -> Rc<Tile> {
         term.connect_clicked(move |_| crate::terminal::open_host(&c, &host, None));
         let (c, host) = (ctx.clone(), h.clone());
         info.connect_clicked(move |_| crate::server_info::open(&c, &host));
+        let (c, host) = (ctx.clone(), h.clone());
+        sftp.connect_clicked(move |_| crate::sftp::open(&c, &host));
     }
 
     let outer = adw::Clamp::builder().maximum_size(290).child(&card).build();

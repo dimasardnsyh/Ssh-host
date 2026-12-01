@@ -26,6 +26,8 @@ pub struct App {
     refreshers: RefCell<Vec<Box<dyn Fn()>>>,
     /// Tab non-terminal (Info server, SFTP, …) dan fungsi yang dipanggil saat tab ditutup.
     closers: RefCell<Vec<(adw::TabPage, Box<dyn Fn()>)>>,
+    /// Tab yang boleh menolak ditutup (mis. editor dengan perubahan belum disimpan): kembalikan `false` untuk menahan.
+    vetoes: RefCell<Vec<(adw::TabPage, Rc<dyn Fn() -> bool>)>>,
     /// Sembunyikan alamat host (privasi saat berbagi layar).
     pub hide_addresses: Cell<bool>,
 }
@@ -47,6 +49,7 @@ impl App {
             sessions: RefCell::new(Vec::new()),
             refreshers: RefCell::new(Vec::new()),
             closers: RefCell::new(Vec::new()),
+            vetoes: RefCell::new(Vec::new()),
             hide_addresses: Cell::new(false),
         })
     }
@@ -71,8 +74,25 @@ impl App {
         page
     }
 
+    pub fn set_close_veto(&self, page: &adw::TabPage, f: impl Fn() -> bool + 'static) {
+        self.vetoes.borrow_mut().push((page.clone(), Rc::new(f)));
+    }
+
+    /// `false` = tab menahan penutupan (sudah menampilkan dialog sendiri).
+    pub fn may_close(&self, page: &adw::TabPage) -> bool {
+        let f = self.vetoes.borrow().iter().find(|(p, _)| p == page).map(|(_, f)| f.clone());
+        f.is_none_or(|f| f())
+    }
+
+    /// Tutup tab tanpa bertanya lagi.
+    pub fn force_close(&self, page: &adw::TabPage) {
+        self.vetoes.borrow_mut().retain(|(p, _)| p != page);
+        self.tabs.close_page(page);
+    }
+
     /// Dipanggil dari handler close-page untuk tab non-terminal.
     pub fn tab_closed(&self, page: &adw::TabPage) {
+        self.vetoes.borrow_mut().retain(|(p, _)| p != page);
         let mut list = self.closers.borrow_mut();
         if let Some(i) = list.iter().position(|(p, _)| p == page) {
             let (_, f) = list.remove(i);

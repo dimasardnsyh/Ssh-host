@@ -11,6 +11,7 @@ const SECTIONS: &[(&str, &str, &str)] = &[
     ("hosts", "Hosts", "network-server-symbolic"),
     ("dashboard", "Dashboard", "preferences-system-details-symbolic"),
     ("keychain", "Keychain", "dialog-password-symbolic"),
+    ("sftp", "SFTP", "folder-remote-symbolic"),
     ("snippets", "Snippets", "accessories-text-editor-symbolic"),
     ("donate", "Donasi", "emblem-favorite-symbolic"),
     ("about", "Tentang", "help-about-symbolic"),
@@ -109,6 +110,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     ctx.pages.add_named(&hosts::build(ctx), Some("hosts"));
     ctx.pages.add_named(&crate::dashboard::build(ctx), Some("dashboard"));
     ctx.pages.add_named(&keychain::build(ctx), Some("keychain"));
+    ctx.pages.add_named(&crate::sftp::picker(ctx), Some("sftp"));
     ctx.pages.add_named(&snippets::build(ctx), Some("snippets"));
     ctx.pages.add_named(&crate::donate::build(ctx), Some("donate"));
     ctx.pages.add_named(&crate::about::build(ctx), Some("about"));
@@ -133,6 +135,10 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
         if c.home.borrow().as_ref() == Some(page) {
             view.close_page_finish(page, false);
         } else {
+            if !c.may_close(page) {
+                view.close_page_finish(page, false);
+                return glib::Propagation::Stop;
+            }
             terminal::close_page(&c, page);
             c.tab_closed(page);
             view.close_page_finish(page, true);
@@ -267,10 +273,8 @@ fn install_shortcuts(app: &adw::Application, ctx: &Ctx) {
     let (c, u) = (ctx.clone(), unlocked.clone());
     add("close-tab", &["<Control><Shift>w"], Box::new(move || {
         if u() {
-            if let Some(s) = terminal::active_session(&c) {
-                if let Some(p) = s.page() {
-                    c.tabs.close_page(&p);
-                }
+            if let Some(p) = c.tabs.selected_page().filter(|p| c.home.borrow().as_ref() != Some(p)) {
+                c.tabs.close_page(&p);
             }
         }
     }));

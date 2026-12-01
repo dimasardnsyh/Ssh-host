@@ -209,5 +209,12 @@
  "Sync otomatis dengan Djie Shell di Mac & Windows": "Syncs automatically with Djie Shell on Mac & Windows",
  "Terenkripsi sebelum dikirim — Google tidak bisa membacanya": "Encrypted before upload — Google can't read it",
  "Pulihkan semua host saat ganti HP": "Restore every host when you switch phones",
- "Versi {}": "Version {}"
+ "Versi {}": "Version {}",
+ "Buka Terminal": "Open Terminal",
+ "Kelola file": "Manage files",
+ "Info Server": "Server Info",
+ "CPU, RAM, service, log": "CPU, RAM, services, logs",
+ "Container & Compose": "Containers & Compose",
+ "Alamat, login, tema": "Address, login, theme",
+ "Hapus host {}?": "Delete host {}?"
 }

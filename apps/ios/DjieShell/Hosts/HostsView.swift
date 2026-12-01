@@ -5,6 +5,8 @@ struct HostsView: View {
     @State private var query = ""
     @State private var editing: Host?
     @State private var importing = false
+    /// Host yang kartunya diketuk → lembar aksi.
+    @State private var actionHost: Host?
     @AppStorage("hosts.dashboard") private var dashboardMode = false
 
     private var filtered: [Host] {
@@ -66,7 +68,7 @@ struct HostsView: View {
                                 SectionCaps(title: group.isEmpty ? "Hosts" : group, count: hosts.count)
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 10) {
                                     ForEach(hosts) { h in
-                                        HostCard(host: h, connected: isConnected(h), onOpen: { open(h) },
+                                        HostCard(host: h, connected: isConnected(h), onTap: { actionHost = h }, onOpen: { open(h) },
                                                  onSftp: { model.openSftp(h) }, onServer: { model.openServer(h) }, onDocker: { model.openDocker(h) }, onEdit: { editing = h },
                                                  onDuplicate: { duplicate(h) }, onDelete: { withAnimation(.djie) { model.delete(h) } })
                                     }
@@ -101,6 +103,9 @@ struct HostsView: View {
                 }
             }
             .sheet(item: $editing) { HostEditor(original: $0) }
+            .sheet(item: $actionHost) { h in
+                HostActionSheet(host: h, onEdit: { editing = h }, onDuplicate: { duplicate(h) })
+            }
             .sheet(isPresented: $importing) { ImportHostsSheet() }
         }
     }
@@ -154,6 +159,7 @@ struct SearchBar: View {
 struct HostCard: View {
     let host: Host
     let connected: Bool
+    let onTap: () -> Void
     let onOpen: () -> Void
     let onSftp: () -> Void
     let onServer: () -> Void
@@ -194,20 +200,15 @@ struct HostCard: View {
                     }
                 }
                 Spacer(minLength: 4)
-                Button(action: onSftp) {
-                    Image(systemName: "folder.fill")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 34, height: 34)
-                        .background(Theme.ink.opacity(0.07), in: Circle())
+                Button(action: onOpen) {
+                    Image(systemName: "apple.terminal.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Color(hex: host.color))
+                        .frame(width: 38, height: 38)
+                        .background(Color(hex: host.color).opacity(0.14), in: Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(L("Buka SFTP"))
-                Image(systemName: "bolt.fill")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Color(hex: host.color))
-                    .frame(width: 34, height: 34)
-                    .background(Color(hex: host.color).opacity(0.14), in: Circle())
+                .accessibilityLabel(L("Buka Terminal"))
             }
             .padding(14)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -217,9 +218,9 @@ struct HostCard: View {
             }
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.cardStroke))
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .onTapGesture(perform: onOpen)
+            .onTapGesture(perform: onTap)
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction(named: L("Connect"), onOpen)
+            .accessibilityAction(named: L("Buka Terminal"), onOpen)
         .contextMenu {
             Button(action: onOpen) { Label(L("Connect"), systemImage: "bolt.fill") }
             Button(action: onSftp) { Label(L("Buka SFTP"), systemImage: "folder") }

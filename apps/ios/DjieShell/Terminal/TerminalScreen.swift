@@ -95,7 +95,13 @@ struct TerminalScreen: View {
                     }
                     .foregroundStyle(session.theme.isLight ? SwiftUI.Color.black : .white)
                 }
-                ToolbarItem(placement: .topBarTrailing) { menu }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button { model.openSftp(session.host) } label: { Image(systemName: "folder") }
+                        .accessibilityLabel(L("Buka SFTP"))
+                    Button { model.openServer(session.host) } label: { Image(systemName: "gauge.with.dots.needle.67percent") }
+                        .accessibilityLabel(L("Info & Kelola Server"))
+                    menu
+                }
             }
             .onAppear { model.activeSession = session }
             .confirmationDialog(L("Percayai kunci server baru?"), isPresented: $trustAsk, titleVisibility: .visible) {

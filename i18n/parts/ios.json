@@ -194,5 +194,20 @@
  "Belum ada tabel": "No tables yet",
  "{}–{} dari {}": "{}–{} of {}",
  "dipotong": "truncated",
- "Data": "Data"
+ "Data": "Data",
+ "Google Drive · terenkripsi": "Google Drive · encrypted",
+ "Perangkat ini": "This device",
+ "Belum aktif": "Off",
+ "Sesi terbuka": "Open sessions",
+ "Putuskan akun Google?": "Disconnect Google account?",
+ "Vault tetap di iPhone ini, tapi tidak lagi tersinkron. Salinan di Google Drive tidak dihapus.": "The vault stays on this iPhone but no longer syncs. The copy in Google Drive isn't deleted.",
+ "Masuk": "Sign in",
+ "Menyinkron…": "Syncing…",
+ "Perubahan dikirim otomatis ke Google Drive milikmu.": "Changes are sent to your Google Drive automatically.",
+ "Mode lokal": "Local mode",
+ "Vault hanya ada di iPhone ini.": "The vault only lives on this iPhone.",
+ "Sync otomatis dengan Djie Shell di Mac & Windows": "Syncs automatically with Djie Shell on Mac & Windows",
+ "Terenkripsi sebelum dikirim — Google tidak bisa membacanya": "Encrypted before upload — Google can't read it",
+ "Pulihkan semua host saat ganti HP": "Restore every host when you switch phones",
+ "Versi {}": "Version {}"
 }

@@ -80,6 +80,8 @@ final class AppModel {
     var pendingAccountEmail: String?
     var pendingRemoteBlob: Data?
     var profileName: String? = UserDefaults.standard.string(forKey: "profile.name")
+    /// Foto profil Google (hanya disimpan di perangkat ini).
+    var profilePicture: URL? = UserDefaults.standard.string(forKey: "profile.picture").flatMap(URL.init(string:))
 
     private var vault: Vault?
     @ObservationIgnored private var syncTask: Task<Void, Never>?
@@ -265,7 +267,9 @@ final class AppModel {
     func signInGoogle() async throws -> Bool {
         let r = try await GoogleAuth().signIn()
         UserDefaults.standard.set(r.name, forKey: "profile.name")
+        UserDefaults.standard.set(r.picture, forKey: "profile.picture")
         profileName = r.name
+        profilePicture = r.picture.flatMap(URL.init(string:))
         pendingAccountEmail = r.email
         if let vault {
             try vault.setAccountEmail(email: r.email)
@@ -281,13 +285,33 @@ final class AppModel {
         return false
     }
 
+    /// Ambil nama & foto profil Google jika belum tersimpan (akun yang login sebelum fitur ini ada).
+    func refreshProfile() async {
+        guard accountEmail != nil, profilePicture == nil || profileName == nil, GoogleTokens.hasRefreshToken,
+              let token = try? await GoogleTokens.validAccessToken() else { return }
+        var req = URLRequest(url: URL(string: "https://www.googleapis.com/oauth2/v3/userinfo")!)
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        if let name = info["name"] as? String {
+            UserDefaults.standard.set(name, forKey: "profile.name")
+            profileName = name
+        }
+        if let pic = info["picture"] as? String {
+            UserDefaults.standard.set(pic, forKey: "profile.picture")
+            withAnimation(.djie) { profilePicture = URL(string: pic) }
+        }
+    }
+
     /// Putuskan Google: vault tetap di perangkat ini, salinan di Drive tidak dihapus.
     func disconnectGoogle() {
         GoogleTokens.forget()
         try? vault?.setAccountEmail(email: nil)
         accountEmail = nil
         profileName = nil
+        profilePicture = nil
         UserDefaults.standard.removeObject(forKey: "profile.name")
+        UserDefaults.standard.removeObject(forKey: "profile.picture")
         withAnimation(.djie) { sync = .off }
     }
 

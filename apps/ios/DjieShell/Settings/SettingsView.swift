@@ -14,23 +14,10 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section {
-                    HStack(spacing: 16) {
-                        DjieLogo(size: 60)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Djie Shell").font(.system(.title3, design: .rounded).bold())
-                            Text(L("Versi {} · core {}", appVersion, coreVersion())).font(.caption.monospaced()).foregroundStyle(.secondary)
-                            HStack(spacing: 10) {
-                                stat("\(model.hosts.count)", "Hosts")
-                                stat("\(model.keys.count)", L("Key"))
-                                stat("\(model.snippets.count)", L("Snippets"))
-                            }
-                            .padding(.top, 4)
-                        }
-                    }
-                    .padding(.vertical, 6)
+                    ProfileCard(signingIn: $signingIn, signIn: connect)
                 }
-
-                account
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
 
                 Section {
                     HStack {
@@ -105,7 +92,13 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink { DonateView() } label: { row("heart.fill", "#F0616D", L("Donasi")) }
-                    NavigationLink { AboutView() } label: { row("info.circle.fill", "#5B9CF5", L("Tentang")) }
+                    NavigationLink { AboutView() } label: {
+                        HStack {
+                            row("info.circle.fill", "#5B9CF5", L("Tentang"))
+                            Spacer()
+                            Text(L("Versi {}", appVersion)).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
                     Link(destination: Links.issues) { row("ladybug.fill", "#F2A65A", L("Laporkan bug")) }
                 } header: { Text(L("Komunitas")) } footer: {
                     Text(L("Versi iOS: Hosts, Dashboard, terminal SSH, SFTP, Tunnel, Info & Kelola Server, Docker, Keychain, Snippets, dan impor host."))
@@ -115,58 +108,7 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .djiePage()
             .navigationTitle(L("Pengaturan"))
-        }
-    }
-
-    @ViewBuilder private var account: some View {
-        Section {
-            if let email = model.accountEmail {
-                HStack(spacing: 12) {
-                    GoogleMark().frame(width: 30, height: 30)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(model.profileName ?? email).font(.body.weight(.semibold)).lineLimit(1)
-                        if model.profileName != nil { Text(email).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
-                    }
-                }
-                HStack {
-                    row("arrow.triangle.2.circlepath", "#3FD0B4", L("Sync Google Drive"))
-                    Spacer()
-                    syncStatus
-                }
-                if model.sync == .needsLogin {
-                    Button { connect() } label: { row("person.crop.circle.badge.exclamationmark", "#F2A65A", L("Masuk lagi dengan Google")) }
-                        .foregroundStyle(.primary)
-                } else {
-                    Button { model.syncNow() } label: { row("arrow.clockwise", "#5B9CF5", L("Sync sekarang")) }
-                        .foregroundStyle(.primary)
-                        .disabled(model.sync == .syncing)
-                }
-                Button(role: .destructive) { model.disconnectGoogle() } label: {
-                    row("person.crop.circle.badge.minus", "#94A3B8", L("Putuskan akun Google"))
-                }
-            } else {
-                Button { connect() } label: {
-                    HStack(spacing: 12) {
-                        GoogleMark().frame(width: 30, height: 30)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(signingIn ? L("Menghubungkan…") : L("Masuk dengan Google")).font(.body.weight(.semibold))
-                            Text(L("Sync vault ke Google Drive milikmu, terenkripsi.")).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .foregroundStyle(.primary)
-                .disabled(signingIn)
-            }
-        } header: { Text(L("Akun")) }
-    }
-
-    @ViewBuilder private var syncStatus: some View {
-        switch model.sync {
-        case .syncing: ProgressView().controlSize(.small)
-        case .synced(let d): Text(d, style: .relative).font(.caption).foregroundStyle(.secondary)
-        case .failed(let msg): Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityLabel(msg)
-        case .needsLogin: Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
-        default: EmptyView()
+            .task { await model.refreshProfile() }
         }
     }
 
@@ -189,10 +131,4 @@ struct SettingsView: View {
         }
     }
 
-    private func stat(_ value: String, _ label: String) -> some View {
-        HStack(spacing: 3) {
-            Text(value).font(.caption.bold().monospacedDigit()).foregroundStyle(Theme.accent)
-            Text(label).font(.caption).foregroundStyle(.secondary)
-        }
-    }
 }

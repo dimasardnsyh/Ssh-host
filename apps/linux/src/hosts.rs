@@ -241,6 +241,8 @@ fn menu_button(ctx: &Ctx, h: &Host) -> gtk::MenuButton {
     let (c, host) = (ctx.clone(), h.clone());
     add("admin", Box::new(move || crate::admin::open(&c, &host)));
     let (c, host) = (ctx.clone(), h.clone());
+    add("docker", Box::new(move || crate::docker::open_for(&c, &host)));
+    let (c, host) = (ctx.clone(), h.clone());
     add("sftp", Box::new(move || crate::sftp::open(&c, &host)));
     let (c, host) = (ctx.clone(), h.clone());
     add("duplicate", Box::new(move || {
@@ -268,6 +270,7 @@ fn menu_button(ctx: &Ctx, h: &Host) -> gtk::MenuButton {
     s1.append(Some(&tr!("Buka SFTP")), Some("host.sftp"));
     s1.append(Some(&tr!("Info server")), Some("host.info"));
     s1.append(Some(&tr!("Kelola Server")), Some("host.admin"));
+    s1.append(Some("Docker"), Some("host.docker"));
     s1.append(Some(&tr!("Edit")), Some("host.edit"));
     s1.append(Some(&tr!("Duplikat")), Some("host.duplicate"));
     s1.append(Some(&tr!("Salin alamat")), Some("host.copy"));

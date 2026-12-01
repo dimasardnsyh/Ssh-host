@@ -13,6 +13,7 @@ const SECTIONS: &[(&str, &str, &str)] = &[
     ("keychain", "Keychain", "dialog-password-symbolic"),
     ("forwarding", "Port Forwarding", "network-transmit-receive-symbolic"),
     ("sftp", "SFTP", "folder-remote-symbolic"),
+    ("docker", "Docker", "package-x-generic-symbolic"),
     ("snippets", "Snippets", "accessories-text-editor-symbolic"),
     ("known-hosts", "Known Hosts", "channel-secure-symbolic"),
     ("logs", "Logs", "document-open-recent-symbolic"),
@@ -76,7 +77,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     list.connect_row_selected(|_, _| {});
     let list_scroll = gtk::ScrolledWindow::builder().vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&list).build();
 
-    let soon = gtk::Label::new(Some(&tr!("Database, Docker, Tim, dan sync Google menyusul di versi Linux.")));
+    let soon = gtk::Label::new(Some(&tr!("Database, Tim, dan sync Google menyusul di versi Linux.")));
     soon.add_css_class("djie-hint");
     soon.set_wrap(true);
     soon.set_xalign(0.0);
@@ -115,6 +116,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     ctx.pages.add_named(&keychain::build(ctx), Some("keychain"));
     ctx.pages.add_named(&crate::forwarding::build(ctx), Some("forwarding"));
     ctx.pages.add_named(&crate::sftp::picker(ctx), Some("sftp"));
+    ctx.pages.add_named(&crate::docker::build(ctx), Some("docker"));
     ctx.pages.add_named(&snippets::build(ctx), Some("snippets"));
     ctx.pages.add_named(&crate::history::known_hosts(ctx), Some("known-hosts"));
     ctx.pages.add_named(&crate::history::logs(ctx), Some("logs"));

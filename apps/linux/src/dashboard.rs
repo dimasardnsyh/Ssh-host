@@ -521,7 +521,9 @@ fn new_tile(ctx: &Ctx, h: &Host) -> Rc<Tile> {
     sftp.add_css_class("flat");
     let admin = gtk::Button::builder().icon_name("applications-system-symbolic").tooltip_text(tr!("Kelola Server")).build();
     admin.add_css_class("flat");
-    for b in [&term, &info, &sftp, &admin] {
+    let docker = gtk::Button::builder().icon_name("package-x-generic-symbolic").tooltip_text("Docker").build();
+    docker.add_css_class("flat");
+    for b in [&term, &info, &sftp, &admin, &docker] {
         actions.append(b);
     }
     card.append(&actions);
@@ -534,6 +536,8 @@ fn new_tile(ctx: &Ctx, h: &Host) -> Rc<Tile> {
         sftp.connect_clicked(move |_| crate::sftp::open(&c, &host));
         let (c, host) = (ctx.clone(), h.clone());
         admin.connect_clicked(move |_| crate::admin::open(&c, &host));
+        let (c, host) = (ctx.clone(), h.clone());
+        docker.connect_clicked(move |_| crate::docker::open_for(&c, &host));
     }
 
     let outer = adw::Clamp::builder().maximum_size(290).child(&card).build();

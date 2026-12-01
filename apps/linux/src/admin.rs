@@ -289,7 +289,7 @@ impl Admin {
             term.add_css_class("flat");
             let kill = gtk::Button::with_label(&tr!("Hentikan paksa (kill -9)"));
             kill.add_css_class("flat");
-            kill.add_css_class("destructive-action");
+            kill.add_css_class("error");
             pop.append(&term);
             pop.append(&kill);
             let popover = gtk::Popover::builder().child(&pop).build();

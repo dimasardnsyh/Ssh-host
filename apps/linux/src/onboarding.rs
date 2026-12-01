@@ -90,6 +90,11 @@ fn demo(ctx: &Ctx) {
                 crate::terminal::open_host(ctx, &h, Some("exit 3".into()));
             }
         }
+        Ok("docker") => {
+            if let Some(h) = test_host() {
+                crate::docker::open_for(ctx, &h);
+            }
+        }
         Ok("run") => crate::run_many::open(ctx, Some("uname -sr; uptime".into())),
         Ok("admin") => {
             if let Some(h) = test_host() {

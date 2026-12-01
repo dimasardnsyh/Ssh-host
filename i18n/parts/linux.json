@@ -180,5 +180,7 @@
  "Port di server diteruskan ke tujuan di sisi komputer ini. Contoh: membuka web lokal ke server.": "A port on the server is forwarded to a destination on this computer’s side. Example: exposing a local website to the server.",
  "Proxy SOCKS di komputer ini; semua lalu lintas keluar lewat server. Atur browser ke proxy SOCKS tersebut.": "A SOCKS proxy on this computer; all traffic goes out through the server. Point your browser at that SOCKS proxy.",
  "Kelola Server · {}": "Manage Server · {}",
- "Database, Docker, Tim, dan sync Google menyusul di versi Linux.": "Database, Docker, Team, and Google sync are coming to the Linux version."
+ "Database, Docker, Tim, dan sync Google menyusul di versi Linux.": "Database, Docker, Team, and Google sync are coming to the Linux version.",
+ "Database, Tim, dan sync Google menyusul di versi Linux.": "Database, Team, and Google sync are coming to the Linux version.",
+ "Pilih Docker di komputer ini atau di server": "Choose Docker on this computer or on a server"
 }

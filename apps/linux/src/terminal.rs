@@ -182,6 +182,11 @@ pub fn open_host(ctx: &Ctx, host: &Host, run: Option<String>) {
     open(ctx, host.clone(), key, jump, run, false);
 }
 
+/// Terminal lokal yang langsung menjalankan perintah (mis. `docker exec -it …`).
+pub fn open_local_run(ctx: &Ctx, run: String) {
+    open(ctx, local_host(), None, None, Some(run), true);
+}
+
 pub fn open_local(ctx: &Ctx) {
     open(ctx, local_host(), None, None, None, true);
 }

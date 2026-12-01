@@ -9,6 +9,7 @@ use crate::{hosts, keychain, onboarding, snippets, terminal, theme};
 /// Halaman sidebar MVP: (id, judul, ikon).
 const SECTIONS: &[(&str, &str, &str)] = &[
     ("hosts", "Hosts", "network-server-symbolic"),
+    ("dashboard", "Dashboard", "preferences-system-details-symbolic"),
     ("keychain", "Keychain", "dialog-password-symbolic"),
     ("snippets", "Snippets", "accessories-text-editor-symbolic"),
     ("donate", "Donasi", "emblem-favorite-symbolic"),
@@ -106,6 +107,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
 
     // ---- Halaman di tab Beranda ----
     ctx.pages.add_named(&hosts::build(ctx), Some("hosts"));
+    ctx.pages.add_named(&crate::dashboard::build(ctx), Some("dashboard"));
     ctx.pages.add_named(&keychain::build(ctx), Some("keychain"));
     ctx.pages.add_named(&snippets::build(ctx), Some("snippets"));
     ctx.pages.add_named(&crate::donate::build(ctx), Some("donate"));
@@ -132,6 +134,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
             view.close_page_finish(page, false);
         } else {
             terminal::close_page(&c, page);
+            c.tab_closed(page);
             view.close_page_finish(page, true);
         }
         glib::Propagation::Stop
@@ -156,11 +159,24 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
         popover.connect_show(move |_| fill_snippet_popover(&c, &pop));
     }
     header.pack_end(&snippet_btn);
+    let info_btn = gtk::Button::builder().icon_name("preferences-system-details-symbolic").tooltip_text(tr!("Info server")).build();
+    {
+        let c = ctx.clone();
+        info_btn.connect_clicked(move |_| {
+            if let Some(s) = terminal::active_session(&c).filter(|s| !s.local) {
+                crate::server_info::open(&c, &s.host);
+            }
+        });
+    }
+    header.pack_end(&info_btn);
+    info_btn.set_sensitive(false);
     // Tombol snippet hanya untuk tab terminal
     let b = snippet_btn.clone();
+    let ib = info_btn.clone();
     let c = ctx.clone();
     ctx.tabs.connect_selected_page_notify(move |_| {
         b.set_sensitive(terminal::active_session(&c).is_some());
+        ib.set_sensitive(terminal::active_session(&c).is_some_and(|s| !s.local));
         if let Some(s) = terminal::active_session(&c) {
             s.term.grab_focus();
         }
@@ -236,6 +252,14 @@ fn install_shortcuts(app: &adw::Application, ctx: &Ctx) {
     add("local-terminal", &["<Control><Shift>t"], Box::new(move || if u() { terminal::open_local(&c) }));
     let (c, u) = (ctx.clone(), unlocked.clone());
     add("home", &["<Control>0"], Box::new(move || if u() { c.show_page("hosts") }));
+    // Klik notifikasi Dashboard
+    let (c, u) = (ctx.clone(), unlocked.clone());
+    add("show-dashboard", &[], Box::new(move || {
+        c.window.present();
+        if u() {
+            c.show_page("dashboard");
+        }
+    }));
     let (c, u) = (ctx.clone(), unlocked.clone());
     add("lock", &["<Control><Shift>l"], Box::new(move || if u() { onboarding::lock(&c) }));
     let (c, u) = (ctx.clone(), unlocked.clone());

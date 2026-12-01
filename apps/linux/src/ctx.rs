@@ -24,6 +24,8 @@ pub struct App {
     pub pages: gtk::Stack,
     pub sessions: RefCell<Vec<Rc<Session>>>,
     refreshers: RefCell<Vec<Box<dyn Fn()>>>,
+    /// Tab non-terminal (Info server, SFTP, …) dan fungsi yang dipanggil saat tab ditutup.
+    closers: RefCell<Vec<(adw::TabPage, Box<dyn Fn()>)>>,
     /// Sembunyikan alamat host (privasi saat berbagi layar).
     pub hide_addresses: Cell<bool>,
 }
@@ -44,6 +46,7 @@ impl App {
             pages: gtk::Stack::builder().transition_type(gtk::StackTransitionType::Crossfade).build(),
             sessions: RefCell::new(Vec::new()),
             refreshers: RefCell::new(Vec::new()),
+            closers: RefCell::new(Vec::new()),
             hide_addresses: Cell::new(false),
         })
     }
@@ -56,6 +59,31 @@ impl App {
         let t = adw::Toast::new(text);
         t.set_timeout(3);
         self.toasts.add_toast(t);
+    }
+
+    /// Buka tab baru berisi `child`; `on_close` dipanggil saat tab ditutup (hentikan koneksi, dll.).
+    pub fn add_tab(&self, child: &impl IsA<gtk::Widget>, title: &str, icon: &str, on_close: impl Fn() + 'static) -> adw::TabPage {
+        let page = self.tabs.append(child);
+        page.set_title(title);
+        page.set_icon(Some(&gtk::gio::ThemedIcon::new(icon)));
+        self.closers.borrow_mut().push((page.clone(), Box::new(on_close)));
+        self.tabs.set_selected_page(&page);
+        page
+    }
+
+    /// Dipanggil dari handler close-page untuk tab non-terminal.
+    pub fn tab_closed(&self, page: &adw::TabPage) {
+        let mut list = self.closers.borrow_mut();
+        if let Some(i) = list.iter().position(|(p, _)| p == page) {
+            let (_, f) = list.remove(i);
+            drop(list);
+            f();
+        }
+    }
+
+    /// Semua tab non-terminal (untuk ditutup saat vault dikunci).
+    pub fn extra_tabs(&self) -> Vec<adw::TabPage> {
+        self.closers.borrow().iter().map(|(p, _)| p.clone()).collect()
     }
 
     /// Buka URL di browser bawaan.

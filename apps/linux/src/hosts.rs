@@ -237,6 +237,8 @@ fn menu_button(ctx: &Ctx, h: &Host) -> gtk::MenuButton {
     let (c, host) = (ctx.clone(), h.clone());
     add("edit", Box::new(move || editor::open(&c, Some(host.clone()))));
     let (c, host) = (ctx.clone(), h.clone());
+    add("info", Box::new(move || crate::server_info::open(&c, &host)));
+    let (c, host) = (ctx.clone(), h.clone());
     add("duplicate", Box::new(move || {
         let mut copy = host.clone();
         copy.id = String::new();
@@ -259,6 +261,7 @@ fn menu_button(ctx: &Ctx, h: &Host) -> gtk::MenuButton {
     let menu = gio::Menu::new();
     let s1 = gio::Menu::new();
     s1.append(Some(&tr!("Connect")), Some("host.connect"));
+    s1.append(Some(&tr!("Info server")), Some("host.info"));
     s1.append(Some(&tr!("Edit")), Some("host.edit"));
     s1.append(Some(&tr!("Duplikat")), Some("host.duplicate"));
     s1.append(Some(&tr!("Salin alamat")), Some("host.copy"));

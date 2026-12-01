@@ -3,9 +3,12 @@
 #[macro_use]
 mod i18n;
 mod about;
+mod dashboard;
 mod donate;
 mod import;
 mod rt;
+mod server_info;
+mod widgets;
 mod config;
 mod ctx;
 mod editor;

@@ -39,6 +39,10 @@ const CSS: &str = r#"
 }
 .djie-kicker { font-family: monospace; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #22A890; }
 .djie-step { min-width: 22px; min-height: 22px; border-radius: 99px; font-size: 11px; font-weight: 800; background: alpha(#3FD0B4, .2); color: #1E9E86; }
+.djie-stat { font-size: 22px; font-weight: 800; }
+.djie-card-alert { border-color: alpha(#F0616D, .55); }
+.djie-chip.offline { background: alpha(#F0616D, .18); color: #D0404D; }
+.djie-chip.warn { background: alpha(#F2A65A, .22); color: #C0702A; }
 .djie-section-title { font-size: 18px; font-weight: 800; }
 .djie-badge { font-size: 10px; font-weight: 800; letter-spacing: 1px; padding: 2px 8px; border-radius: 6px; }
 .djie-badge.new { background: alpha(#3FD0B4, .18); color: #1E9E86; }

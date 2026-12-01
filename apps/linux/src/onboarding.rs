@@ -64,8 +64,15 @@ fn demo(ctx: &Ctx) {
         ctx.show_page(&page);
     }
     // DJIE_DEMO_DIALOG=import : buka dialog untuk tes tampilan
-    if std::env::var("DJIE_DEMO_DIALOG").as_deref() == Ok("import") {
-        crate::import::open(ctx);
+    let test_host = || ctx.hosts().into_iter().find(|h| h.label == "test-server");
+    match std::env::var("DJIE_DEMO_DIALOG").as_deref() {
+        Ok("import") => crate::import::open(ctx),
+        Ok("info") => {
+            if let Some(h) = test_host() {
+                crate::server_info::open(ctx, &h);
+            }
+        }
+        _ => {}
     }
     if std::env::var_os("DJIE_DEMO_LOCAL").is_some() {
         crate::terminal::open_local(ctx);
@@ -374,7 +381,8 @@ pub fn show_lock(ctx: &Ctx) {
 
 /// Kunci vault: tutup semua sesi terminal dan kembali ke layar kunci.
 pub fn lock(ctx: &Ctx) {
-    let pages: Vec<adw::TabPage> = ctx.sessions.borrow().iter().filter_map(|s| s.page()).collect();
+    let mut pages: Vec<adw::TabPage> = ctx.sessions.borrow().iter().filter_map(|s| s.page()).collect();
+    pages.extend(ctx.extra_tabs());
     for p in pages {
         ctx.tabs.close_page(&p);
     }

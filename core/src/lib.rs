@@ -11,6 +11,7 @@ mod crypto;
 mod db;
 mod docker;
 mod error;
+mod forward;
 mod import;
 mod keys;
 mod model;
@@ -34,6 +35,7 @@ pub use model::{AuthMethod, DbConnection, DbEngine, EnvVar, ForwardKind, Host, H
 pub use proxy::proxy_stdio;
 pub use remote_run::{run_remote, RemoteRun};
 pub use server_info::{DiskInfo, ServerInfo, ServerMonitor, ServerSample};
+pub use forward::LocalForward;
 pub use shell::SshShell;
 pub use sftp::{RemoteEntry, SftpClient, TransferProgress};
 pub use ssh::SshTarget;

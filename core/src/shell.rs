@@ -16,6 +16,8 @@ use crate::CoreError;
 #[derive(uniffi::Object)]
 pub struct SshShell {
     handle: Mutex<Option<Handle<Client>>>,
+    /// Koneksi jump host (jika lewat ProxyJump), ditutup bersama sesi.
+    jump: Mutex<Option<Handle<Client>>>,
     write: ChannelWriteHalf<client::Msg>,
     read: Mutex<ChannelReadHalf>,
     exit: std::sync::Mutex<Option<u32>>,
@@ -30,7 +32,13 @@ impl SshShell {
     /// Buka koneksi SSH, minta PTY `xterm-256color` berukuran `cols`×`rows`, lalu jalankan shell login.
     #[uniffi::constructor]
     pub async fn open(target: SshTarget, cols: u32, rows: u32, env: Vec<EnvVar>) -> Result<Arc<Self>, CoreError> {
-        let handle = ssh::connect(&target).await?;
+        Self::open_via(None, target, cols, rows, env).await
+    }
+
+    /// Sama dengan `open`, lewat jump host jika `jump` diisi.
+    #[uniffi::constructor]
+    pub async fn open_via(jump: Option<SshTarget>, target: SshTarget, cols: u32, rows: u32, env: Vec<EnvVar>) -> Result<Arc<Self>, CoreError> {
+        let (handle, jump) = ssh::connect_via(jump.as_ref(), &target).await?;
         let channel = handle.channel_open_session().await.map_err(err)?;
         for e in env.into_iter().filter(|e| !e.name.is_empty()) {
             // Server sering menolak SetEnv (AcceptEnv); bukan alasan untuk gagal
@@ -44,6 +52,7 @@ impl SshShell {
         let (read, write) = channel.split();
         Ok(Arc::new(Self {
             handle: Mutex::new(Some(handle)),
+            jump: Mutex::new(jump),
             write,
             read: Mutex::new(read),
             exit: std::sync::Mutex::new(None),
@@ -84,6 +93,9 @@ impl SshShell {
         let _ = self.write.close().await;
         if let Some(h) = self.handle.lock().await.take() {
             let _ = h.disconnect(Disconnect::ByApplication, "", "en").await;
+        }
+        if let Some(j) = self.jump.lock().await.take() {
+            let _ = j.disconnect(Disconnect::ByApplication, "", "en").await;
         }
     }
 }

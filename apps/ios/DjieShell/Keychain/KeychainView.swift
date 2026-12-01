@@ -3,13 +3,15 @@ import UniformTypeIdentifiers
 
 struct KeychainView: View {
     @Environment(AppModel.self) private var model
+    /// Dibuka dari Pengaturan (di dalam NavigationStack lain).
+    var embedded = false
     @State private var generating = false
     @State private var importing = false
     @State private var renaming: SshKey?
     @State private var newLabel = ""
 
     var body: some View {
-        NavigationStack {
+        StackIfNeeded(embedded: embedded) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     PageHeader(title: L("Keychain"), subtitle: model.keys.isEmpty ? nil : L("{} SSH key", model.keys.count)) {
@@ -43,7 +45,8 @@ struct KeychainView: View {
                 .animation(.djie, value: model.keys.map(\.id))
             }
             .djiePage()
-            .toolbar(.hidden, for: .navigationBar)
+            .toolbar(embedded ? .visible : .hidden, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $generating) { GenerateKeySheet() }
             .sheet(isPresented: $importing) { ImportKeySheet() }
             .alert(L("Ganti nama key"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {

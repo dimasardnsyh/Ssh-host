@@ -79,7 +79,8 @@ struct MainTabs: View {
             Tab("Hosts", systemImage: "server.rack", value: 0) { HostsView() }
             Tab(L("Terminal"), systemImage: "apple.terminal", value: 1) { SessionsView() }
                 .badge(model.sessions.count)
-            Tab(L("Keychain"), systemImage: "key.horizontal", value: 2) { KeychainView() }
+            Tab(L("Tunnel"), systemImage: "point.3.connected.trianglepath.dotted", value: 2) { ForwardingView() }
+                .badge(model.tunnels.values.filter { $0.status == .running }.count)
             Tab(L("Snippets"), systemImage: "curlybraces", value: 3) { SnippetsView() }
             Tab(L("Pengaturan"), systemImage: "gearshape", value: 4) { SettingsView() }
         }

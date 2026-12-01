@@ -56,6 +56,16 @@ struct SettingsView: View {
                     if languageNote { Text(L("Bahasa diterapkan setelah Djie Shell dibuka ulang")) }
                 }
 
+                Section {
+                    NavigationLink { KeychainView(embedded: true) } label: {
+                        HStack {
+                            row("key.horizontal.fill", "#EAB308", L("Keychain"))
+                            Spacer()
+                            Text("\(model.keys.count)").foregroundStyle(.secondary)
+                        }
+                    }
+                } header: { Text(L("SSH key")) }
+
                 Section(L("Keamanan")) {
                     Button { model.lock() } label: { row("lock.fill", "#F0616D", L("Kunci vault")) }
                         .foregroundStyle(.primary)

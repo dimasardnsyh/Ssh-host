@@ -72,9 +72,19 @@ struct HostEditor: View {
                 }
 
                 Section {
+                    Picker(selection: Binding(get: { h.jumpHostId ?? "" }, set: { h.jumpHostId = $0.isEmpty ? nil : $0 })) {
+                        Text(L("Tidak ada (langsung)")).tag("")
+                        ForEach(model.hosts.filter { $0.id != h.id && !$0.id.isEmpty }) { j in
+                            Text(j.title).tag(j.id)
+                        }
+                    } label: {
+                        Label(L("Jump host"), systemImage: "arrow.triangle.branch")
+                    }
                     TextField(L("Perintah saat login (opsional)"), text: Binding(get: { h.startupSnippet ?? "" }, set: { h.startupSnippet = $0.isEmpty ? nil : $0 }))
                         .font(.body.monospaced()).textInputAutocapitalization(.never).autocorrectionDisabled()
-                } header: { Text(L("Lanjutan")) }
+                } header: { Text(L("Lanjutan")) } footer: {
+                    Text(L("Jump host (ProxyJump): koneksi lewat server lain dulu, mis. bastion untuk server di jaringan privat."))
+                }
 
                 if let error {
                     Section { Text(error).foregroundStyle(.red).font(.footnote) }

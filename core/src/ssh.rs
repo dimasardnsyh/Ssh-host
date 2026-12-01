@@ -108,6 +108,24 @@ where
 }
 
 pub async fn connect(t: &SshTarget) -> Result<Handle<Client>, CoreError> {
+    connect_inner(t, None).await
+}
+
+/// Koneksi ke `t`, langsung atau lewat jump host (ProxyJump): SSH ke jump host, buka channel
+/// `direct-tcpip` ke `t`, lalu jalankan SSH di dalam channel itu.
+/// Handle jump host dikembalikan juga dan harus tetap hidup selama koneksi `t` dipakai.
+pub async fn connect_via(jump: Option<&SshTarget>, t: &SshTarget) -> Result<(Handle<Client>, Option<Handle<Client>>), CoreError> {
+    let Some(j) = jump else { return Ok((connect(t).await?, None)) };
+    let jh = connect(j).await.map_err(|e| CoreError::Ssh { msg: format!("jump host {}: {}", j.hostname, e) })?;
+    let ch = jh
+        .channel_open_direct_tcpip(t.hostname.clone(), t.port as u32, "127.0.0.1", 0)
+        .await
+        .map_err(|e| CoreError::Ssh { msg: format!("jump host {} tidak bisa membuka koneksi ke {}:{}: {}", j.hostname, t.hostname, t.port, e) })?;
+    let h = connect_inner(t, Some(ch.into_stream())).await?;
+    Ok((h, Some(jh)))
+}
+
+async fn connect_inner(t: &SshTarget, via: Option<russh::ChannelStream<client::Msg>>) -> Result<Handle<Client>, CoreError> {
     let config = Arc::new(client::Config {
         inactivity_timeout: None,
         keepalive_interval: Some(Duration::from_secs(30)),
@@ -118,6 +136,9 @@ pub async fn connect(t: &SshTarget) -> Result<Handle<Client>, CoreError> {
     let handler = Client { host: t.hostname.clone(), port: t.port, key_changed: changed.clone() };
 
     let connecting = async {
+        if let Some(stream) = via {
+            return client::connect_stream(config, stream, handler).await.map_err(Ok);
+        }
         match &t.proxy {
             Some(p) => {
                 let stream = crate::proxy::open(p, &t.hostname, t.port).await.map_err(Err)?;

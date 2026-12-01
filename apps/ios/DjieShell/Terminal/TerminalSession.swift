@@ -26,6 +26,7 @@ final class TerminalSession: Identifiable {
     let id = UUID()
     let host: Host
     private let target: SshTarget
+    private let jump: SshTarget?
     private let startup: String?
     var status: Status = .connecting
     var title: String
@@ -35,9 +36,10 @@ final class TerminalSession: Identifiable {
     @ObservationIgnored private var readTask: Task<Void, Never>?
     @ObservationIgnored private lazy var bridge = Bridge(session: self)
 
-    init(host: Host, target: SshTarget, startup: String?) {
+    init(host: Host, target: SshTarget, jump: SshTarget? = nil, startup: String?) {
         self.host = host
         self.target = target
+        self.jump = jump
         self.startup = startup
         self.title = host.title
         view = TerminalView(frame: CGRect(x: 0, y: 0, width: 400, height: 600), font: TerminalFont.make(size: 13))
@@ -56,10 +58,10 @@ final class TerminalSession: Identifiable {
         let t = view.getTerminal()
         let cols = UInt32(max(t.cols, 20)), rows = UInt32(max(t.rows, 5))
         let env = host.env
-        let target = target
+        let target = target, jump = jump
         readTask = Task { [weak self] in
             do {
-                let sh = try await SshShell.open(target: target, cols: cols, rows: rows, env: env)
+                let sh = try await SshShell.openVia(jump: jump, target: target, cols: cols, rows: rows, env: env)
                 guard let self, !Task.isCancelled else { await sh.close(); return }
                 self.shell = sh
                 self.status = .connected

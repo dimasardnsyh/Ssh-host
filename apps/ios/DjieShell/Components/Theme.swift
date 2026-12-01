@@ -385,3 +385,13 @@ struct StrengthBar: View {
         .animation(.djie, value: level)
     }
 }
+
+/// NavigationStack sendiri jika halaman berdiri sebagai tab; tanpa stack jika dibuka dari halaman lain.
+struct StackIfNeeded<Content: View>: View {
+    let embedded: Bool
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if embedded { content } else { NavigationStack { content } }
+    }
+}

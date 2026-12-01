@@ -39,6 +39,8 @@ pub trait TransferProgress: Send + Sync {
 pub struct SftpClient {
     sftp: SftpSession,
     handle: Mutex<Option<russh::client::Handle<Client>>>,
+    /// Koneksi jump host (jika lewat ProxyJump).
+    jump: Mutex<Option<russh::client::Handle<Client>>>,
 }
 
 fn err(e: impl std::fmt::Display) -> CoreError {
@@ -54,11 +56,17 @@ impl SftpClient {
     /// Buka koneksi SSH lalu subsistem SFTP.
     #[uniffi::constructor]
     pub async fn connect(target: SshTarget) -> Result<Arc<Self>, CoreError> {
-        let handle = ssh::connect(&target).await?;
+        Self::connect_via(None, target).await
+    }
+
+    /// Sama dengan `connect`, lewat jump host jika `jump` diisi.
+    #[uniffi::constructor]
+    pub async fn connect_via(jump: Option<SshTarget>, target: SshTarget) -> Result<Arc<Self>, CoreError> {
+        let (handle, jump) = ssh::connect_via(jump.as_ref(), &target).await?;
         let channel = handle.channel_open_session().await.map_err(err)?;
         channel.request_subsystem(true, "sftp").await.map_err(err)?;
         let sftp = SftpSession::new(channel.into_stream()).await.map_err(err)?;
-        Ok(Arc::new(Self { sftp, handle: Mutex::new(Some(handle)) }))
+        Ok(Arc::new(Self { sftp, handle: Mutex::new(Some(handle)), jump: Mutex::new(jump) }))
     }
 
     /// Folder awal (home user di server).
@@ -298,6 +306,9 @@ impl SftpClient {
         let _ = self.sftp.close().await;
         if let Some(h) = self.handle.lock().await.take() {
             let _ = h.disconnect(russh::Disconnect::ByApplication, "", "en").await;
+        }
+        if let Some(j) = self.jump.lock().await.take() {
+            let _ = j.disconnect(russh::Disconnect::ByApplication, "", "en").await;
         }
     }
 }

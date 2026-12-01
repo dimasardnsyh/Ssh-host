@@ -26,6 +26,13 @@ enum Config {
 /// Layar awal: sambutan (login Google / tanpa akun) → buat password atau pulihkan dari Drive → app.
 enum Phase { case welcome, createPassword, restore, locked, main }
 
+/// Keadaan satu tunnel port forwarding.
+struct TunnelState {
+    enum Status: Equatable { case starting, running, failed(String) }
+    var status: Status
+    var forward: LocalForward?
+}
+
 /// Halaman yang didorong di tab Hosts (terminal atau SFTP).
 enum Route: Hashable {
     case terminal(UUID)
@@ -43,6 +50,9 @@ final class AppModel {
     var hosts: [Host] = []
     var keys: [SshKey] = []
     var snippets: [Snippet] = []
+    var forwards: [PortForward] = []
+    /// Tunnel yang sedang berjalan, per id aturan.
+    var tunnels: [String: TunnelState] = [:]
     var sessions: [TerminalSession] = []
     /// Sesi yang sedang dibuka di layar terminal.
     var activeSession: TerminalSession?
@@ -116,8 +126,19 @@ final class AppModel {
         phase = .main
         let args = ProcessInfo.processInfo.arguments
         if let h = testHost {
+            // Host di belakang "bastion": sshd yang sama dicapai sebagai localhost dari sisi jump host
+            var j = h
+            j.id = ""; j.label = "via-jump"; j.hostname = "localhost"; j.jumpHostId = h.id; j.color = "#9D7CF2"
+            let viaJump = try? v.upsertHost(host: j)
+            if let web = env["DJIE_DEMO_WEB_PORT"].flatMap(UInt16.init) {
+                _ = try? v.upsertForward(forward: PortForward(id: "", label: "Web uji", hostId: h.id, kind: .local, bindAddress: "127.0.0.1",
+                                                              bindPort: 8080, destHost: "127.0.0.1", destPort: web, updatedAt: 0, deleted: false))
+            }
+            reload()
             if args.contains("-DjieDemoSftp") { openSftp(h) }
             if args.contains("-DjieDemoTerm") { connect(h) }
+            if args.contains("-DjieDemoJump"), let vj = viaJump { connect(vj) }
+            if args.contains("-DjieDemoTunnel"), let f = forwards.first { startTunnel(f) }
         }
     }
     #endif
@@ -173,7 +194,8 @@ final class AppModel {
         sessions = []
         activeSession = nil
         vault = nil
-        hosts = []; keys = []; snippets = []
+        hosts = []; keys = []; snippets = []; forwards = []
+        stopAllTunnels()
         withAnimation(.djie) { phase = .locked }
     }
 
@@ -276,6 +298,7 @@ final class AppModel {
         hosts = vault.hosts()
         keys = vault.keys()
         snippets = vault.snippets()
+        forwards = vault.forwards()
     }
 
     /// Setelah setiap perubahan data: muat ulang tampilan & jadwalkan sync.
@@ -307,6 +330,12 @@ final class AppModel {
     func host(id: String?) -> Host? { id.flatMap { id in hosts.first { $0.id == id } } }
     func key(id: String?) -> SshKey? { id.flatMap { id in keys.first { $0.id == id } } }
 
+    /// Target jump host (ProxyJump) untuk host, jika diatur dan bukan dirinya sendiri.
+    func jumpTarget(for h: Host) -> SshTarget? {
+        guard let j = host(id: h.jumpHostId), j.id != h.id else { return nil }
+        return sshTarget(for: j)
+    }
+
     func sshTarget(for h: Host) -> SshTarget {
         let k = key(id: h.keyId)
         return SshTarget(hostname: h.hostname, port: h.port, username: h.username,
@@ -323,11 +352,65 @@ final class AppModel {
     func connect(_ host: Host, cd: String? = nil) {
         var startup = [host.startupSnippet ?? ""].filter { !$0.isEmpty }
         if let cd { startup.append("cd '" + cd.replacingOccurrences(of: "'", with: "'\\''") + "'") }
-        let s = TerminalSession(host: host, target: sshTarget(for: host), startup: startup.isEmpty ? nil : startup.joined(separator: " && "))
+        let s = TerminalSession(host: host, target: sshTarget(for: host), jump: jumpTarget(for: host), startup: startup.isEmpty ? nil : startup.joined(separator: " && "))
         sessions.append(s)
         activeSession = s
         s.connect()
         routes.append(.terminal(s.id))
+    }
+
+    // MARK: Port forwarding
+
+    func save(_ f: PortForward) {
+        _ = try? vault?.upsertForward(forward: f)
+        changed()
+    }
+
+    func delete(_ f: PortForward) {
+        stopTunnel(f)
+        try? vault?.deleteForward(id: f.id)
+        changed()
+    }
+
+    /// Jalankan aturan forwarding lokal (-L) lewat core.
+    func startTunnel(_ f: PortForward) {
+        guard let h = host(id: f.hostId) else { flash(L("Host untuk aturan ini tidak ditemukan")); return }
+        tunnels[f.id] = TunnelState(status: .starting)
+        let target = sshTarget(for: h), jump = jumpTarget(for: h)
+        Task {
+            do {
+                let t = try await LocalForward.start(jump: jump, target: target, bindAddress: f.bindAddress, bindPort: f.bindPort,
+                                                     destHost: f.destHost, destPort: f.destPort)
+                if tunnels[f.id]?.status == .starting {
+                    withAnimation(.djie) { tunnels[f.id] = TunnelState(status: .running, forward: t) }
+                } else {
+                    await t.stop()
+                }
+            } catch {
+                withAnimation(.djie) { tunnels[f.id] = TunnelState(status: .failed(error.djieMessage)) }
+            }
+        }
+    }
+
+    func stopTunnel(_ f: PortForward) {
+        let t = tunnels[f.id]?.forward
+        withAnimation(.djie) { tunnels[f.id] = nil }
+        Task { await t?.stop() }
+    }
+
+    private func stopAllTunnels() {
+        let all = tunnels.values.compactMap(\.forward)
+        tunnels = [:]
+        Task { for t in all { await t.stop() } }
+    }
+
+    /// Kembali dari latar belakang: tunnel yang koneksinya putus dijalankan ulang.
+    func resumeTunnels() {
+        for f in forwards {
+            guard let st = tunnels[f.id], st.status == .running, let t = st.forward, !t.isAlive() else { continue }
+            Task { await t.stop() }
+            startTunnel(f)
+        }
     }
 
     // MARK: SFTP
@@ -338,7 +421,7 @@ final class AppModel {
         if let old = sftpSessions.first(where: { $0.host.id == host.id }) {
             s = old
         } else {
-            s = SftpSession(host: host, target: sshTarget(for: host))
+            s = SftpSession(host: host, target: sshTarget(for: host), jump: jumpTarget(for: host))
             sftpSessions.append(s)
         }
         routes.append(.sftp(s.id))
@@ -353,6 +436,7 @@ final class AppModel {
     /// Kembali dari latar belakang: iOS memutus koneksi, jadi sambung ulang sesi yang terputus.
     func resumeSessions() {
         for s in sessions where s.status.isDropped { s.connect() }
+        resumeTunnels()
     }
 
     // MARK: Keychain

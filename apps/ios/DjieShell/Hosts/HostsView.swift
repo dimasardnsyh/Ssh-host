@@ -153,6 +153,9 @@ struct HostCard: View {
                     HStack(spacing: 6) {
                         Image(systemName: host.auth == .key ? "key.fill" : "lock.fill").font(.system(size: 9))
                         Text(host.address).font(.caption.monospaced()).lineLimit(1)
+                        if host.jumpHostId != nil {
+                            Image(systemName: "arrow.triangle.branch").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.accent2)
+                        }
                     }
                     .foregroundStyle(.secondary)
                     if !host.tags.isEmpty {

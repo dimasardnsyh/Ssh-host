@@ -29,4 +29,4 @@ sleep 1
 mkdir -p "$T/home"
 RUSTUP_HOME="$HOME/.rustup" CARGO_HOME="$HOME/.cargo" HOME="$T/home" DJIE_TEST_PORT=2222 DJIE_TEST_KEY="$T/client" DJIE_TEST_ROOT="$T" \
   DJIE_TEST_PROXY_PORTS=21080,23128 DJIE_TEST_PROXY_LOG="$T/proxy.log" \
-  cargo test --release --test sftp_local --test shell_local -- --nocapture
+  cargo test --release --test sftp_local --test shell_local --test forward_local -- --nocapture

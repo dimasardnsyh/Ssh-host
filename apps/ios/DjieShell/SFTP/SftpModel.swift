@@ -118,6 +118,7 @@ final class SftpSession: Identifiable {
     let id = UUID()
     let host: Host
     private let target: SshTarget
+    private let jump: SshTarget?
     var status: Status = .connecting
     var path = ""
     var home = ""
@@ -130,9 +131,10 @@ final class SftpSession: Identifiable {
     @ObservationIgnored private var client: SftpClient?
     @ObservationIgnored private var bridges: [UUID: ProgressBridge] = [:]
 
-    init(host: Host, target: SshTarget) {
+    init(host: Host, target: SshTarget, jump: SshTarget? = nil) {
         self.host = host
         self.target = target
+        self.jump = jump
     }
 
     /// Folder unduhan: Documents/Downloads/<host> (terlihat di app Files → Di iPhone → Djie Shell).
@@ -147,7 +149,7 @@ final class SftpSession: Identifiable {
     func connect() async {
         status = .connecting
         do {
-            let c = try await SftpClient.connect(target: target)
+            let c = try await SftpClient.connectVia(jump: jump, target: target)
             client = c
             home = (try? await c.home()) ?? "/"
             withAnimation(.djie) { status = .connected }

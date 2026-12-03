@@ -178,8 +178,6 @@ internal static class CommandHistory
         _cache = [];
         try { File.Delete(FilePath); } catch { }
     }
-
-    public static int Count => All().Values.Sum(l => l.Count);
 }
 
 /// <summary>Satu baris ~/.ssh/known_hosts.</summary>

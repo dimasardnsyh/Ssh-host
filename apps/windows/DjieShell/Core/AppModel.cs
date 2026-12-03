@@ -17,7 +17,16 @@ internal enum SyncKind { Off, Idle, Syncing, Synced, Failed, NeedsLogin }
 
 internal static class SectionInfo
 {
-    public static readonly Section[] Main = [Section.Dashboard, Section.Hosts, Section.ServerAdmin, Section.Team, Section.Keychain, Section.Forwarding, Section.Sftp, Section.Database, Section.LocalServer, Section.Docker, Section.Snippets, Section.KnownHosts, Section.Logs];
+    /// <summary>Menu sidebar per kategori (judul lewat L.T).</summary>
+    public static readonly (string Id, string Title, Section[] Items)[] Groups =
+    [
+        ("main", "Utama", new[] { Section.Dashboard, Section.Hosts }),
+        ("server", "Server", new[] { Section.ServerAdmin, Section.Docker, Section.LocalServer }),
+        ("data", "File & Data", new[] { Section.Sftp, Section.Database }),
+        ("access", "Akses & Jaringan", new[] { Section.Keychain, Section.KnownHosts, Section.Forwarding, Section.Team }),
+        ("tools", "Alat", new[] { Section.Snippets, Section.Logs }),
+    ];
+    public static readonly Section[] Main = Groups.SelectMany(g => g.Items).ToArray();
     public static readonly Section[] Community = [Section.Donate, Section.About];
 
     public static string Title(this Section s) => L.T(s switch
@@ -113,6 +122,30 @@ internal sealed class AppModel
     public string? SyncError { get; private set; }
     public AvailableUpdate? Update { get; private set; }
     public bool UpdateDismissed { get; set; }
+    /// <summary>Progres unduhan update (0–1) saat "Update sekarang" berjalan; null bila tidak sedang mengunduh.</summary>
+    public double? UpdateProgress { get; private set; }
+
+    /// <summary>Unduh & pasang update (issue #1: update otomatis). App ditutup oleh installer lalu dibuka lagi.</summary>
+    public async Task InstallUpdate()
+    {
+        if (Update is not { } u || UpdateProgress != null) return;
+        if (u.Download == null) { Ui.Open(u.Page); return; }
+        if (Sessions.Any(s => s.State == TerminalSession.Status.Connected) &&
+            !await Ui.Confirm(L.T("Update Djie Shell {}?", u.Version), L.T("Djie Shell akan ditutup sebentar untuk memasang versi baru, lalu dibuka lagi. Sesi terminal yang terbuka akan terputus."), L.T("Update sekarang"), false))
+            return;
+        UpdateProgress = 0; Raise("update");
+        try
+        {
+            var progress = new Progress<double>(p => { UpdateProgress = p; Raise("update"); });
+            await UpdateChecker.Install(u, progress, CancellationToken.None);
+            Microsoft.UI.Xaml.Application.Current.Exit();
+        }
+        catch (Exception e)
+        {
+            UpdateProgress = null; Raise("update");
+            Flash(L.T("Update gagal: {}", Errors.Text(e)));
+        }
+    }
 
     public TunnelManager Tunnels { get; } = new();
     public SftpModel Sftp { get; }
@@ -145,6 +178,13 @@ internal sealed class AppModel
         Admin = new AdminModel(this);
         Backups = new BackupModel(this);
         Tunnels.Changed += () => Raise("tunnels");
+        // Buka otomatis (issue: buka vault tiap kali bikin repot): kunci dari Credential Manager
+        if (Phase == Phase.Locked && AutoLock.Read() is { } key)
+            _dq.TryEnqueue(async () =>
+            {
+                try { var path = Config.VaultPath; Open(await Task.Run(() => Vault.UnlockWithKey(path, key))); }
+                catch { /* gagal: layar kunci biasa tetap tampil */ }
+            });
         IsDark = ComputeDark();
         _ui.ColorValuesChanged += (_, _) => _dq.TryEnqueue(() =>
         {
@@ -163,6 +203,13 @@ internal sealed class AppModel
         if (Appearance == "dark") return true;
         var bg = _ui.GetColorValue(Windows.UI.ViewManagement.UIColorType.Background);
         return bg.R < 128;
+    }
+
+    /// <summary>Ganti gaya tema (Tenang / Aurora) dan gambar ulang seluruh tampilan.</summary>
+    public void SetThemeStyle(string style)
+    {
+        Settings.Set(Theme.StyleKey, style);
+        Raise("theme");
     }
 
     public void SetAppearance(string mode)
@@ -412,13 +459,25 @@ internal sealed class AppModel
         Dashboard.Reset();
         Admin.Close();
         Backups.StopTimer();
+        _autoLocker.Stop();
         Raise("sessions");
         SetPhase(Phase.Locked);
+    }
+
+    private readonly AutoLocker _autoLocker = new();
+
+    /// <summary>Terapkan ulang pilihan "Kunci otomatis" (dari halaman Akun).</summary>
+    public void ApplyAutoLock()
+    {
+        if (_vault != null) { AutoLock.Remember(_vault.ExportKey()); _autoLocker.Start(_dq, Lock); }
+        else _autoLocker.Stop();
     }
 
     private void Open(Vault v)
     {
         _vault = v;
+        AutoLock.Remember(v.ExportKey());
+        _autoLocker.Start(_dq, Lock);
         Reload();
         AccountEmail = v.AccountEmail();
         Sync = AccountEmail == null ? SyncKind.Off : SyncKind.Idle;
@@ -543,6 +602,7 @@ internal sealed class AppModel
     {
         DisconnectGoogle();
         Lock();
+        AutoLock.Forget(); // berikutnya harus master password lagi
         if (!deleteLocal) return;
         try { File.Delete(Config.VaultPath); } catch { }
         HelloUnlock.Forget();

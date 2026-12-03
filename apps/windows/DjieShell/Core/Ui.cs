@@ -253,7 +253,7 @@ internal static class Ui
     public static Border TintIcon(string glyph, string hex, double size = 24, double glyphSize = 12, double radius = 7) => new()
     {
         Width = size, Height = size, CornerRadius = new CornerRadius(radius), Background = Theme.TintGradient(hex),
-        Child = new FontIcon { Glyph = glyph, FontSize = glyphSize, Foreground = new SolidColorBrush(Colors.White) }
+        Child = new FontIcon { Glyph = glyph, FontSize = glyphSize, Foreground = Theme.TintFg(hex) }
     };
 
     public static Border Avatar(string? name, string? email, double size)

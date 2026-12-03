@@ -36,6 +36,7 @@ struct AccountView: View {
     @State private var confirm: SignOutKind?
     @State private var connecting = false
     @State private var biometric = BiometricUnlock.hasStoredKey
+    @AppStorage(AutoLock.storageKey) private var autoLock = AutoLock.never.rawValue
     @State private var ring = false
 
     enum SignOutKind: Identifiable { case keep, wipe; var id: Int { hashValue } }
@@ -195,12 +196,26 @@ struct AccountView: View {
                 biometric = BiometricUnlock.hasStoredKey
             })) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L("Buka dengan Touch ID")).font(.system(size: 13, weight: .medium))
+                    Text(L("Buka otomatis & Touch ID")).font(.system(size: 13, weight: .medium))
                     Text(L("Kunci vault disimpan di Keychain Mac ini")).font(.caption).foregroundStyle(.secondary)
                 }
             }
             .toggleStyle(.switch)
             .tint(Theme.accent)
+            Picker(selection: Binding(get: { AutoLock.current }, set: { v in
+                UserDefaults.standard.set(v.rawValue, forKey: AutoLock.storageKey)
+                autoLock = v.rawValue
+                model.applyAutoLock()
+            })) {
+                ForEach(AutoLock.allCases) { Text($0.title).tag($0) }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("Kunci otomatis")).font(.system(size: 13, weight: .medium))
+                    Text(biometric ? L("Tanpa ini, app langsung terbuka tanpa master password") : L("Aktifkan Touch ID agar app bisa terbuka otomatis"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .disabled(!biometric)
             Button { model.lock() } label: { Label(L("Kunci vault sekarang  ⇧⌘L"), systemImage: "lock.fill") }
                 .buttonStyle(SecondaryButtonStyle(wide: true))
         }

@@ -46,6 +46,16 @@ enum BiometricUnlock {
         return data
     }
 
+    /// Baca kunci tanpa Touch ID — untuk "buka otomatis" saat app dibuka (Keychain login Mac tetap melindunginya).
+    static func retrieveSilently() -> Data? {
+        var q = baseQuery
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess else { return nil }
+        return out as? Data
+    }
+
     private static var baseQuery: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: service,

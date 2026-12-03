@@ -83,6 +83,7 @@ struct SectionContent: View {
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
     @Namespace private var ns
+    @AppStorage("sidebar.collapsed") private var collapsedRaw = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -109,10 +110,10 @@ struct SidebarView: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 3) {
-                    SidebarHeader(text: L("Workspace"))
-                    ForEach(Section.main) { s in row(s) }
-                    SidebarHeader(text: L("Komunitas")).padding(.top, 14)
-                    ForEach(Section.community) { s in row(s) }
+                    ForEach(Array(Section.groups.enumerated()), id: \.element.id) { i, g in
+                        group(id: g.id, title: L(g.title), items: g.items, first: i == 0)
+                    }
+                    group(id: "community", title: L("Komunitas"), items: Section.community, first: false)
                 }
                 .padding(.horizontal, 10)
             }
@@ -127,6 +128,25 @@ struct SidebarView: View {
         .animation(.djieSnappy, value: model.section)
         .animation(.djieSnappy, value: model.activeSessionID == nil)
     }
+
+    /// Grup menu: judul bisa diklik untuk melipat/membuka (diingat). Grup berisi menu aktif tetap terbuka.
+    @ViewBuilder
+    private func group(id: String, title: String, items: [Section], first: Bool) -> some View {
+        let folded = collapsed.contains(id) && !items.contains(model.section)
+        SidebarHeader(text: title, folded: folded) {
+            withAnimation(.djieSnappy) {
+                var set = collapsed
+                if set.contains(id) { set.remove(id) } else { set.insert(id) }
+                collapsedRaw = set.sorted().joined(separator: ",")
+            }
+        }
+        .padding(.top, first ? 0 : 10)
+        if !folded {
+            ForEach(items) { s in row(s) }
+        }
+    }
+
+    private var collapsed: Set<String> { Set(collapsedRaw.split(separator: ",").map(String.init)) }
 
     private func row(_ s: Section) -> some View {
         SidebarRow(section: s, selected: model.activeSessionID == nil && model.section == s,
@@ -153,13 +173,32 @@ struct SidebarView: View {
 
 struct SidebarHeader: View {
     let text: String
+    var folded = false
+    var toggle: (() -> Void)? = nil
+    @State private var hover = false
     var body: some View {
-        Text(text.uppercased())
-            .font(.system(size: 10, weight: .semibold))
-            .tracking(1.2)
-            .foregroundStyle(.tertiary)
+        Button { toggle?() } label: {
+            HStack(spacing: 6) {
+                Text(text.uppercased())
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(1.2)
+                Spacer(minLength: 0)
+                if toggle != nil {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 8, weight: .bold))
+                        .rotationEffect(.degrees(folded ? -90 : 0))
+                        .opacity(hover || folded ? 1 : 0)
+                }
+            }
+            .foregroundStyle(hover ? .secondary : .tertiary)
             .padding(.horizontal, 10)
-            .padding(.bottom, 4)
+            .padding(.vertical, 3)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .padding(.bottom, 2)
+        .help(folded ? L("Buka grup") : L("Lipat grup"))
     }
 }
 
@@ -175,17 +214,25 @@ struct SidebarRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 11) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(section.tint.gradient)
-                        .opacity(selected ? 1 : 0.9)
+                if Theme.calm {
+                    // Gaya Tenang: ikon garis satu warna, aksen hanya saat dipilih
                     Image(systemName: section.icon)
-                        .font(.system(size: 11.5, weight: .bold))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
+                        .frame(width: 20, height: 24)
+                } else {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(section.tint.gradient)
+                            .opacity(selected ? 1 : 0.9)
+                        Image(systemName: section.icon)
+                            .font(.system(size: 11.5, weight: .bold))
+                            .foregroundStyle(.white)
+                    }
+                    .frame(width: 24, height: 24)
+                    .shadow(color: section.tint.opacity(selected ? 0.55 : 0), radius: 6, y: 2)
+                    .scaleEffect(hover && !selected ? 1.06 : 1)
                 }
-                .frame(width: 24, height: 24)
-                .shadow(color: section.tint.opacity(selected ? 0.55 : 0), radius: 6, y: 2)
-                .scaleEffect(hover && !selected ? 1.06 : 1)
 
                 Text(section.title)
                     .font(.system(size: 13, weight: selected ? .semibold : .medium))
@@ -202,13 +249,13 @@ struct SidebarRow: View {
                 }
             }
             .padding(.horizontal, 8)
-            .frame(height: 36)
+            .frame(height: Theme.calm ? 32 : 36)
             .background {
                 if selected {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Theme.ink.opacity(0.09))
+                    RoundedRectangle(cornerRadius: Theme.calm ? 7 : 10, style: .continuous)
+                        .fill(Theme.ink.opacity(Theme.calm ? 0.075 : 0.09))
                         .overlay(alignment: .leading) {
-                            Capsule().fill(section.tint).frame(width: 3, height: 16).offset(x: -2)
+                            if !Theme.calm { Capsule().fill(section.tint).frame(width: 3, height: 16).offset(x: -2) }
                         }
                         .matchedGeometryEffect(id: "sidebarSel", in: ns)
                 } else if hover {
@@ -370,6 +417,11 @@ struct AppearanceMenu: View {
         Menu {
             Picker(L("Tampilan"), selection: $appearance) {
                 ForEach(AppearanceMode.allCases) { m in Label(m.title, systemImage: m.icon).tag(m) }
+            }
+            .pickerStyle(.inline)
+            Picker(L("Gaya tema"), selection: Binding(get: { ThemeState.shared.style },
+                                                     set: { s in withAnimation(.djie) { ThemeState.shared.style = s } })) {
+                ForEach(ThemeStyle.allCases) { t in Text(t.title).tag(t) }
             }
             .pickerStyle(.inline)
             Picker(LanguageSwitch.title, selection: LanguageSwitch.binding) {

@@ -265,9 +265,19 @@
   term.onTitleChange((s) => post({ t: 'title', s }));
   term.onScroll(() => { if (ac.items.length) render(); });
 
+  // Mouse ala PuTTY (issue #2, bisa dimatikan): blok teks = langsung tersalin;
+  // klik kanan = salin bila ada blokan, tempel bila tidak. Shift + klik kanan selalu membuka menu.
+  const mouse = { putty: true };
+  el.addEventListener('mouseup', (e) => {
+    if (!mouse.putty || e.button !== 0) return;
+    setTimeout(() => { if (term.hasSelection()) post({ t: 'copy', s: term.getSelection() }); }, 0);
+  });
   el.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    post({ t: 'menu', x: e.clientX, y: e.clientY, sel: term.hasSelection() });
+    if (!mouse.putty || e.shiftKey) { post({ t: 'menu', x: e.clientX, y: e.clientY, sel: term.hasSelection() }); return; }
+    if (term.hasSelection()) { post({ t: 'copy', s: term.getSelection() }); term.clearSelection(); }
+    else post({ t: 'paste' });
+    term.focus();
   });
 
   function applyTheme(m) {
@@ -297,6 +307,7 @@
         sudo.user = m.sudoUser || null;
         sudo.labels = m.sudoLabels || {};
         if (!ac.enabled) hide();
+        mouse.putty = m.puttyMouse !== false;
         break;
       case 'input': term.input(m.d, true); break;
       case 'paste': if (m.d) term.paste(m.d); term.focus(); break;

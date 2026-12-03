@@ -87,6 +87,7 @@ internal static class Settings
     public const string HideAddresses = "hideAddresses";
     public const string HostLayout = "hostLayout";        // grid | list
     public const string Autocomplete = "terminal.autocomplete";
+    public const string PuttyMouse = "terminal.puttyMouse";  // blok = salin, klik kanan = salin/tempel (default aktif)
     public const string ProfileName = "profile.name";
     public const string ProfilePicture = "profile.picture";
     public const string DbShowTree = "db.showTree";

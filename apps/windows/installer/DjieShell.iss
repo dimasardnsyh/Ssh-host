@@ -80,6 +80,8 @@ Root: HKCU; Subkey: "Software\Classes\{#OAuthScheme}\shell\open\command"; ValueT
 
 [Run]
 Filename: "{app}\DjieShell.exe"; Description: "{cm:LaunchProgram,Djie Shell}"; Flags: nowait postinstall skipifsilent
+; Update dari dalam app (installer /SILENT): buka lagi Djie Shell setelah selesai
+Filename: "{app}\DjieShell.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
 
 [UninstallDelete]
 ; Hanya file sementara; vault & pengaturan di %APPDATA%\Djie Shell tetap aman

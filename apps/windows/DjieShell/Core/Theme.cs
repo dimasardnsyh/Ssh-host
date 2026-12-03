@@ -34,10 +34,14 @@ internal static class Theme
     /// <summary>Hitam di mode terang, putih di mode gelap (dipakai dengan opacity).</summary>
     public static SolidColorBrush Ink(double opacity) => new(Dark ? Color.FromArgb((byte)(255 * opacity), 255, 255, 255) : Color.FromArgb((byte)(255 * opacity), 0, 0, 0));
 
-    public static SolidColorBrush Bg => Brush(Dark ? "#0B0E13" : "#F4F6F9");
-    public static SolidColorBrush Panel => Brush(Dark ? "#0F131A" : "#FBFCFD");
-    public static SolidColorBrush Card => Dark ? Ink(0.045) : new SolidColorBrush(Colors.White);
-    public static SolidColorBrush CardHover => Dark ? Ink(0.075) : new SolidColorBrush(Colors.White);
+    /// <summary>Gaya "Tenang" (default, polos ala app native) atau "Aurora" (gradien & glow, tema lama).</summary>
+    public const string StyleKey = "themeStyle";
+    public static bool Calm => Settings.Str(StyleKey) != "aurora";
+
+    public static SolidColorBrush Bg => Calm ? Brush(Dark ? "#161618" : "#F5F5F7") : Brush(Dark ? "#0B0E13" : "#F4F6F9");
+    public static SolidColorBrush Panel => Calm ? Brush(Dark ? "#1C1C1F" : "#FFFFFF") : Brush(Dark ? "#0F131A" : "#FBFCFD");
+    public static SolidColorBrush Card => Calm ? Brush(Dark ? "#1E1F22" : "#FFFFFF") : Dark ? Ink(0.045) : new SolidColorBrush(Colors.White);
+    public static SolidColorBrush CardHover => Calm ? Brush(Dark ? "#24252A" : "#FAFAFB") : Dark ? Ink(0.075) : new SolidColorBrush(Colors.White);
     public static SolidColorBrush CardStroke => Ink(0.08);
     public static SolidColorBrush Field => new(Dark ? Color.FromArgb(64, 0, 0, 0) : Color.FromArgb(10, 0, 0, 0));
     public static SolidColorBrush Text => Brush(Dark ? "#E6EDF3" : "#1B1F24");
@@ -53,11 +57,21 @@ internal static class Theme
         return g;
     }
 
-    public static LinearGradientBrush BrandGradient => Gradient(Accent, Accent2, Accent3);
+    /// <summary>Gradien brand (Aurora); di gaya Tenang menjadi satu warna aksen.</summary>
+    public static LinearGradientBrush BrandGradient => Calm ? Gradient(Accent, Accent) : Gradient(Accent, Accent2, Accent3);
 
-    /// <summary>Gradien dari satu warna (warna → versi lebih gelap), untuk ikon host & menu.</summary>
+    /// <summary>Gradien dari satu warna (warna → versi lebih gelap), untuk ikon host & menu.
+    /// Gaya Tenang: rona lembut 16% (ikon di atasnya memakai warna yang sama, lihat <see cref="TintFg"/>).</summary>
     public static LinearGradientBrush TintGradient(string hex)
     {
+        if (Calm)
+        {
+            var t = Hex(hex, 41);
+            var flat = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
+            flat.GradientStops.Add(new GradientStop { Color = t, Offset = 0 });
+            flat.GradientStops.Add(new GradientStop { Color = t, Offset = 1 });
+            return flat;
+        }
         var c = Hex(hex);
         var dark = Color.FromArgb(255, (byte)(c.R * 0.72), (byte)(c.G * 0.72), (byte)(c.B * 0.72));
         var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
@@ -65,6 +79,9 @@ internal static class Theme
         g.GradientStops.Add(new GradientStop { Color = dark, Offset = 1 });
         return g;
     }
+
+    /// <summary>Warna ikon di atas <see cref="TintGradient"/>: putih/gelap (Aurora) atau warna host (Tenang).</summary>
+    public static SolidColorBrush TintFg(string hex, bool darkGlyph = false) => Calm ? Brush(hex) : darkGlyph ? Brush("#000000", 0.72) : new SolidColorBrush(Colors.White);
 
     public static readonly string[] HostColors = ["#3FD0B4", "#5B9CF5", "#9D7CF2", "#F2A65A", "#F0616D", "#8BD450", "#E879C6", "#94A3B8"];
     public static readonly string[] CardPalette = ["#3FD0B4", "#22C55E", "#84CC16", "#EAB308", "#F2A65A", "#F97316", "#F0616D", "#E11D48",

@@ -141,6 +141,7 @@ internal sealed class DockerPage : PageBase
         {
             case DockerModel.Tab.Containers:
                 if (D.Containers.Length == 0) { _list.Children.Add(Ui.EmptyState(G.Apps, L.T("Belum ada container"), L.T("Container dari docker run atau docker compose akan muncul di sini."))); break; }
+                _list.Children.Add(ColumnHeader());
                 foreach (var g in D.Groups)
                 {
                     var items = g.ToList();
@@ -194,6 +195,7 @@ internal sealed class DockerPage : PageBase
     private Border Row(UIElement icon, UIElement text, UIElement? actions, bool selected, Action? click, UIElement? trailing = null, double indent = 0)
     {
         if (actions != null) actions.Opacity = selected ? 1 : 0;
+        if (actions is FrameworkElement af) { af.Width = ColActions; af.HorizontalAlignment = HorizontalAlignment.Right; }
         var grid = Ui.Columns("Auto,*,Auto,Auto", 10, icon, text, trailing, actions);
         var b = new Border
         {
@@ -206,6 +208,64 @@ internal sealed class DockerPage : PageBase
         if (click != null) b.Tapped += (s, e) => { if (e.OriginalSource is not FrameworkElement fe || fe.FindParent<Button>() == null) click(); };
         return b;
     }
+
+    // Lebar kolom daftar container (judul & baris sama agar lurus, seperti versi macOS)
+    private const double ColStatus = 118, ColPort = 92, ColCpu = 58, ColMem = 78, ColActions = 96;
+
+    private UIElement ColumnHeader()
+    {
+        TextBlock H(string t, double w = double.NaN, TextAlignment a = TextAlignment.Left) =>
+            Ui.Caps(t).With(x => { x.FontSize = 10; if (!double.IsNaN(w)) x.Width = w; x.TextAlignment = a; });
+        var cols = Ui.Columns($"*,{ColStatus},{ColPort},{ColCpu},{ColMem},{ColActions}", 10,
+            H(L.T("Nama")).With(x => x.Margin = new Thickness(40, 0, 0, 0)), H(L.T("Status")), H(L.T("Port")),
+            H("CPU", ColCpu, TextAlignment.Right), H(L.T("Memori"), ColMem, TextAlignment.Right), null);
+        return new Border { Height = 30, Padding = new Thickness(10, 0, 10, 0), Child = cols, BorderBrush = Theme.CardStroke, BorderThickness = new Thickness(0, 0, 0, 1), Margin = new Thickness(0, 0, 0, 4) }
+            .With(b => cols.VerticalAlignment = VerticalAlignment.Center);
+    }
+
+    /// <summary>Status, port, CPU, memori dalam kolom berlebar tetap.</summary>
+    private Grid DataCols(UIElement status, UIElement? port, string cpu, string mem)
+    {
+        TextBlock N(string t, double w) => Ui.Text(t, 11.5, fg: t == "—" ? Theme.Text3 : Theme.Text2, mono: true).With(x => { x.Width = w; x.TextAlignment = TextAlignment.Right; x.VerticalAlignment = VerticalAlignment.Center; });
+        return Ui.Columns($"{ColStatus},{ColPort},{ColCpu},{ColMem}", 10, status, port ?? Ui.Text("—", 11.5, fg: Theme.Text3), N(cpu, ColCpu), N(mem, ColMem))
+            .With(g => g.VerticalAlignment = VerticalAlignment.Center);
+    }
+
+    private static UIElement StatusText(string text, string color, string? tip = null)
+    {
+        var r = Ui.Row(6, new Border { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Background = Theme.Brush(color), VerticalAlignment = VerticalAlignment.Center },
+            Ui.Text(text, 11.5, fg: Theme.Text2).With(t => { t.TextTrimming = TextTrimming.CharacterEllipsis; t.MaxWidth = ColStatus - 14; }));
+        if (tip != null) ToolTipService.SetToolTip(r, tip);
+        return r;
+    }
+
+    private static string StateColor(string state) => state switch { "running" => Theme.Green, "paused" or "restarting" => Theme.Orange, "dead" => Theme.Red, _ => "#6B7280" };
+
+    /// <summary>"Up 3 days" → "Aktif 3 hari"; "Exited (0) 2 hours ago" → "Berhenti (0)".</summary>
+    private static string ShortStatus(DockerContainer c)
+    {
+        switch (c.State)
+        {
+            case "running":
+                var t = c.Status.Replace(" (healthy)", "").Replace(" (unhealthy)", " ⚠").Replace("Less than a second", "<1 second");
+                if (L10n.English) return t;
+                foreach (var (a, b) in new[] { ("About an hour", "±1 jam"), ("About a minute", "±1 menit"), ("<1 second", "<1 detik"), ("an hour", "1 jam"), ("a minute", "1 menit"),
+                    (" seconds", " detik"), (" second", " detik"), (" minutes", " menit"), (" hours", " jam"), (" days", " hari"), (" weeks", " minggu"), (" months", " bulan"), (" years", " tahun"), ("Up ", "Aktif ") })
+                    t = t.Replace(a, b);
+                return t;
+            case "exited":
+                var m = System.Text.RegularExpressions.Regex.Match(c.Status, @"\(\d+\)");
+                return m.Success ? L.T("Berhenti {}", m.Value) : L.T("Berhenti");
+            case "paused": return L.T("Dijeda");
+            case "restarting": return L.T("Memulai ulang");
+            case "created": return L.T("Dibuat");
+            default: return c.State;
+        }
+    }
+
+    /// <summary>"23.2MiB / 7.8GiB" → "23.2 MiB".</summary>
+    private static string MemShort(string usage) =>
+        System.Text.RegularExpressions.Regex.Replace(usage.Split(" / ")[0], @"([0-9.]+)([A-Za-z]+)", "$1 $2");
 
     private Border StatusIcon(string state, double size = 30)
     {
@@ -229,8 +289,11 @@ internal sealed class DockerPage : PageBase
         var open = !D.Collapsed.Contains(name);
         var busy = D.Busy.Contains("compose:" + name);
         var chevron = Ui.Icon(open ? G.ChevronDown : G.ChevronRight, 10, Theme.Text2);
-        var text = Ui.Col(1, Ui.Text(name, 13, FontWeights.SemiBold),
-            Ui.Text(running > 0 ? L.T("{} dari {} berjalan", running, items.Count) : L.T("{} container · berhenti", items.Count), 11, fg: running > 0 ? Theme.Brush(Theme.Green) : Theme.Text2));
+        var text = Ui.Col(1, Ui.Text(name, 13, FontWeights.SemiBold), Ui.Text(L.T("Compose · {} container", items.Count), 11, fg: Theme.Text2));
+        var cpus = items.Where(x => D.Stats.ContainsKey(x.Id)).Select(x => D.Stats[x.Id].CpuPercent).ToList();
+        var data = DataCols(StatusText(running > 0 ? L.T("{}/{} berjalan", running, items.Count) : L.T("Berhenti"),
+                running == items.Count ? Theme.Green : running > 0 ? Theme.Orange : "#6B7280"),
+            new Border(), running > 0 && cpus.Count > 0 ? $"{cpus.Sum():0.0}%" : "—", "");
         var acts = Actions(
             busy ? new ProgressRing { IsActive = true, Width = 14, Height = 14 } : null,
             running > 0 ? Ui.IconBtn(G.Stop, L.T("Stop proyek"), () => _ = D.Compose(name, "stop")) : Ui.IconBtn(G.Play, L.T("Jalankan proyek (up)"), () => _ = D.Compose(name, "up"), Theme.Brush(Theme.Green)),
@@ -244,25 +307,28 @@ internal sealed class DockerPage : PageBase
         {
             if (!D.Collapsed.Remove(name)) D.Collapsed.Add(name);
             RenderList();
-        });
+        }, data);
     }
 
     private UIElement ContainerRow(DockerContainer c, bool indent)
     {
         var running = c.State == "running";
         var busy = D.Busy.Contains(c.Id);
-        var text = Ui.Col(1, Ui.Text(c.Service.Length > 0 ? c.Service : c.Name, 13, FontWeights.Medium), Ui.Text(c.Image, 11, fg: Theme.Text2));
-        var trailing = Ui.Row(8);
+        var text = Ui.Col(1, Ui.Text(c.Service.Length > 0 ? c.Service : c.Name, 13, FontWeights.Medium).With(t => t.TextTrimming = TextTrimming.CharacterEllipsis),
+            Ui.Text(c.Image, 11, fg: Theme.Text2).With(t => t.TextTrimming = TextTrimming.CharacterEllipsis));
+        UIElement? port = null;
         if (running && FirstPort(c.Ports) is { } p)
         {
             var link = Ui.Plain(Ui.Text($":{p} ↗", 11, FontWeights.Medium, Theme.Brush(Blue), mono: true), () => Ui.Open(D.Url(p)), new Thickness(7, 2, 7, 3));
             link.Background = Theme.Brush(Blue, 0.12);
             link.CornerRadius = new CornerRadius(10);
+            link.HorizontalAlignment = HorizontalAlignment.Left;
             ToolTipService.SetToolTip(link, L.T("Buka di browser"));
-            trailing.Children.Add(link);
+            port = link;
         }
-        if (running && D.Stats.TryGetValue(c.Id, out var st))
-            trailing.Children.Add(Ui.Text($"{st.CpuPercent:0.0}%", 11, fg: Theme.Text2, mono: true).With(t => { t.Width = 46; t.TextAlignment = TextAlignment.Right; t.VerticalAlignment = VerticalAlignment.Center; }));
+        var hasStat = D.Stats.TryGetValue(c.Id, out var st) && running;
+        var trailing = DataCols(StatusText(ShortStatus(c), StateColor(c.State), c.Status), port,
+            hasStat ? $"{st!.CpuPercent:0.0}%" : "—", hasStat ? MemShort(st!.MemUsage) : "—");
         var acts = Actions(
             busy ? new ProgressRing { IsActive = true, Width = 14, Height = 14 }
                  : running ? Ui.IconBtn(G.Stop, "Stop", () => _ = D.Action(c, "stop")) : Ui.IconBtn(G.Play, "Start", () => _ = D.Action(c, "start"), Theme.Brush(Theme.Green)),

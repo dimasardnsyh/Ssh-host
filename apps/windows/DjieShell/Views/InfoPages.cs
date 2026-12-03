@@ -195,8 +195,15 @@ internal sealed class AccountPage : PageBase
         hello.Toggled += (_, _) => { if (hello.IsOn != HelloUnlock.HasStoredKey) M.EnableHello(hello.IsOn); };
         var helloRow = Ui.Columns("Auto,*,Auto", 12, Ui.Icon(G.Hello, 18, Theme.AccentBrush),
             Ui.Col(1, Ui.Text(L.T("Buka dengan Windows Hello"), 13, FontWeights.Medium), Ui.Secondary(L.T("Kunci vault disimpan di Credential Manager PC ini"), 11.5)), hello);
+        var modes = Enum.GetValues<AutoLockMode>();
+        var autoBox = new ComboBox { MinWidth = 260 };
+        foreach (var m in modes) autoBox.Items.Add(AutoLock.Title(m));
+        autoBox.SelectedIndex = Array.IndexOf(modes, AutoLock.Mode);
+        autoBox.SelectionChanged += (_, _) => { if (autoBox.SelectedIndex >= 0) { AutoLock.Mode = modes[autoBox.SelectedIndex]; M.ApplyAutoLock(); } };
+        var autoRow = Ui.Columns("Auto,*,Auto", 12, Ui.Icon(G.Clock, 18, Theme.AccentBrush),
+            Ui.Col(1, Ui.Text(L.T("Kunci otomatis"), 13, FontWeights.Medium), Ui.Secondary(L.T("Tanpa ini, app langsung terbuka tanpa master password"), 11.5)), autoBox);
         var lockBtn = Ui.Secondary(L.T("Kunci vault sekarang  (Ctrl+Shift+L)"), G.Lock, M.Lock).With(b => b.HorizontalAlignment = HorizontalAlignment.Left);
-        _body.Children.Add(Ui.Card(Ui.Col(12, Ui.Text(L.T("Keamanan"), 15, FontWeights.SemiBold), helloRow, lockBtn), 18, 14));
+        _body.Children.Add(Ui.Card(Ui.Col(12, Ui.Text(L.T("Keamanan"), 15, FontWeights.SemiBold), autoRow, helloRow, lockBtn), 18, 14));
 
         // Bahasa
         var langBox = new ComboBox { MinWidth = 200 };
@@ -257,7 +264,7 @@ internal sealed class AboutPage : PageBase
         links.HorizontalAlignment = HorizontalAlignment.Center;
 
         UIElement update = M.Update is { } u
-            ? Ui.Row(10, Ui.Icon(G.Sparkle, 14, Theme.BrandGradient), Ui.Text(L.T("Versi {} tersedia", u.Version), 13, FontWeights.SemiBold), Ui.Primary("Download", G.Download, () => Ui.Open(u.Download ?? u.Page)))
+            ? Ui.Row(10, Ui.Icon(G.Sparkle, 14, Theme.BrandGradient), Ui.Text(L.T("Versi {} tersedia", u.Version), 13, FontWeights.SemiBold), Ui.Primary(L.T("Update sekarang"), G.Download, () => _ = M.InstallUpdate()))
             : Ui.Row(10, Ui.Icon(G.Check, 14, Theme.AccentBrush), Ui.Text(L.T("Kamu memakai versi terbaru yang diketahui"), 13), Ui.Secondary(L.T("Periksa"), null, () => _ = M.CheckForUpdates(true)));
         if (update is FrameworkElement fu) fu.HorizontalAlignment = HorizontalAlignment.Center;
 

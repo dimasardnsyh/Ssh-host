@@ -142,10 +142,25 @@ internal sealed class ShellPage : Grid
         header.Margin = new Thickness(16, 2, 10, 16);
 
         var list = Ui.Col(3);
-        list.Children.Add(Ui.Caps("Workspace").With(t => t.Margin = new Thickness(10, 0, 0, 4)));
-        foreach (var s in SectionInfo.Main) list.Children.Add(SidebarRow(s));
-        list.Children.Add(Ui.Caps(L.T("Komunitas")).With(t => t.Margin = new Thickness(10, 14, 0, 4)));
-        foreach (var s in SectionInfo.Community) list.Children.Add(SidebarRow(s));
+        var first = true;
+        foreach (var (id, title, items) in SectionInfo.Groups.Append(("community", "Komunitas", SectionInfo.Community)))
+        {
+            // Grup bisa dilipat (diingat); grup berisi menu aktif tetap terbuka
+            var folded = Collapsed.Contains(id) && !items.Contains(M.Section);
+            var chevron = Ui.Icon(folded ? G.ChevronRight : G.ChevronDown, 8, Theme.Text3);
+            chevron.Opacity = folded ? 1 : 0;
+            var head = Ui.Columns("*,Auto", 6, Ui.Caps(L.T(title)), chevron);
+            var btn = Ui.Plain(head, () => ToggleGroup(id), new Thickness(10, 3, 10, 3));
+            btn.HorizontalAlignment = HorizontalAlignment.Stretch;
+            btn.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+            btn.Margin = new Thickness(0, first ? 0 : 10, 0, 1);
+            btn.PointerEntered += (_, _) => chevron.Opacity = 1;
+            btn.PointerExited += (_, _) => chevron.Opacity = folded ? 1 : 0;
+            ToolTipService.SetToolTip(btn, folded ? L.T("Buka grup") : L.T("Lipat grup"));
+            list.Children.Add(btn);
+            if (!folded) foreach (var s in items) list.Children.Add(SidebarRow(s));
+            first = false;
+        }
         var scroll = new ScrollViewer { Content = list, Padding = new Thickness(10, 0, 10, 0), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
 
         var bottom = Ui.Col(0);
@@ -153,6 +168,16 @@ internal sealed class ShellPage : Grid
         bottom.Children.Add(AccountFooter());
 
         _sidebar.Child = Ui.Rows("Auto,*,Auto", 0, header, scroll, bottom);
+    }
+
+    private static HashSet<string> Collapsed => [.. (Settings.Str("sidebar.collapsed") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)];
+
+    private void ToggleGroup(string id)
+    {
+        var set = Collapsed;
+        if (!set.Remove(id)) set.Add(id);
+        Settings.Set("sidebar.collapsed", string.Join(",", set.OrderBy(x => x)));
+        RenderSidebar();
     }
 
     private int Badge(Section s) => s switch
@@ -164,17 +189,20 @@ internal sealed class ShellPage : Grid
     private UIElement SidebarRow(Section s)
     {
         var selected = M.ActiveSessionId == null && M.Section == s;
-        var icon = Ui.TintIcon(s.Glyph(), s.Tint());
+        // Gaya Tenang: ikon garis satu warna (aksen saat dipilih); Aurora: kotak warna-warni
+        UIElement icon = Theme.Calm
+            ? new FontIcon { Glyph = s.Glyph(), FontSize = 14, Width = 20, Foreground = selected ? Theme.AccentBrush : Theme.Text2 }
+            : Ui.TintIcon(s.Glyph(), s.Tint());
         var title = Ui.Text(s.Title(), 13, selected ? FontWeights.SemiBold : FontWeights.Medium, selected ? Theme.Text : Theme.Text2);
         var n = Badge(s);
         UIElement? badge = n > 0 ? Ui.Pill(n.ToString()) : null;
         var row = Ui.Columns("Auto,*,Auto", 11, icon, title, badge);
-        var bar = new Border { Width = 3, Height = 16, CornerRadius = new CornerRadius(2), Background = Theme.Brush(s.Tint()), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-8, 0, 0, 0), Visibility = selected ? Visibility.Visible : Visibility.Collapsed };
+        var bar = new Border { Width = 3, Height = 16, CornerRadius = new CornerRadius(2), Background = Theme.Brush(s.Tint()), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-8, 0, 0, 0), Visibility = selected && !Theme.Calm ? Visibility.Visible : Visibility.Collapsed };
         var b = Ui.Plain(new Grid { Children = { row, bar } }, () => { M.Navigate(s); }, new Thickness(8, 6, 8, 6));
-        b.Height = 38;
+        b.Height = Theme.Calm ? 34 : 38;
         b.HorizontalAlignment = HorizontalAlignment.Stretch;
-        b.Background = selected ? Theme.Ink(0.09) : new SolidColorBrush(Colors.Transparent);
-        b.CornerRadius = new CornerRadius(10);
+        b.Background = selected ? Theme.Ink(Theme.Calm ? 0.075 : 0.09) : new SolidColorBrush(Colors.Transparent);
+        b.CornerRadius = new CornerRadius(Theme.Calm ? 7 : 10);
         return b;
     }
 
@@ -190,6 +218,14 @@ internal sealed class ShellPage : Grid
             f.Items.Add(item);
         }
         f.Items.Add(new MenuFlyoutSeparator());
+        var style = new MenuFlyoutSubItem { Text = L.T("Gaya tema"), Icon = new FontIcon { Glyph = G.Sparkle } };
+        foreach (var (id, title) in new[] { ("calm", "Tenang"), ("aurora", "Aurora") })
+        {
+            var item = new ToggleMenuFlyoutItem { Text = L.T(title), IsChecked = (Theme.Calm ? "calm" : "aurora") == id };
+            item.Click += (_, _) => M.SetThemeStyle(id);
+            style.Items.Add(item);
+        }
+        f.Items.Add(style);
         var lang = new MenuFlyoutSubItem { Text = "Bahasa / Language", Icon = new FontIcon { Glyph = G.Globe } };
         foreach (var choice in L10n.Choices)
         {
@@ -221,7 +257,9 @@ internal sealed class ShellPage : Grid
     {
         var close = Ui.IconBtn(G.Close, L.T("Tutup"), () => { M.UpdateDismissed = true; RenderSidebar(); }, size: 9);
         var top = Ui.Columns("Auto,*,Auto", 6, Ui.Icon(G.Sparkle, 13, Theme.BrandGradient), Ui.Text(L.T("Versi {} tersedia", u.Version), 12, FontWeights.SemiBold), close);
-        var buttons = Ui.Row(6, Ui.Primary("Download", null, () => Ui.Open(u.Download ?? u.Page)), Ui.Secondary(L.T("Catatan"), null, () => Ui.Open(u.Page)));
+        UIElement buttons = M.UpdateProgress is { } p
+            ? Ui.Col(6, Ui.Secondary(L.T("Mengunduh update… {}%", (int)Math.Round(p * 100)), 11), new ProgressBar { Minimum = 0, Maximum = 1, Value = p, IsIndeterminate = p <= 0 })
+            : Ui.Row(6, Ui.Primary(L.T("Update sekarang"), null, () => _ = M.InstallUpdate()), Ui.Secondary(L.T("Catatan"), null, () => Ui.Open(u.Page)));
         return new Border
         {
             Margin = new Thickness(10, 8, 10, 0), Padding = new Thickness(12), CornerRadius = new CornerRadius(10),

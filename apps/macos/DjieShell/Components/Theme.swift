@@ -30,7 +30,26 @@ extension Color {
 
 private func ns(_ hex: String, _ a: CGFloat = 1) -> NSColor { NSColor(Color(hex: hex)).withAlphaComponent(a) }
 
+/// Gaya visual app: "Tenang" (default, ala app native) atau "Aurora" (gradien & glow, tema lama).
+enum ThemeStyle: String, CaseIterable, Identifiable {
+    case calm, aurora
+    var id: String { rawValue }
+    var title: String { self == .calm ? L("Tenang") : L("Aurora") }
+    var subtitle: String { self == .calm ? L("Polos, rapi, seperti app native") : L("Gradien & cahaya, tema lama") }
+    static let storageKey = "themeStyle"
+}
+
+/// Gaya aktif yang diamati SwiftUI: tampilan yang membaca `Theme.*` ikut digambar ulang saat gaya diganti.
+@Observable final class ThemeState {
+    static let shared = ThemeState()
+    var style: ThemeStyle = ThemeStyle(rawValue: UserDefaults.standard.string(forKey: ThemeStyle.storageKey) ?? "") ?? .calm {
+        didSet { UserDefaults.standard.set(style.rawValue, forKey: ThemeStyle.storageKey) }
+    }
+}
+
 enum Theme {
+    static var calm: Bool { ThemeState.shared.style == .calm }
+
     static let accent = Color(hex: "#3FD0B4")
     static let accent2 = Color(hex: "#5B9CF5")
     static let accent3 = Color(hex: "#9D7CF2")
@@ -38,10 +57,19 @@ enum Theme {
     /// Hitam di mode terang, putih di mode gelap — dipakai dengan opacity untuk garis & lapisan.
     static let ink = Color.adaptive(light: .black, dark: .white)
 
-    static let bg = Color.adaptive(light: ns("#F4F6F9"), dark: ns("#0B0E13"))
-    static let panel = Color.adaptive(light: ns("#FBFCFD"), dark: ns("#0F131A"))
-    static let card = Color.adaptive(light: .white, dark: NSColor.white.withAlphaComponent(0.045))
-    static let cardHover = Color.adaptive(light: .white, dark: NSColor.white.withAlphaComponent(0.075))
+    private static let auroraBg = Color.adaptive(light: ns("#F4F6F9"), dark: ns("#0B0E13"))
+    private static let calmBg = Color.adaptive(light: ns("#F5F5F7"), dark: ns("#161618"))
+    private static let auroraPanel = Color.adaptive(light: ns("#FBFCFD"), dark: ns("#0F131A"))
+    private static let calmPanel = Color.adaptive(light: ns("#FFFFFF"), dark: ns("#1C1C1F"))
+    private static let auroraCard = Color.adaptive(light: .white, dark: NSColor.white.withAlphaComponent(0.045))
+    private static let calmCard = Color.adaptive(light: .white, dark: ns("#1E1F22"))
+    private static let auroraCardHover = Color.adaptive(light: .white, dark: NSColor.white.withAlphaComponent(0.075))
+    private static let calmCardHover = Color.adaptive(light: ns("#FAFAFB"), dark: ns("#24252A"))
+
+    static var bg: Color { calm ? calmBg : auroraBg }
+    static var panel: Color { calm ? calmPanel : auroraPanel }
+    static var card: Color { calm ? calmCard : auroraCard }
+    static var cardHover: Color { calm ? calmCardHover : auroraCardHover }
     static let cardStroke = Color.adaptive(light: NSColor.black.withAlphaComponent(0.08), dark: NSColor.white.withAlphaComponent(0.08))
     static let field = Color.adaptive(light: NSColor.black.withAlphaComponent(0.04), dark: NSColor.black.withAlphaComponent(0.25))
     static let shadow = Color.adaptive(light: NSColor.black.withAlphaComponent(0.10), dark: NSColor.black.withAlphaComponent(0.40))
@@ -51,8 +79,10 @@ enum Theme {
     static let cardPalette = ["#3FD0B4", "#22C55E", "#84CC16", "#EAB308", "#F2A65A", "#F97316", "#F0616D", "#E11D48",
                               "#E879C6", "#C084FC", "#9D7CF2", "#6366F1", "#5B9CF5", "#06B6D4", "#14B8A6", "#94A3B8"]
 
-    static let brandGradient = LinearGradient(
-        colors: [accent, accent2, accent3], startPoint: .topLeading, endPoint: .bottomTrailing)
+    private static let auroraGradient = LinearGradient(colors: [accent, accent2, accent3], startPoint: .topLeading, endPoint: .bottomTrailing)
+    private static let calmGradient = LinearGradient(colors: [accent, accent], startPoint: .top, endPoint: .bottom)
+    /// Gradien brand (Aurora); di gaya Tenang menjadi satu warna aksen.
+    static var brandGradient: LinearGradient { calm ? calmGradient : auroraGradient }
 }
 
 // MARK: - Tampilan (Sistem / Terang / Gelap)
@@ -107,7 +137,7 @@ struct GlassCard: ViewModifier {
             .padding(padding)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.cardStroke))
-            .shadow(color: Theme.shadow.opacity(0.35), radius: 2, y: 1)
+            .shadow(color: Theme.shadow.opacity(Theme.calm ? 0 : 0.35), radius: 2, y: 1)
     }
 }
 
@@ -152,7 +182,7 @@ struct PrimaryButtonStyle: ButtonStyle {
                 .background(Theme.brandGradient, in: RoundedRectangle(cornerRadius: size.radius, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: size.radius, style: .continuous)
                     .fill(.white.opacity(hover && enabled ? 0.14 : 0)))
-                .shadow(color: Theme.accent.opacity(enabled ? (hover ? 0.4 : 0.22) : 0), radius: hover ? 12 : 8, y: 3)
+                .shadow(color: Theme.accent.opacity(enabled && !Theme.calm ? (hover ? 0.4 : 0.22) : 0), radius: hover ? 12 : 8, y: 3)
                 .scaleEffect(configuration.isPressed ? 0.97 : 1)
                 .opacity(enabled ? 1 : 0.45)
                 .contentShape(Rectangle())

@@ -137,8 +137,8 @@ internal sealed class DashboardPage : PageBase
         var avatar = new Border
         {
             Width = 32, Height = 32, CornerRadius = new CornerRadius(9), Background = Theme.TintGradient(t.Host.Color),
-            Child = selected ? Ui.Icon(G.Check, 13, new SolidColorBrush(Microsoft.UI.Colors.White))
-                : Ui.Text(t.Host.Title().Length > 0 ? t.Host.Title()[..1].ToUpperInvariant() : "?", 14, FontWeights.Bold, new SolidColorBrush(Microsoft.UI.Colors.White))
+            Child = selected ? Ui.Icon(G.Check, 13, Theme.TintFg(t.Host.Color))
+                : Ui.Text(t.Host.Title().Length > 0 ? t.Host.Title()[..1].ToUpperInvariant() : "?", 14, FontWeights.Bold, Theme.TintFg(t.Host.Color))
                     .With(x => { x.HorizontalAlignment = HorizontalAlignment.Center; x.VerticalAlignment = VerticalAlignment.Center; }),
         };
         var pick = Ui.Plain(avatar, () => D.Toggle(t.Id), new Thickness(0));

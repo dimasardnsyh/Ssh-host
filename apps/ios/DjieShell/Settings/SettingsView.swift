@@ -7,6 +7,8 @@ struct SettingsView: View {
     @State private var signingIn = false
     @State private var confirmErase = false
     @State private var autocompleteOn = true
+    @State private var autoLock = AutoLock.current
+    @AppStorage(AppearanceMode.storageKey) private var appearance = AppearanceMode.system.rawValue
     /// Build debug: `-DjieDemoAbout` langsung membuka halaman Tentang.
     @State private var showAbout = ProcessInfo.processInfo.arguments.contains("-DjieDemoAbout")
 
@@ -50,7 +52,29 @@ struct SettingsView: View {
                 }
 
 
+                Section {
+                    Picker(selection: Binding(get: { ThemeState.shared.style }, set: { s in withAnimation(.djie) { ThemeState.shared.style = s } })) {
+                        ForEach(ThemeStyle.allCases) { s in
+                            VStack(alignment: .leading) {
+                                Text(s.title)
+                                Text(s.subtitle).font(.caption).foregroundStyle(.secondary)
+                            }
+                            .tag(s)
+                        }
+                    } label: { row("paintpalette.fill", "#9D7CF2", L("Gaya tema")) }
+                    .pickerStyle(.navigationLink)
+                    Picker(selection: $appearance) {
+                        ForEach(AppearanceMode.allCases) { Text($0.title).tag($0.rawValue) }
+                    } label: { row("circle.lefthalf.filled", "#5B9CF5", L("Mode")) }
+                    .pickerStyle(.menu)
+                } header: { Text(L("Tampilan")) }
+
                 Section(L("Keamanan")) {
+                    Picker(selection: $autoLock) {
+                        ForEach(AutoLock.allCases) { Text($0.title).tag($0) }
+                    } label: { row("lock.rotation", "#3FD0B4", L("Kunci otomatis")) }
+                    .pickerStyle(.navigationLink)
+                    .onChange(of: autoLock) { _, v in UserDefaults.standard.set(v.rawValue, forKey: AutoLock.storageKey) }
                     Button { model.lock() } label: { row("lock.fill", "#F0616D", L("Kunci vault")) }
                         .foregroundStyle(.primary)
                     Button(role: .destructive) { confirmErase = true } label: {
@@ -109,10 +133,7 @@ struct SettingsView: View {
 
     private func row(_ icon: String, _ color: String, _ title: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(Color(hex: color).gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            MenuIcon(icon: icon, color: color)
             Text(title)
         }
     }

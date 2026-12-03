@@ -25,11 +25,11 @@ struct HostQuickActions: View {
         .padding(6)
         .background {
             Capsule().fill(.ultraThinMaterial)
-            Capsule().fill(Theme.accent.opacity(0.06))
+            Capsule().fill(Theme.accent.opacity(Theme.calm ? 0 : 0.06))
         }
         .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.28), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom)))
         .shadow(color: .black.opacity(0.35), radius: 22, y: 10)
-        .shadow(color: Theme.accent.opacity(0.18), radius: 18)
+        .shadow(color: Theme.accent.opacity(Theme.calm ? 0 : 0.18), radius: 18)
         .scaleEffect(appear ? 1 : 0.85)
         .opacity(appear ? 1 : 0)
         .offset(y: appear ? 0 : 24)
@@ -47,7 +47,7 @@ struct HostQuickActions: View {
             .padding(.horizontal, 16)
             .frame(height: 46)
             .background(Theme.brandGradient, in: Capsule())
-            .shadow(color: Theme.accent.opacity(0.45), radius: 10, y: 3)
+            .shadow(color: Theme.accent.opacity(Theme.calm ? 0 : 0.45), radius: 10, y: 3)
         }
         .buttonStyle(PressableStyle())
         .accessibilityLabel(L("Buka Terminal"))

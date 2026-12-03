@@ -280,7 +280,7 @@ struct AutocompleteBar: View {
                             .padding(.horizontal, 16).padding(.vertical, 11)
                             .foregroundStyle(SwiftUI.Color.black.opacity(0.85))
                             .background(Theme.brandGradient, in: Capsule())
-                            .shadow(color: Theme.accent.opacity(0.4), radius: 12, y: 4)
+                            .shadow(color: Theme.accent.opacity(Theme.calm ? 0 : 0.4), radius: 12, y: 4)
                     }
                     Button { ac.dismissSudo() } label: {
                         Image(systemName: "xmark").font(.caption.bold()).frame(width: 34, height: 34)

@@ -10,7 +10,7 @@ struct SplashView: View {
             VStack(spacing: 22) {
                 ZStack {
                     Circle()
-                        .fill(RadialGradient(colors: [Theme.accent.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 140))
+                        .fill(RadialGradient(colors: [Theme.accent.opacity(Theme.calm ? 0 : 0.35), .clear], center: .center, startRadius: 0, endRadius: 140))
                         .frame(width: 280, height: 280)
                         .scaleEffect(show ? 1 : 0.4)
                         .opacity(show ? 1 : 0)

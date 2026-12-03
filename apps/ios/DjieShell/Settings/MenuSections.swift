@@ -68,10 +68,7 @@ struct MenuRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(Color(hex: color).gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            MenuIcon(icon: icon, color: color)
             Text(title).foregroundStyle(.primary)
             Spacer()
             if let value { Text(value).foregroundStyle(.secondary) }
@@ -141,6 +138,26 @@ struct HostPicker: View {
             case .docker: model.openDocker(h)
             case .sftp: model.openSftp(h)
             }
+        }
+    }
+}
+
+/// Ikon baris menu. Tenang: ikon garis satu warna; Aurora: kotak berwarna dengan ikon putih.
+struct MenuIcon: View {
+    let icon: String
+    let color: String
+
+    var body: some View {
+        if Theme.calm {
+            Image(systemName: icon.replacingOccurrences(of: ".fill", with: ""))
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(.secondary)
+                .frame(width: 30, height: 30)
+        } else {
+            Image(systemName: icon)
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(Color(hex: color).gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
     }
 }

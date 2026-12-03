@@ -12,6 +12,15 @@ struct AnimatedBackground: View {
     }
 
     var body: some View {
+        if Theme.calm {
+            // Gaya Tenang: latar polos tanpa gradien bergerak
+            Theme.bg.ignoresSafeArea()
+        } else {
+            aurora
+        }
+    }
+
+    private var aurora: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             ZStack {
@@ -89,10 +98,10 @@ struct DjieLogo: View {
                     .opacity(blink ? 0.25 : 1)
             }
             .frame(width: size, height: size, alignment: .topLeading)
-            .shadow(color: Theme.accent.opacity(glow ? 0.9 : 0.5), radius: size * 0.08)
+            .shadow(color: Theme.accent.opacity(Theme.calm ? 0 : (glow ? 0.9 : 0.5)), radius: size * 0.08)
         }
         .frame(width: size, height: size)
-        .shadow(color: Theme.accent.opacity(glow ? 0.35 : 0.15), radius: size * 0.2)
+        .shadow(color: Theme.accent.opacity(Theme.calm ? 0 : (glow ? 0.35 : 0.15)), radius: size * 0.2)
         .onAppear {
             withAnimation(.easeInOut(duration: 0.6).repeatForever()) { blink = true }
             withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { glow = true }

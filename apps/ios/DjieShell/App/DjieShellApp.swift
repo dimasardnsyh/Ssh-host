@@ -4,15 +4,23 @@ import SwiftUI
 struct DjieShellApp: App {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(AppearanceMode.storageKey) private var appearance = AppearanceMode.system.rawValue
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(model)
                 .tint(Theme.accent)
+                .preferredColorScheme(AppearanceMode(rawValue: appearance)?.scheme)
                 .onChange(of: scenePhase) { _, phase in
-                    // iOS memutus koneksi saat app di latar belakang: sambung ulang ketika kembali
-                    if phase == .active, model.phase == .main { model.resumeSessions(); model.syncNow() }
+                    switch phase {
+                    case .background: model.scene(active: false)
+                    case .active:
+                        model.scene(active: true)
+                        // iOS memutus koneksi saat app di latar belakang: sambung ulang ketika kembali
+                        if model.phase == .main { model.resumeSessions(); model.syncNow() }
+                    default: break
+                    }
                 }
         }
     }

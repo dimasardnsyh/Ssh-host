@@ -72,6 +72,8 @@ final class AppModel {
     /// Tumpukan navigasi tab Hosts.
     var routes: [Route] = []
     var toast: String?
+    /// Tab yang aktif (bisa dipindah dari menu Pengaturan).
+    var selectedTab = 0
 
     /// Email Google yang terhubung ke vault (nil = tanpa akun).
     var accountEmail: String?

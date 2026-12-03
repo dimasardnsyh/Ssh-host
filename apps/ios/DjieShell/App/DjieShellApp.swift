@@ -72,10 +72,10 @@ private struct ToastLabel: LabelStyle {
 
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
-    @State private var tab = 0
 
     var body: some View {
-        TabView(selection: $tab) {
+        @Bindable var model = model
+        TabView(selection: $model.selectedTab) {
             Tab("Hosts", systemImage: "server.rack", value: 0) { HostsView() }
             Tab(L("Terminal"), systemImage: "apple.terminal", value: 1) { SessionsView() }
                 .badge(model.sessions.count)
@@ -85,7 +85,7 @@ struct MainTabs: View {
             Tab(L("Pengaturan"), systemImage: "gearshape", value: 4) { SettingsView() }
         }
         #if DEBUG
-        .onAppear { tab = model.demoTab }
+        .onAppear { model.selectedTab = model.demoTab }
         #endif
     }
 }

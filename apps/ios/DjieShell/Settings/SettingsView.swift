@@ -14,12 +14,15 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             List {
                 Section {
                     ProfileCard(signingIn: $signingIn, signIn: connect)
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
+
+                MenuSections()
 
                 Section {
                     HStack {
@@ -42,29 +45,12 @@ struct SettingsView: View {
                         AppLanguage.choice = new
                         withAnimation(.djie) { languageNote = new.language != AppLanguage.resolved }
                     }
-                } footer: {
+                } header: { Text(L("Preferensi")) } footer: {
                     if languageNote { Text(L("Bahasa diterapkan setelah Djie Shell dibuka ulang")) }
                 }
 
-                Section {
-                    NavigationLink { SnippetsView(embedded: true) } label: {
-                        HStack {
-                            row("curlybraces", "#9D7CF2", L("Snippets"))
-                            Spacer()
-                            Text("\(model.snippets.count)").foregroundStyle(.secondary)
-                        }
-                    }
-                    NavigationLink { KeychainView(embedded: true) } label: {
-                        HStack {
-                            row("key.horizontal.fill", "#EAB308", L("Keychain"))
-                            Spacer()
-                            Text("\(model.keys.count)").foregroundStyle(.secondary)
-                        }
-                    }
-                } header: { Text(L("Data")) }
 
                 Section(L("Keamanan")) {
-                    NavigationLink { KnownHostsView() } label: { row("touchid", "#9D7CF2", "Known Hosts") }
                     Button { model.lock() } label: { row("lock.fill", "#F0616D", L("Kunci vault")) }
                         .foregroundStyle(.primary)
                     Button(role: .destructive) { confirmErase = true } label: {
@@ -92,22 +78,19 @@ struct SettingsView: View {
                     Text(L("Saran diambil dari riwayat perintah per host (hanya di iPhone ini), snippet, dan perintah umum."))
                 }
 
-                Section {
-                    NavigationLink { DonateView() } label: { row("heart.fill", "#F0616D", L("Donasi")) }
-                    NavigationLink { AboutView() } label: {
-                        HStack {
-                            row("info.circle.fill", "#5B9CF5", L("Tentang"))
-                            Spacer()
-                            Text(L("Versi {}", appVersion)).font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                    Link(destination: Links.issues) { row("ladybug.fill", "#F2A65A", L("Laporkan bug")) }
-                } header: { Text(L("Komunitas")) } footer: {
-                    Text(L("Versi iOS: Hosts, Dashboard, terminal SSH, SFTP, Tunnel, Info & Kelola Server, Docker, Keychain, Snippets, dan impor host."))
-                }
-                .foregroundStyle(.primary)
             }
             .scrollContentBackground(.hidden)
+            #if DEBUG
+            // -DjieDemoScroll <id> : gulir ke kategori menu (cek tampilan tanpa sentuhan)
+            .task {
+                let a = ProcessInfo.processInfo.arguments
+                if let i = a.firstIndex(of: "-DjieDemoScroll"), a.indices.contains(i + 1) {
+                    try? await Task.sleep(for: .seconds(1))
+                    proxy.scrollTo(a[i + 1], anchor: .top)
+                }
+            }
+            #endif
+            }
             .djiePage()
             .navigationTitle(L("Pengaturan"))
             .task { await model.refreshProfile() }

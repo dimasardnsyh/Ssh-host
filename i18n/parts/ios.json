@@ -222,5 +222,12 @@
  "Buka semua": "Expand all",
  "Tutup semua": "Collapse all",
  "VERSI INI": "THIS VERSION",
- "{} perubahan": "{} changes"
+ "{} perubahan": "{} changes",
+ "Utama": "Overview",
+ "File & Data": "Files & Data",
+ "Akses & Jaringan": "Access & Network",
+ "Alat": "Tools",
+ "Preferensi": "Preferences",
+ "Kelola Server": "Server Admin",
+ "Server": "Server"
 }

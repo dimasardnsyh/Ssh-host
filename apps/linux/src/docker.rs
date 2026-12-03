@@ -377,58 +377,66 @@ impl Dock {
             let key = if c.project.is_empty() { (1, String::new()) } else { (0, c.project.clone()) };
             groups.entry(key).or_default().push(c);
         }
+        self.c_box.append(&column_header());
+        let lb = boxed();
+        lb.add_css_class("djie-docker-list");
         for ((_, project), list) in groups {
-            let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-            head.set_margin_top(6);
-            let running = list.iter().filter(|c| c.state == "running").count();
-            let title = if project.is_empty() { tr!("Container") } else { project.clone() };
-            let l = gtk::Label::builder().label(title.to_uppercase()).xalign(0.0).build();
-            l.add_css_class("djie-group");
-            let sub = widgets::hint(&if running == 0 { tr!("{} container · berhenti", list.len()) } else { tr!("{} dari {} berjalan", running, list.len()) });
-            sub.set_hexpand(true);
-            sub.set_margin_top(8);
-            head.append(&l);
-            head.append(&sub);
             if !project.is_empty() {
-                head.append(&self.compose_menu(&project));
+                lb.append(&self.project_row(&project, &list));
             }
-            self.c_box.append(&head);
-            let lb = boxed();
-            for c in list {
-                lb.append(&self.container_row(&c));
+            for c in &list {
+                lb.append(&self.container_row(c, !project.is_empty()));
             }
-            self.c_box.append(&lb);
         }
+        self.c_box.append(&lb);
     }
 
-    fn compose_menu(self: &Rc<Self>, project: &str) -> gtk::MenuButton {
+    fn stat_for(&self, c: &DockerContainer) -> Option<DockerStat> {
+        let stats = self.stats.borrow();
+        stats.get(&c.id).or_else(|| stats.values().find(|s| c.id.starts_with(&s.id) || s.id.starts_with(&c.id))).cloned()
+    }
+
+    /// Baris proyek Compose: status ringkas, total CPU, aksi proyek.
+    fn project_row(self: &Rc<Self>, project: &str, list: &[DockerContainer]) -> gtk::Widget {
+        let running = list.iter().filter(|c| c.state == "running").count();
+        let name = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        name.append(&crate::theme::color_tile(if running > 0 { "#2496ED" } else { "#94A3B8" }, "view-dual-symbolic", 28));
+        let t = gtk::Box::new(gtk::Orientation::Vertical, 1);
+        t.set_valign(gtk::Align::Center);
+        let n = gtk::Label::builder().label(project).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build();
+        n.add_css_class("heading");
+        t.append(&n);
+        t.append(&widgets::hint(&tr!("Compose · {} container", list.len())));
+        name.append(&t);
+        let color = if running == list.len() { "#4ADE80" } else if running > 0 { "#F2A65A" } else { "#94A3B8" };
+        let status = status_text(&if running > 0 { tr!("{}/{} berjalan", running, list.len()) } else { tr!("Berhenti") }, color);
+        let cpus: Vec<f64> = list.iter().filter(|c| c.state == "running").filter_map(|c| self.stat_for(c)).map(|s| s.cpu_percent).collect();
+        let cpu = if running > 0 && !cpus.is_empty() { format!("{:.1}%", cpus.iter().sum::<f64>()) } else { "—".into() };
         let cfg = self.projects.borrow().iter().find(|p| p.name == project).map(|p| p.config_files.clone()).unwrap_or_default();
-        let menu = gtk::MenuButton::builder().icon_name("view-more-symbolic").tooltip_text(tr!("Compose")).build();
-        menu.add_css_class("flat");
-        let pop_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        let pop = gtk::Popover::builder().child(&pop_box).build();
-        menu.set_popover(Some(&pop));
-        for (act, label) in [("up", tr!("Jalankan proyek (up)")), ("restart", tr!("Restart proyek")), ("stop", tr!("Stop proyek")), ("down", tr!("Down (hapus container proyek)"))] {
-            let b = gtk::Button::with_label(&label);
-            b.add_css_class("flat");
-            if act == "down" {
-                b.add_css_class("error");
-            }
-            let (me, p, cfg, pop) = (self.clone(), project.to_string(), cfg.clone(), pop.clone());
-            b.connect_clicked(move |_| {
-                pop.popdown();
-                if act == "down" {
-                    me.confirm(&tr!("Down proyek {}?", p), &tr!("Semua container proyek ini dihentikan dan dihapus (docker compose down). Volume tetap aman."), &tr!("Down"), {
-                        let (me, p, cfg) = (me.clone(), p.clone(), cfg.clone());
-                        move || me.compose(&p, &cfg, act)
-                    });
-                } else {
-                    me.compose(&p, &cfg, act);
-                }
-            });
-            pop_box.append(&b);
+        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        let (act, icon, tip) = if running > 0 { ("stop", "media-playback-stop-symbolic", tr!("Stop proyek")) } else { ("up", "media-playback-start-symbolic", tr!("Jalankan proyek (up)")) };
+        let primary = icon_btn(icon, &tip);
+        {
+            let (me, p, cfg) = (self.clone(), project.to_string(), cfg.clone());
+            primary.connect_clicked(move |_| me.compose(&p, &cfg, act));
         }
-        menu
+        let restart = icon_btn("view-refresh-symbolic", &tr!("Restart proyek"));
+        {
+            let (me, p, cfg) = (self.clone(), project.to_string(), cfg.clone());
+            restart.connect_clicked(move |_| me.compose(&p, &cfg, "restart"));
+        }
+        let down = icon_btn("user-trash-symbolic", &tr!("Down (hapus container proyek)"));
+        {
+            let (me, p, cfg) = (self.clone(), project.to_string(), cfg.clone());
+            down.connect_clicked(move |_| {
+                let (me2, p2, cfg2) = (me.clone(), p.clone(), cfg.clone());
+                me.confirm(&tr!("Down proyek {}?", p), &tr!("Semua container proyek ini dihentikan dan dihapus (docker compose down). Volume tetap aman."), &tr!("Down"), move || me2.compose(&p2, &cfg2, "down"));
+            });
+        }
+        actions.append(&primary);
+        actions.append(&restart);
+        actions.append(&down);
+        columns_row(name.upcast(), status, gtk::Box::new(gtk::Orientation::Horizontal, 0).upcast(), &cpu, "", actions)
     }
 
     fn compose(self: &Rc<Self>, project: &str, cfg: &str, action: &'static str) {
@@ -443,38 +451,62 @@ impl Dock {
         });
     }
 
-    fn container_row(self: &Rc<Self>, c: &DockerContainer) -> adw::ActionRow {
-        let mut sub = vec![c.image.clone(), c.status.clone()];
-        if !c.ports.is_empty() {
-            sub.push(c.ports.clone());
-        }
-        let row = adw::ActionRow::builder().title(glib::markup_escape_text(&c.name)).subtitle(glib::markup_escape_text(&sub.join(" · "))).build();
-        row.set_subtitle_lines(2);
+    fn container_row(self: &Rc<Self>, c: &DockerContainer, indent: bool) -> gtk::Widget {
         let running = c.state == "running";
-        let dot = crate::theme::dot(if running { "#4ADE80" } else if c.state == "paused" { "#F2A65A" } else { "#94A3B8" }, 9);
-        dot.set_valign(gtk::Align::Center);
-        row.add_prefix(&dot);
-        let stat = {
-            let stats = self.stats.borrow();
-            stats.get(&c.id).or_else(|| stats.values().find(|s| c.id.starts_with(&s.id) || s.id.starts_with(&c.id))).cloned()
-        };
-        if let Some(s) = stat {
-            let l = gtk::Label::new(Some(&tr!("{} CPU · {}", format!("{:.1}%", s.cpu_percent), s.mem_usage.clone())));
-            l.add_css_class("djie-card-addr");
-            row.add_suffix(&l);
+        let name = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        if indent {
+            name.set_margin_start(22);
         }
-        let primary = gtk::Button::builder()
-            .icon_name(if running { "media-playback-stop-symbolic" } else { "media-playback-start-symbolic" })
-            .tooltip_text(if running { tr!("Stop") } else { tr!("Start") })
-            .valign(gtk::Align::Center)
-            .build();
-        primary.add_css_class("flat");
+        let icon = crate::theme::color_tile(if running { "#2496ED" } else { "#94A3B8" }, "package-x-generic-symbolic", 26);
+        name.append(&icon);
+        let t = gtk::Box::new(gtk::Orientation::Vertical, 1);
+        t.set_valign(gtk::Align::Center);
+        let title = if c.service.is_empty() { c.name.clone() } else { c.service.clone() };
+        let n = gtk::Label::builder().label(title).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build();
+        let img = widgets::hint(&c.image);
+        img.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
+        t.append(&n);
+        t.append(&img);
+        name.append(&t);
+        let status = status_text(&short_status(c), state_color(&c.state));
+        status.set_tooltip_text(Some(&c.status));
+        // Port sebagai tombol (buka di browser)
+        let port_box = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        match (first_port(&c.ports), running) {
+            (Some(p), true) => {
+                let b = gtk::Button::builder().label(format!(":{p} ↗")).tooltip_text(tr!("Buka di browser")).valign(gtk::Align::Center).build();
+                b.add_css_class("djie-port");
+                let (me, port) = (self.clone(), p);
+                b.connect_clicked(move |_| {
+                    if let Some(ctx) = me.ctx.upgrade() {
+                        let host = me.host.borrow().as_ref().map(|h| h.hostname.clone()).unwrap_or_else(|| "localhost".into());
+                        ctx.open_url(&format!("http://{host}:{port}"));
+                    }
+                });
+                port_box.append(&b);
+            }
+            _ => {
+                let l = widgets::hint("—");
+                port_box.append(&l);
+            }
+        }
+        let st = if running { self.stat_for(c) } else { None };
+        let cpu = st.as_ref().map(|s| format!("{:.1}%", s.cpu_percent)).unwrap_or_else(|| "—".into());
+        let mem = st.as_ref().map(|s| mem_short(&s.mem_usage)).unwrap_or_else(|| "—".into());
+
+        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        let primary = icon_btn(if running { "media-playback-stop-symbolic" } else { "media-playback-start-symbolic" }, &if running { tr!("Stop") } else { tr!("Start") });
         {
             let (me, id) = (self.clone(), c.id.clone());
             primary.connect_clicked(move |_| me.action(&id, if running { "stop" } else { "start" }));
         }
-        row.add_suffix(&primary);
-
+        let restart = icon_btn("view-refresh-symbolic", &tr!("Restart"));
+        {
+            let (me, id) = (self.clone(), c.id.clone());
+            restart.connect_clicked(move |_| me.action(&id, "restart"));
+        }
+        actions.append(&primary);
+        actions.append(&restart);
         let menu = gtk::MenuButton::builder().icon_name("view-more-symbolic").valign(gtk::Align::Center).build();
         menu.add_css_class("flat");
         let pop_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -483,7 +515,6 @@ impl Dock {
         let mut items: Vec<(&'static str, String)> = vec![("info", tr!("Info")), ("logs", tr!("Log"))];
         if running {
             items.push(("terminal", tr!("Terminal")));
-            items.push(("restart", tr!("Restart")));
             items.push(("pause", "Pause".into()));
         }
         if c.state == "paused" {
@@ -525,8 +556,8 @@ impl Dock {
             });
             pop_box.append(&b);
         }
-        row.add_suffix(&menu);
-        row
+        actions.append(&menu);
+        columns_row(name.upcast(), status, port_box.upcast(), &cpu, &mem, actions)
     }
 
     fn confirm(&self, title: &str, body: &str, ok: &str, f: impl Fn() + 'static) {
@@ -786,4 +817,160 @@ fn web_url(c: &DockerContainer) -> Option<String> {
         let h = me.host.borrow().as_ref().map(|h| h.hostname.clone()).unwrap_or_else(|| "localhost".into());
         Some(format!("http://{h}:{port}"))
     })
+}
+
+// ---- Kolom daftar container (sama dengan macOS: judul & baris memakai lebar yang sama) ----
+
+const COL_STATUS: i32 = 118;
+const COL_PORT: i32 = 92;
+const COL_CPU: i32 = 58;
+const COL_MEM: i32 = 78;
+const COL_ACTIONS: i32 = 108;
+
+fn fixed(w: &impl IsA<gtk::Widget>, width: i32) {
+    w.set_size_request(width, -1);
+    w.set_hexpand(false);
+}
+
+fn icon_btn(icon: &str, tip: &str) -> gtk::Button {
+    let b = gtk::Button::builder().icon_name(icon).tooltip_text(tip).valign(gtk::Align::Center).build();
+    b.add_css_class("flat");
+    b
+}
+
+fn mono(text: &str) -> gtk::Label {
+    let l = gtk::Label::builder().label(text).xalign(1.0).build();
+    l.add_css_class("djie-card-addr");
+    l
+}
+
+fn column_header() -> gtk::Widget {
+    let b = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    b.add_css_class("djie-col-head");
+    let name = gtk::Label::builder().label(tr!("Nama").to_uppercase()).xalign(0.0).hexpand(true).build();
+    name.set_margin_start(36);
+    let mk = |t: String, w: i32, x: f32| {
+        let l = gtk::Label::builder().label(t.to_uppercase()).xalign(x).build();
+        fixed(&l, w);
+        l
+    };
+    b.append(&name);
+    b.append(&mk(tr!("Status"), COL_STATUS, 0.0));
+    b.append(&mk(tr!("Port"), COL_PORT, 0.0));
+    b.append(&mk("CPU".into(), COL_CPU, 1.0));
+    b.append(&mk(tr!("Memori"), COL_MEM, 1.0));
+    let sp = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    fixed(&sp, COL_ACTIONS);
+    b.append(&sp);
+    b.upcast()
+}
+
+fn columns_row(name: gtk::Widget, status: gtk::Widget, port: gtk::Widget, cpu: &str, mem: &str, actions: gtk::Box) -> gtk::Widget {
+    let b = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    b.add_css_class("djie-col-row");
+    name.set_hexpand(true);
+    b.append(&name);
+    fixed(&status, COL_STATUS);
+    status.set_valign(gtk::Align::Center);
+    b.append(&status);
+    fixed(&port, COL_PORT);
+    port.set_valign(gtk::Align::Center);
+    b.append(&port);
+    let c = mono(cpu);
+    fixed(&c, COL_CPU);
+    b.append(&c);
+    let m = mono(mem);
+    fixed(&m, COL_MEM);
+    b.append(&m);
+    actions.set_halign(gtk::Align::End);
+    fixed(&actions, COL_ACTIONS);
+    b.append(&actions);
+    gtk::ListBoxRow::builder().child(&b).activatable(false).build().upcast()
+}
+
+/// Status pendek dengan titik warna.
+fn status_text(text: &str, color: &str) -> gtk::Widget {
+    let b = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let d = crate::theme::dot(color, 7);
+    d.set_valign(gtk::Align::Center);
+    b.append(&d);
+    let l = gtk::Label::builder().label(text).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build();
+    l.add_css_class("djie-muted");
+    b.append(&l);
+    b.upcast()
+}
+
+fn state_color(state: &str) -> &'static str {
+    match state {
+        "running" => "#4ADE80",
+        "paused" | "restarting" => "#F2A65A",
+        "dead" => "#F0616D",
+        _ => "#94A3B8",
+    }
+}
+
+/// "Up 3 days" → "Aktif 3 hari"; "Exited (0) 2 hours ago" → "Berhenti (0)".
+fn short_status(c: &DockerContainer) -> String {
+    match c.state.as_str() {
+        "running" => {
+            let mut t = c.status.replace(" (healthy)", "").replace(" (unhealthy)", " ⚠").replace("Less than a second", "<1 second");
+            if crate::i18n::english() {
+                return t;
+            }
+            for (a, b) in [
+                ("About an hour", "±1 jam"),
+                ("About a minute", "±1 menit"),
+                ("<1 second", "<1 detik"),
+                ("an hour", "1 jam"),
+                ("a minute", "1 menit"),
+                (" seconds", " detik"),
+                (" second", " detik"),
+                (" minutes", " menit"),
+                (" hours", " jam"),
+                (" days", " hari"),
+                (" weeks", " minggu"),
+                (" months", " bulan"),
+                (" years", " tahun"),
+                ("Up ", "Aktif "),
+            ] {
+                t = t.replace(a, b);
+            }
+            t
+        }
+        "exited" => match (c.status.find('('), c.status.find(')')) {
+            (Some(a), Some(b)) if b > a => tr!("Berhenti {}", &c.status[a..=b]),
+            _ => tr!("Berhenti"),
+        },
+        "paused" => tr!("Dijeda"),
+        "restarting" => tr!("Memulai ulang"),
+        "created" => tr!("Dibuat"),
+        other => other.to_string(),
+    }
+}
+
+/// "23.2MiB / 7.8GiB" → "23.2 MiB".
+fn mem_short(usage: &str) -> String {
+    let used = usage.split(" / ").next().unwrap_or(usage).trim();
+    let i = used.find(|ch: char| ch.is_ascii_alphabetic()).unwrap_or(used.len());
+    if i == 0 || i == used.len() { used.to_string() } else { format!("{} {}", &used[..i], &used[i..]) }
+}
+
+/// Port host pertama dari `docker ps` ("0.0.0.0:8000->8000/tcp, …").
+fn first_port(ports: &str) -> Option<u16> {
+    ports.split(", ").find_map(|p| {
+        let (host, _) = p.split_once("->")?;
+        host.rsplit(':').next()?.parse().ok()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn helpers() {
+        assert_eq!(mem_short("23.2MiB / 7.8GiB"), "23.2 MiB");
+        assert_eq!(first_port("0.0.0.0:8080->80/tcp, [::]:8080->80/tcp"), Some(8080));
+        assert_eq!(first_port("6379/tcp"), None);
+    }
 }

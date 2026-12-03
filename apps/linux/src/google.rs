@@ -233,42 +233,13 @@ fn set_access(token: &str, expires_in: f64) {
     }
 }
 
-fn token_file() -> std::path::PathBuf {
-    config::data_dir().join("google-token")
-}
-
-fn attrs() -> std::collections::HashMap<&'static str, &'static str> {
-    [("application", "djie-shell"), ("kind", "google-refresh-token")].into_iter().collect()
-}
-
-/// Simpan refresh token di keyring; jika tidak ada keyring, ke file 0600.
+/// Simpan refresh token di keyring (cadangan file 0600).
 async fn store_refresh(token: &str) {
-    let t = token.to_string();
-    let ok = rt::run(async move {
-        let Ok(k) = oo7::Keyring::new().await else { return false };
-        k.create_item("Djie Shell — Google", &attrs(), t.as_bytes(), true).await.is_ok()
-    })
-    .await;
-    if ok {
-        let _ = std::fs::remove_file(token_file());
-    } else {
-        use std::io::Write;
-        use std::os::unix::fs::OpenOptionsExt;
-        if let Ok(mut f) = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(token_file()) {
-            let _ = f.write_all(token.as_bytes());
-        }
-    }
+    crate::secrets::store("google-token", "Djie Shell — Google", token.as_bytes().to_vec()).await;
 }
 
 async fn load_refresh() -> Option<String> {
-    let from_keyring = rt::run(async {
-        let k = oo7::Keyring::new().await.ok()?;
-        let items = k.search_items(&attrs()).await.ok()?;
-        let s = items.first()?.secret().await.ok()?;
-        String::from_utf8(s.as_bytes().to_vec()).ok()
-    })
-    .await;
-    from_keyring.or_else(|| std::fs::read_to_string(token_file()).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()))
+    crate::secrets::load("google-token").await.and_then(|b| String::from_utf8(b).ok()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
 /// Lupakan login Google di perangkat ini.
@@ -276,13 +247,7 @@ pub async fn forget() {
     if let Ok(mut a) = ACCESS.lock() {
         *a = None;
     }
-    let _ = std::fs::remove_file(token_file());
-    rt::run(async {
-        if let Ok(k) = oo7::Keyring::new().await {
-            let _ = k.delete(&attrs()).await;
-        }
-    })
-    .await;
+    crate::secrets::delete("google-token").await;
 }
 
 /// Alamat Google Drive; `DJIE_DRIVE_BASE` (hanya alamat lokal) untuk tes dengan scripts/mock-drive.py.

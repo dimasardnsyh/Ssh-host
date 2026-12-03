@@ -168,6 +168,7 @@ fn auth_label(a: AuthMethod) -> &'static str {
 fn card(ctx: &Ctx, h: &Host) -> gtk::Widget {
     let card = gtk::Box::new(gtk::Orientation::Vertical, 12);
     card.add_css_class("djie-card");
+    theme::tint_card(&card, &h.color);
     card.set_width_request(250);
 
     let top = gtk::Box::new(gtk::Orientation::Horizontal, 12);

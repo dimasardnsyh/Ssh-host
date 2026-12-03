@@ -63,11 +63,15 @@ fn build_sidebar(ctx: &Ctx) -> gtk::Widget {
         let list = gtk::ListBox::new();
         list.add_css_class("navigation-sidebar");
         list.add_css_class("djie-sidebar");
-        for &(_, title, icon) in items {
+        for &(id, title, icon) in items {
             let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
             row.append(&gtk::Image::from_icon_name(icon));
             row.append(&gtk::Label::new(Some(&tr!(title))));
             list.append(&row);
+            // Kelas per halaman: warna ikon di gaya Aurora
+            if let Some(r) = list.last_child() {
+                r.add_css_class(&format!("sec-{id}"));
+            }
         }
         let rev = gtk::Revealer::builder().child(&list).reveal_child(!folded.contains(gid)).transition_type(gtk::RevealerTransitionType::SlideDown).build();
         col.append(&head);
@@ -146,6 +150,7 @@ pub fn build(app: &adw::Application) {
     let ctx = App::new(window.clone());
 
     install_language_action(app, &ctx);
+    crate::autolock::install_activity(&window);
     let main = build_main(&ctx);
     ctx.root.add_named(&main, Some("main"));
     onboarding::show_start(&ctx);
@@ -199,6 +204,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     sidebar_view.set_content(Some(&sidebar_box));
 
     // ---- Halaman di tab Beranda ----
+    ctx.pages.add_css_class("djie-pages");
     ctx.pages.add_named(&hosts::build(ctx), Some("hosts"));
     ctx.pages.add_named(&crate::dashboard::build(ctx), Some("dashboard"));
     ctx.pages.add_named(&crate::team::build(ctx), Some("team"));
@@ -265,7 +271,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     }
     header.pack_end(&info_btn);
     // Menu terminal: autocomplete & riwayat perintah
-    let more = gtk::MenuButton::builder().icon_name("view-more-symbolic").tooltip_text(tr!("Autocomplete")).build();
+    let more = gtk::MenuButton::builder().icon_name("view-more-symbolic").tooltip_text(tr!("Pengaturan")).build();
     let more_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
     more_box.set_margin_top(6);
     more_box.set_margin_bottom(6);
@@ -277,6 +283,88 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     clear_hist.add_css_class("flat");
     let hint = gtk::Label::builder().label(tr!("Saran perintah dari riwayat, snippet, dan perintah umum")).wrap(true).max_width_chars(34).xalign(0.0).build();
     hint.add_css_class("djie-hint");
+    // ---- Tampilan & gaya tema ----
+    let section = |text: String| {
+        let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).margin_top(4).build();
+        l.add_css_class("djie-group");
+        l
+    };
+    more_box.append(&section(tr!("Tampilan")));
+    let schemes = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    schemes.add_css_class("linked");
+    let mut first: Option<gtk::ToggleButton> = None;
+    for (id, label) in [("system", tr!("Ikuti sistem")), ("light", tr!("Terang")), ("dark", tr!("Gelap"))] {
+        let b = gtk::ToggleButton::with_label(&label);
+        b.set_hexpand(true);
+        if let Some(f) = &first {
+            b.set_group(Some(f));
+        } else {
+            first = Some(b.clone());
+        }
+        b.set_active(theme::scheme() == id);
+        b.connect_toggled(move |b| {
+            if b.is_active() {
+                theme::set_scheme(id);
+            }
+        });
+        schemes.append(&b);
+    }
+    more_box.append(&schemes);
+    more_box.append(&section(tr!("Gaya tema")));
+    let mut first_style: Option<gtk::CheckButton> = None;
+    for (st, title, sub) in [
+        (theme::Style::Calm, tr!("Tenang"), tr!("Polos, rapi, seperti app native")),
+        (theme::Style::Aurora, tr!("Aurora"), tr!("Gradien & cahaya, tema lama")),
+    ] {
+        let b = gtk::CheckButton::new();
+        let bx = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        bx.append(&gtk::Label::builder().label(title).xalign(0.0).build());
+        let s = gtk::Label::builder().label(sub).xalign(0.0).build();
+        s.add_css_class("djie-hint");
+        bx.append(&s);
+        b.set_child(Some(&bx));
+        if let Some(f) = &first_style {
+            b.set_group(Some(f));
+        } else {
+            first_style = Some(b.clone());
+        }
+        b.set_active(theme::style() == st);
+        let c = ctx.clone();
+        b.connect_toggled(move |b| {
+            if b.is_active() {
+                theme::set_style(st);
+                // Kartu host digambar ulang (rona warna host di gaya Tenang)
+                c.changed();
+            }
+        });
+        more_box.append(&b);
+    }
+    // ---- Kunci otomatis ----
+    more_box.append(&section(tr!("Kunci otomatis")));
+    let titles: Vec<String> = crate::autolock::MODES.iter().map(|m| m.title()).collect();
+    let refs: Vec<&str> = titles.iter().map(String::as_str).collect();
+    let lock_dd = gtk::DropDown::from_strings(&refs);
+    lock_dd.set_selected(crate::autolock::MODES.iter().position(|m| *m == crate::autolock::current()).unwrap_or(0) as u32);
+    {
+        let c = ctx.clone();
+        lock_dd.connect_selected_notify(move |d| {
+            if let Some(m) = crate::autolock::MODES.get(d.selected() as usize) {
+                crate::autolock::set(&c, *m);
+            }
+        });
+    }
+    more_box.append(&lock_dd);
+    let lock_hint = gtk::Label::builder().label(tr!("Tanpa ini, app langsung terbuka tanpa master password")).wrap(true).max_width_chars(34).xalign(0.0).build();
+    lock_hint.add_css_class("djie-hint");
+    more_box.append(&lock_hint);
+    let lock_now = gtk::Button::with_label(&tr!("Kunci vault sekarang"));
+    lock_now.add_css_class("flat");
+    {
+        let c = ctx.clone();
+        lock_now.connect_clicked(move |_| onboarding::lock(&c));
+    }
+    more_box.append(&lock_now);
+    more_box.append(&section(tr!("Autocomplete")));
     more_box.append(&ac_switch);
     more_box.append(&hint);
     more_box.append(&clear_hist);

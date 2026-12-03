@@ -32,7 +32,19 @@ pub fn show_start(ctx: &Ctx) {
         });
         return show_welcome(ctx);
     }
-    if djie_core::vault_exists(config::vault_path()) { show_lock(ctx) } else { show_welcome(ctx) }
+    if !djie_core::vault_exists(config::vault_path()) {
+        return show_welcome(ctx);
+    }
+    show_lock(ctx);
+    // Buka otomatis dengan kunci di keyring (kecuali "Setiap app dibuka")
+    let c = ctx.clone();
+    glib::spawn_future_local(async move {
+        if let Some(v) = crate::autolock::try_auto_unlock().await {
+            if c.vault().is_none() {
+                finish(&c, v);
+            }
+        }
+    });
 }
 
 /// Build debug saja (`DJIE_DEMO=1`): vault sementara berisi contoh host untuk screenshot / video.
@@ -216,6 +228,7 @@ fn finish(ctx: &Ctx, vault: Arc<Vault>) {
     ctx.root.set_visible_child_name("main");
     ctx.show_page("hosts");
     ctx.changed();
+    crate::autolock::start(ctx);
 }
 
 // ---- Welcome ----
@@ -392,6 +405,7 @@ fn show_restore(ctx: &Ctx, blob: Vec<u8>) {
                         if let Some(e) = ctx.pending_email.borrow_mut().take() {
                             let _ = vault.set_account_email(Some(e));
                         }
+                        crate::autolock::remember(&vault);
                         finish(&ctx, vault);
                     }
                     Ok(Err(msg)) => {
@@ -539,6 +553,7 @@ pub fn show_create(ctx: &Ctx) {
                         if let Some(e) = ctx.pending_email.borrow_mut().take() {
                             let _ = vault.set_account_email(Some(e));
                         }
+                        crate::autolock::remember(&vault);
                         finish(&ctx, vault)
                     }
                     Ok(Err(e)) => {
@@ -613,7 +628,10 @@ pub fn show_lock(ctx: &Ctx) {
                 go.set_sensitive(true);
                 pw.set_sensitive(true);
                 match res {
-                    Ok(Ok(vault)) => finish(&ctx, vault),
+                    Ok(Ok(vault)) => {
+                        crate::autolock::remember(&vault);
+                        finish(&ctx, vault)
+                    }
                     Ok(Err(e)) => {
                         let msg = match e {
                             CoreError::WrongPassword => tr!("Master password salah"),
@@ -647,6 +665,7 @@ pub fn lock(ctx: &Ctx) {
     for p in ctx.extra_tabs() {
         ctx.force_close(&p);
     }
+    crate::autolock::stop();
     *ctx.vault.borrow_mut() = None;
     ctx.changed();
     show_lock(ctx);

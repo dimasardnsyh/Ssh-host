@@ -8,6 +8,8 @@ Versi bahasa Inggris: [CHANGELOG.en.md](CHANGELOG.en.md) · Download versi terba
 
 ## [Unreleased]
 
+## [0.5.4] — 2026-12-03
+
 ### Baru
 - **⚙️ Halaman Pengaturan** — tombol roda gigi di sidebar (atau ⌘, / Ctrl+,) membuka satu halaman berisi semua pengaturan: gaya tema, mode terang/gelap, bahasa, **tema terminal bawaan** untuk semua host, **ukuran font terminal**, autocomplete & riwayat perintah, Touch ID / Windows Hello, kunci otomatis, dan pembaruan (macOS & Windows)
 - **✨ Tema ketiga: Elegan** — arang hangat dengan aksen emas sampanye dan judul serif, di samping Tenang dan Aurora; pilih di Pengaturan → Gaya tema (macOS & Windows)

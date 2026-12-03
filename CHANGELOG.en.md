@@ -8,6 +8,8 @@ Indonesian version: [CHANGELOG.md](CHANGELOG.md) · Latest download: [Releases](
 
 ## [Unreleased]
 
+## [0.5.4] — 2026-12-03
+
 ### New
 - **⚙️ Settings page** — the gear button in the sidebar (or ⌘, / Ctrl+,) opens one page with every setting: theme style, light/dark mode, language, a **default terminal theme** for all hosts, **terminal font size**, autocomplete & command history, Touch ID / Windows Hello, auto-lock, and updates (macOS & Windows)
 - **✨ Third theme: Elegant** — warm charcoal with a champagne-gold accent and serif titles, alongside Calm and Aurora; pick it in Settings → Theme style (macOS & Windows)

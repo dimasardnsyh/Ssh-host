@@ -847,32 +847,5 @@ impl TransferProgress for Progress {
 
 /// Halaman sidebar SFTP: pilih server untuk membuka tab SFTP.
 pub fn picker(ctx: &Ctx) -> gtk::Widget {
-    let (root, body) = crate::page::scaffold("SFTP", &tr!("Transfer file komputer ini ↔ server"), &[]);
-    let list = gtk::ListBox::new();
-    list.add_css_class("boxed-list");
-    list.set_selection_mode(gtk::SelectionMode::None);
-    body.append(&crate::widgets::hint(&tr!("Pilih server")));
-    body.append(&list);
-    let empty = adw::StatusPage::builder().icon_name("folder-remote-symbolic").title(tr!("Belum ada host")).vexpand(true).build();
-    body.append(&empty);
-    let c = ctx.clone();
-    ctx.on_change(move || {
-        list.remove_all();
-        let hosts = c.hosts();
-        empty.set_visible(hosts.is_empty());
-        list.set_visible(!hosts.is_empty());
-        for h in hosts {
-            let row = adw::ActionRow::builder()
-                .title(glib::markup_escape_text(&ctx::host_title(&h)))
-                .subtitle(glib::markup_escape_text(&ctx::host_address(&h, c.hide_addresses.get())))
-                .activatable(true)
-                .build();
-            row.add_prefix(&crate::theme::color_tile(&h.color, "folder-remote-symbolic", 32));
-            row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
-            let c2 = c.clone();
-            row.connect_activated(move |_| open(&c2, &h));
-            list.append(&row);
-        }
-    });
-    root
+    crate::page::host_picker(ctx, "SFTP", &tr!("Transfer file komputer ini ↔ server"), "folder-remote-symbolic", open)
 }

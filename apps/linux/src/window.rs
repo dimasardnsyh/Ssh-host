@@ -6,22 +6,133 @@ use gtk::{gio, glib};
 use crate::ctx::{App, Ctx};
 use crate::{hosts, keychain, onboarding, snippets, terminal, theme};
 
-/// Halaman sidebar MVP: (id, judul, ikon).
-const SECTIONS: &[(&str, &str, &str)] = &[
-    ("hosts", "Hosts", "network-server-symbolic"),
-    ("dashboard", "Dashboard", "preferences-system-details-symbolic"),
-    ("team", "Tim", "system-users-symbolic"),
-    ("keychain", "Keychain", "dialog-password-symbolic"),
-    ("forwarding", "Port Forwarding", "network-transmit-receive-symbolic"),
-    ("sftp", "SFTP", "folder-remote-symbolic"),
-    ("docker", "Docker", "package-x-generic-symbolic"),
-    ("database", "Database", "drive-multidisk-symbolic"),
-    ("snippets", "Snippets", "accessories-text-editor-symbolic"),
-    ("known-hosts", "Known Hosts", "channel-secure-symbolic"),
-    ("logs", "Logs", "document-open-recent-symbolic"),
-    ("donate", "Donasi", "emblem-favorite-symbolic"),
-    ("about", "Tentang", "help-about-symbolic"),
+/// Satu halaman sidebar: (id, judul, ikon).
+type Section = (&'static str, &'static str, &'static str);
+
+/// Kategori sidebar — sama dengan macOS & Windows (Server Lokal belum ada di Linux).
+const GROUPS: &[(&str, &str, &[Section])] = &[
+    ("main", "Utama", &[("dashboard", "Dashboard", "preferences-system-details-symbolic"), ("hosts", "Hosts", "network-server-symbolic")]),
+    ("server", "Server", &[("server-admin", "Kelola Server", "applications-system-symbolic"), ("docker", "Docker", "package-x-generic-symbolic")]),
+    ("data", "File & Data", &[("sftp", "SFTP", "folder-remote-symbolic"), ("database", "Database", "drive-multidisk-symbolic")]),
+    (
+        "access",
+        "Akses & Jaringan",
+        &[
+            ("keychain", "Keychain", "dialog-password-symbolic"),
+            ("known-hosts", "Known Hosts", "channel-secure-symbolic"),
+            ("forwarding", "Port Forwarding", "network-transmit-receive-symbolic"),
+            ("team", "Tim", "system-users-symbolic"),
+        ],
+    ),
+    ("tools", "Alat", &[("snippets", "Snippets", "accessories-text-editor-symbolic"), ("logs", "Logs", "document-open-recent-symbolic")]),
+    ("community", "Komunitas", &[("donate", "Donasi", "emblem-favorite-symbolic"), ("about", "Tentang", "help-about-symbolic")]),
 ];
+
+fn collapsed_path() -> std::path::PathBuf {
+    crate::config::data_dir().join("sidebar.collapsed")
+}
+
+/// Grup yang dilipat (disimpan lokal, sama dengan pengaturan "sidebar.collapsed" di Mac/Windows).
+fn collapsed() -> std::collections::HashSet<String> {
+    std::fs::read_to_string(collapsed_path()).unwrap_or_default().split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()
+}
+
+fn set_collapsed(set: &std::collections::HashSet<String>) {
+    let mut v: Vec<&String> = set.iter().collect();
+    v.sort();
+    let _ = std::fs::write(collapsed_path(), v.into_iter().cloned().collect::<Vec<_>>().join(","));
+}
+
+/// Sidebar berkategori: judul grup bisa diklik untuk melipat/membuka; grup halaman aktif tetap terbuka.
+fn build_sidebar(ctx: &Ctx) -> gtk::Widget {
+    let col = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    col.set_margin_bottom(6);
+    let mut lists: Vec<(gtk::ListBox, &'static [Section])> = Vec::new();
+    let mut groups: Vec<(&'static str, gtk::Revealer, gtk::Image, gtk::Button, &'static [Section])> = Vec::new();
+    let folded = collapsed();
+    for &(gid, title, items) in GROUPS {
+        let head = gtk::Button::builder().build();
+        head.add_css_class("flat");
+        head.add_css_class("djie-side-head");
+        let hb = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let t = gtk::Label::builder().label(tr!(title).to_uppercase()).xalign(0.0).hexpand(true).build();
+        let arrow = gtk::Image::from_icon_name("pan-down-symbolic");
+        hb.append(&t);
+        hb.append(&arrow);
+        head.set_child(Some(&hb));
+        let list = gtk::ListBox::new();
+        list.add_css_class("navigation-sidebar");
+        list.add_css_class("djie-sidebar");
+        for &(_, title, icon) in items {
+            let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+            row.append(&gtk::Image::from_icon_name(icon));
+            row.append(&gtk::Label::new(Some(&tr!(title))));
+            list.append(&row);
+        }
+        let rev = gtk::Revealer::builder().child(&list).reveal_child(!folded.contains(gid)).transition_type(gtk::RevealerTransitionType::SlideDown).build();
+        col.append(&head);
+        col.append(&rev);
+        lists.push((list, items));
+        groups.push((gid, rev, arrow, head, items));
+    }
+    let groups = std::rc::Rc::new(groups);
+    let sync_heads = {
+        let g = groups.clone();
+        move || {
+            for (_, rev, arrow, head, _) in g.iter() {
+                let open = rev.reveals_child();
+                arrow.set_icon_name(Some(if open { "pan-down-symbolic" } else { "pan-end-symbolic" }));
+                head.set_tooltip_text(Some(&if open { tr!("Lipat grup") } else { tr!("Buka grup") }));
+            }
+        }
+    };
+    sync_heads();
+    for (gid, rev, _, head, items) in groups.iter() {
+        let (gid, rev, items, s, c) = (*gid, rev.clone(), *items, sync_heads.clone(), ctx.clone());
+        head.connect_clicked(move |_| {
+            let active = c.pages.visible_child_name().map(|n| n.to_string()).unwrap_or_default();
+            // Grup berisi halaman aktif tetap terbuka
+            if rev.reveals_child() && items.iter().any(|(id, _, _)| *id == active) {
+                return;
+            }
+            rev.set_reveal_child(!rev.reveals_child());
+            let mut set = collapsed();
+            if rev.reveals_child() { set.remove(gid) } else { set.insert(gid.to_string()) };
+            set_collapsed(&set);
+            s();
+        });
+    }
+    let lists = std::rc::Rc::new(lists);
+    for (list, items) in lists.iter() {
+        let (c, items) = (ctx.clone(), *items);
+        list.connect_row_activated(move |_, row| {
+            if let Some((id, _, _)) = items.get(row.index() as usize) {
+                c.show_page(id);
+            }
+        });
+    }
+    // Sorot halaman aktif di satu daftar saja; buka grupnya bila terlipat
+    {
+        let (lists, groups, s) = (lists.clone(), groups.clone(), sync_heads.clone());
+        let select = move |name: &str| {
+            for (list, items) in lists.iter() {
+                match items.iter().position(|(id, _, _)| *id == name) {
+                    Some(i) => list.select_row(list.row_at_index(i as i32).as_ref()),
+                    None => list.unselect_all(),
+                }
+            }
+            for (_, rev, _, _, items) in groups.iter() {
+                if items.iter().any(|(id, _, _)| *id == name) && !rev.reveals_child() {
+                    rev.set_reveal_child(true);
+                }
+            }
+            s();
+        };
+        select("hosts");
+        ctx.pages.connect_visible_child_name_notify(move |p| select(&p.visible_child_name().map(|n| n.to_string()).unwrap_or_default()));
+    }
+    col.upcast()
+}
 
 pub fn build(app: &adw::Application) {
     let window = adw::ApplicationWindow::builder()
@@ -61,23 +172,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     names.append(&n2);
     brand.append(&names);
 
-    let list = gtk::ListBox::new();
-    list.add_css_class("navigation-sidebar");
-    list.add_css_class("djie-sidebar");
-    for &(_, title, icon) in SECTIONS {
-        let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        row.append(&gtk::Image::from_icon_name(icon));
-        row.append(&gtk::Label::new(Some(&tr!(title))));
-        list.append(&row);
-    }
-    let c = ctx.clone();
-    list.connect_row_activated(move |_, row| {
-        if let Some((id, _, _)) = SECTIONS.get(row.index() as usize) {
-            c.show_page(id);
-        }
-    });
-    list.connect_row_selected(|_, _| {});
-    let list_scroll = gtk::ScrolledWindow::builder().vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&list).build();
+    let list_scroll = gtk::ScrolledWindow::builder().vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&build_sidebar(ctx)).build();
 
 
     let lock = gtk::Button::builder().icon_name("system-lock-screen-symbolic").tooltip_text(tr!("Kunci vault (Ctrl+Shift+L)")).build();
@@ -110,6 +205,7 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     ctx.pages.add_named(&keychain::build(ctx), Some("keychain"));
     ctx.pages.add_named(&crate::forwarding::build(ctx), Some("forwarding"));
     ctx.pages.add_named(&crate::sftp::picker(ctx), Some("sftp"));
+    ctx.pages.add_named(&crate::page::host_picker(ctx, &tr!("Kelola Server"), &tr!("Proses, service, cron, dan log server — tanpa hafal perintah"), "applications-system-symbolic", crate::admin::open), Some("server-admin"));
     ctx.pages.add_named(&crate::docker::build(ctx), Some("docker"));
     ctx.pages.add_named(&crate::database::build(ctx), Some("database"));
     ctx.pages.add_named(&snippets::build(ctx), Some("snippets"));
@@ -117,16 +213,6 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     ctx.pages.add_named(&crate::history::logs(ctx), Some("logs"));
     ctx.pages.add_named(&crate::donate::build(ctx), Some("donate"));
     ctx.pages.add_named(&crate::about::build(ctx), Some("about"));
-    // Sorot baris sidebar sesuai halaman
-    let l = list.clone();
-    ctx.pages.connect_visible_child_name_notify(move |s| {
-        let name = s.visible_child_name().map(|n| n.to_string()).unwrap_or_default();
-        if let Some(i) = SECTIONS.iter().position(|(id, _, _)| *id == name) {
-            l.select_row(l.row_at_index(i as i32).as_ref());
-        }
-    });
-    list.select_row(list.row_at_index(0).as_ref());
-
     let home = ctx.tabs.append_pinned(&ctx.pages);
     home.set_title(&tr!("Beranda"));
     home.set_icon(Some(&gio::ThemedIcon::new("view-grid-symbolic")));

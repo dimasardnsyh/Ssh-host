@@ -201,5 +201,13 @@
  "{} jam lalu": "{} h ago",
  "Tim menyusul di versi Linux.": "Team is coming to the Linux version.",
  "kamu": "you",
- "Host tim · hanya admin yang bisa mengubah": "Team host · only the admin can change it"
+ "Host tim · hanya admin yang bisa mengubah": "Team host · only the admin can change it",
+ "Utama": "Overview",
+ "Server": "Server",
+ "File & Data": "Files & Data",
+ "Akses & Jaringan": "Access & Network",
+ "Alat": "Tools",
+ "Komunitas": "Community",
+ "Lipat grup": "Collapse group",
+ "Buka grup": "Expand group"
 }

@@ -37,7 +37,13 @@ internal static class TerminalThemes
 
     /// <summary>Tanpa pilihan tema: ikut mode app (gelap → Djie Night, terang → Paper Light).</summary>
     public static Def Get(string? id) =>
-        All.FirstOrDefault(t => t.Id == id) ?? (App.Model.IsDark ? All[0] : All.First(t => t.Id == "paper"));
+        All.FirstOrDefault(t => t.Id == id) ?? All.FirstOrDefault(t => t.Id == Settings.Str(Settings.TerminalTheme)) ?? Auto;
+
+    /// <summary>Ikut mode app (gelap → Djie Night, terang → Paper Light).</summary>
+    public static Def Auto => App.Model.IsDark ? All[0] : All.First(t => t.Id == "paper");
+
+    public static readonly double[] FontSizes = [11, 12, 13, 13.5, 14, 15, 16, 18, 20];
+    public static double FontSize => Settings.Num(Settings.TerminalFontSize) is double v and >= 9 and <= 28 ? v : 13.5;
 
     /// <summary>Objek tema untuk xterm.js.</summary>
     public static object ToXterm(Def d)

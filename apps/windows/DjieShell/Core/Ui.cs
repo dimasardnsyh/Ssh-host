@@ -30,7 +30,7 @@ internal static class Ui
         return t;
     }
 
-    public static TextBlock Title(string s, double size = 26) => Text(s, size, FontWeights.Bold);
+    public static TextBlock Title(string s, double size = 26) => Text(s, size, Theme.Elegant ? FontWeights.SemiBold : FontWeights.Bold).With(t => t.FontFamily = Theme.TitleFont);
     public static TextBlock Secondary(string s, double size = 13, bool wrap = false) => Text(s, size, fg: Theme.Text2, wrap: wrap);
     public static TextBlock Caps(string s) => new()
     {
@@ -117,7 +117,8 @@ internal static class Ui
         return b;
     }
 
-    public static Border Badge(string text, string hex = Theme.Accent) => new()
+    public static Border Badge(string text, string? hex = null) => BadgeOf(text, hex ?? Theme.Accent);
+    private static Border BadgeOf(string text, string hex) => new()
     {
         Background = Theme.Brush(hex, 0.15), CornerRadius = new CornerRadius(6), Padding = new Thickness(6, 1, 6, 2),
         VerticalAlignment = VerticalAlignment.Center,

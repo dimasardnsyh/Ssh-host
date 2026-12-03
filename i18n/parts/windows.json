@@ -887,5 +887,14 @@
  "{}/{} berjalan": "{}/{} running",
  "Berhenti {}": "Stopped {}",
  "Dijeda": "Paused",
- "Memulai ulang": "Restarting"
+ "Memulai ulang": "Restarting",
+ "Elegan": "Elegant",
+ "Tenang ala app native, Elegan yang hangat, atau Aurora dengan gradien & cahaya": "Calm like a native app, warm Elegant, or Aurora with gradients & glow",
+ "Bahasa / Language": "Bahasa / Language",
+ "Buka Pengaturan  (Ctrl+,)": "Open Settings  (Ctrl+,)",
+ "Ctrl + / Ctrl − di terminal untuk sementara, Ctrl + 0 kembali ke ukuran ini": "Ctrl + / Ctrl − in the terminal for now, Ctrl + 0 returns to this size",
+ "Pengaturan (Ctrl+,)": "Settings (Ctrl+,)",
+ "Terang, gelap, atau ikuti Windows": "Light, dark, or follow Windows",
+ "Windows Hello, kunci otomatis, tema, bahasa, dan terminal kini ada di Pengaturan.": "Windows Hello, auto-lock, themes, language and terminal now live in Settings.",
+ "{} perintah tersimpan di PC ini": "{} commands saved on this PC"
 }

@@ -9,7 +9,7 @@ struct PageHeader<Actions: View>: View {
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 26, weight: .bold, design: .rounded))
+                Text(title).font(.system(size: 26, weight: Theme.elegant ? .semibold : .bold, design: Theme.titleDesign))
                 Text(subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()

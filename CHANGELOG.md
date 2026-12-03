@@ -9,6 +9,8 @@ Versi bahasa Inggris: [CHANGELOG.en.md](CHANGELOG.en.md) · Download versi terba
 ## [Unreleased]
 
 ### Baru
+- **⚙️ Halaman Pengaturan** — tombol roda gigi di sidebar (atau ⌘, / Ctrl+,) membuka satu halaman berisi semua pengaturan: gaya tema, mode terang/gelap, bahasa, **tema terminal bawaan** untuk semua host, **ukuran font terminal**, autocomplete & riwayat perintah, Touch ID / Windows Hello, kunci otomatis, dan pembaruan (macOS & Windows)
+- **✨ Tema ketiga: Elegan** — arang hangat dengan aksen emas sampanye dan judul serif, di samping Tenang dan Aurora; pilih di Pengaturan → Gaya tema (macOS & Windows)
 - **🎨 Tema baru "Tenang" + switch tema** — tampilan baru yang polos dan rapi ala app native (latar netral tanpa gradien bergerak, ikon menu garis satu warna, tombol rata, kartu tanpa glow) jadi bawaan; tema lama tetap ada sebagai **Aurora** di menu Tampilan → Gaya tema (macOS & Windows)
 - **🔓 Buka otomatis** — app langsung terbuka tanpa master password; kunci vault disimpan di Keychain macOS / Credential Manager Windows. Pengaturan **Kunci otomatis** di Akun: tidak pernah, setelah 15 menit tidak dipakai, saat komputer tidur/layar dikunci, atau setiap app dibuka (macOS & Windows)
 - **Windows: update otomatis** — tombol **Update sekarang** di pemberitahuan versi baru dan halaman Tentang mengunduh installer yang cocok (dengan progres), memasangnya, lalu membuka Djie Shell lagi ([#1](https://github.com/masadjie/djie-shell/issues/1))
@@ -24,6 +26,7 @@ Versi bahasa Inggris: [CHANGELOG.en.md](CHANGELOG.en.md) · Download versi terba
 ### Diperbaiki
 - **Windows: tombol update mengunduh installer yang benar** — sebelumnya pemberitahuan versi baru selalu mengunduh installer ARM64 walau PC-nya x64 ([#1](https://github.com/masadjie/djie-shell/issues/1)); kini dipilih sesuai arsitektur Windows
 - **Tailscale SSH** — Dashboard, Info Server, Kelola Server, SFTP, Docker, database lewat SSH, dan tunnel kini bisa masuk ke server yang memakai Tailscale SSH (login lewat identitas tailnet tanpa password/key). Sebelumnya muncul "server menolak login" padahal terminal bisa connect; SSH bawaan app kini mencoba metode `none` lebih dulu, sama seperti OpenSSH (core, macOS, Windows, Linux & iOS)
+- **Docker: tombol Start/Stop/Restart container berfungsi lagi** — di macOS klik tombol di baris container tidak sampai karena tertutup klik baris; kini tombol selalu terlihat samar (jelas saat disorot) dan bisa diklik di macOS & Windows. Saat panel detail terbuka, kolom Port/CPU/Memori disembunyikan supaya nama container tidak terpotong
 
 ## [0.5.3] — 2026-12-01
 

@@ -74,6 +74,7 @@ struct SectionContent: View {
         case .donate: DonateView()
         case .about: AboutView()
         case .account: AccountView()
+        case .settings: SettingsView()
         }
     }
 }
@@ -102,7 +103,7 @@ struct SidebarView: View {
                 }
                 .fixedSize()
                 Spacer(minLength: 0)
-                AppearanceMenu().foregroundStyle(.secondary)
+                SettingsButton()
             }
             .padding(.horizontal, 16)
             .padding(.top, 4)
@@ -289,6 +290,7 @@ extension Section {
         case .donate: Color(hex: "#EF4444")
         case .about: Color(hex: "#6366F1")
         case .account: Color(hex: "#14B8A6")
+        case .settings: Color(hex: "#71717A")
         }
     }
 }
@@ -406,6 +408,28 @@ struct SyncIcon: View {
         .font(.system(size: 12, weight: .bold))
         .foregroundStyle(.black.opacity(0.75))
         .contentTransition(.symbolEffect(.replace))
+    }
+}
+
+/// Tombol roda gigi di sidebar: membuka halaman Pengaturan (⌘,).
+struct SettingsButton: View {
+    @Environment(AppModel.self) private var model
+    @State private var hover = false
+    var body: some View {
+        Button {
+            model.section = .settings
+            model.showHome()
+        } label: {
+            Image(systemName: "gearshape")
+                .font(.system(size: 14, weight: .medium))
+                .frame(width: 26, height: 26)
+                .background(Theme.ink.opacity(hover || model.section == .settings ? 0.07 : 0), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .foregroundStyle(model.section == .settings && model.activeSessionID == nil ? Theme.accent : .secondary)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help(L("Pengaturan (⌘,)"))
     }
 }
 

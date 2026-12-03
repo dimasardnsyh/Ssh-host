@@ -24,7 +24,9 @@ internal static class Theme
     public static SolidColorBrush Brush(string hex, double opacity = 1) => new(Hex(hex, (byte)Math.Round(255 * opacity)));
     public static SolidColorBrush Brush(Color c, double opacity = 1) => new(Color.FromArgb((byte)Math.Round(c.A * opacity), c.R, c.G, c.B));
 
-    public const string Accent = "#3FD0B4";
+    /// <summary>Aksen: teal (Tenang/Aurora) atau emas sampanye (Elegan).</summary>
+    public static string Accent => Elegant ? (Dark ? "#C8A46A" : "#9A7638") : Teal;
+    public const string Teal = "#3FD0B4";
     public const string Accent2 = "#5B9CF5";
     public const string Accent3 = "#9D7CF2";
     public const string Green = "#4ADE80";
@@ -34,17 +36,31 @@ internal static class Theme
     /// <summary>Hitam di mode terang, putih di mode gelap (dipakai dengan opacity).</summary>
     public static SolidColorBrush Ink(double opacity) => new(Dark ? Color.FromArgb((byte)(255 * opacity), 255, 255, 255) : Color.FromArgb((byte)(255 * opacity), 0, 0, 0));
 
-    /// <summary>Gaya "Tenang" (default, polos ala app native) atau "Aurora" (gradien & glow, tema lama).</summary>
+    /// <summary>Gaya "Tenang" (default, polos ala app native), "Elegan" (arang hangat & emas sampanye, judul serif),
+    /// atau "Aurora" (gradien & glow, tema lama). Tenang & Elegan sama-sama rata (tanpa glow): <see cref="Calm"/>.</summary>
     public const string StyleKey = "themeStyle";
-    public static bool Calm => Settings.Str(StyleKey) != "aurora";
+    public static string StyleId => Settings.Str(StyleKey) is ("aurora" or "elegant") and var s ? s : "calm";
+    public static bool Calm => StyleId != "aurora";
+    public static bool Elegant => StyleId == "elegant";
+    public static readonly (string Id, string Title)[] Styles = [("calm", "Tenang"), ("elegant", "Elegan"), ("aurora", "Aurora")];
 
-    public static SolidColorBrush Bg => Calm ? Brush(Dark ? "#161618" : "#F5F5F7") : Brush(Dark ? "#0B0E13" : "#F4F6F9");
-    public static SolidColorBrush Panel => Calm ? Brush(Dark ? "#1C1C1F" : "#FFFFFF") : Brush(Dark ? "#0F131A" : "#FBFCFD");
-    public static SolidColorBrush Card => Calm ? Brush(Dark ? "#1E1F22" : "#FFFFFF") : Dark ? Ink(0.045) : new SolidColorBrush(Colors.White);
-    public static SolidColorBrush CardHover => Calm ? Brush(Dark ? "#24252A" : "#FAFAFB") : Dark ? Ink(0.075) : new SolidColorBrush(Colors.White);
+    /// <summary>Warna pratinjau mini di Pengaturan: latar, sidebar, garis aksen.</summary>
+    public static (Brush Bg, Brush Side, Brush Bar) PreviewColors(string id) => id switch
+    {
+        "elegant" => (Brush("#131211"), Brush("#FFFFFF", 0.06), Brush("#C8A46A")),
+        "aurora" => (Gradient("#0B0E13", "#13233A", "#1E1636"), Brush("#FFFFFF", 0.08), Gradient(Teal, Accent2, Accent3)),
+        _ => (Brush("#1C1C1F"), Brush("#FFFFFF", 0.08), Brush(Teal)),
+    };
+
+    public static SolidColorBrush Bg => Elegant ? Brush(Dark ? "#131211" : "#F6F3EE") : Calm ? Brush(Dark ? "#161618" : "#F5F5F7") : Brush(Dark ? "#0B0E13" : "#F4F6F9");
+    public static SolidColorBrush Panel => Elegant ? Brush(Dark ? "#1A1917" : "#FFFDF9") : Calm ? Brush(Dark ? "#1C1C1F" : "#FFFFFF") : Brush(Dark ? "#0F131A" : "#FBFCFD");
+    public static SolidColorBrush Card => Elegant ? Brush(Dark ? "#1F1D1A" : "#FFFFFF") : Calm ? Brush(Dark ? "#1E1F22" : "#FFFFFF") : Dark ? Ink(0.045) : new SolidColorBrush(Colors.White);
+    public static SolidColorBrush CardHover => Elegant ? Brush(Dark ? "#26231F" : "#FBF8F2") : Calm ? Brush(Dark ? "#24252A" : "#FAFAFB") : Dark ? Ink(0.075) : new SolidColorBrush(Colors.White);
     public static SolidColorBrush CardStroke => Ink(0.08);
     public static SolidColorBrush Field => new(Dark ? Color.FromArgb(64, 0, 0, 0) : Color.FromArgb(10, 0, 0, 0));
-    public static SolidColorBrush Text => Brush(Dark ? "#E6EDF3" : "#1B1F24");
+    public static SolidColorBrush Text => Elegant ? Brush(Dark ? "#EDE6DA" : "#221E19") : Brush(Dark ? "#E6EDF3" : "#1B1F24");
+    /// <summary>Huruf judul halaman: serif di gaya Elegan.</summary>
+    public static FontFamily TitleFont => Elegant ? new FontFamily("Georgia") : new FontFamily("Segoe UI Variable Display, Segoe UI");
     public static SolidColorBrush Text2 => Ink(Dark ? 0.62 : 0.58);
     public static SolidColorBrush Text3 => Ink(Dark ? 0.38 : 0.36);
     public static SolidColorBrush AccentBrush => Brush(Accent);

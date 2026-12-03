@@ -10,7 +10,7 @@ enum Phase: Equatable {
 }
 
 enum Section: String, CaseIterable, Identifiable {
-    case hosts, dashboard, serverAdmin, team, keychain, forwarding, sftp, database, localServer, docker, snippets, knownHosts, logs, donate, about, account
+    case hosts, dashboard, serverAdmin, team, keychain, forwarding, sftp, database, localServer, docker, snippets, knownHosts, logs, donate, about, account, settings
     var id: String { rawValue }
     /// Menu sidebar per kategori (judul ditampilkan lewat L()).
     static let groups: [(id: String, title: String, items: [Section])] = [
@@ -18,7 +18,7 @@ enum Section: String, CaseIterable, Identifiable {
         ("server", "Server", [.serverAdmin, .docker, .localServer]),
         ("data", "File & Data", [.sftp, .database]),
         ("access", "Akses & Jaringan", [.keychain, .knownHosts, .forwarding, .team]),
-        ("tools", "Alat", [.snippets, .logs]),
+        ("tools", "Alat", [.snippets, .logs, .settings]),
     ]
     static let main: [Section] = groups.flatMap(\.items)
     static let community: [Section] = [.donate, .about]
@@ -40,6 +40,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .donate: L("Donasi")
         case .about: L("Tentang")
         case .account: L("Akun")
+        case .settings: L("Pengaturan")
         }
     }
     var icon: String {
@@ -60,6 +61,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .donate: "heart.fill"
         case .about: "info.circle.fill"
         case .account: "person.crop.circle.fill"
+        case .settings: "gearshape.fill"
         }
     }
 }
@@ -97,6 +99,8 @@ final class AppModel {
 
     // Sesi terminal
     var sessions: [TerminalSession] = []
+    /// Naik setiap tampilan terminal global berubah, supaya panel terminal menggambar ulang.
+    var terminalLook = 0
     var activeSessionID: UUID? { didSet { syncServerStats() } }
     /// Panel Info server (spesifikasi & grafik) untuk host di tab aktif.
     var showServerInfo = false { didSet { syncServerStats() } }
@@ -153,6 +157,12 @@ final class AppModel {
     }
 
     /// Terapkan ulang pilihan "Kunci otomatis" (dipanggil saat pengaturan diubah).
+    /// Tema bawaan / ukuran font terminal diubah di Pengaturan: terapkan ke semua tab yang terbuka.
+    func reapplyTerminalLook() {
+        for s in sessions { s.applyTheme(s.themeID) }
+        terminalLook &+= 1
+    }
+
     func applyAutoLock() {
         if phase == .main { autoLocker.start { [weak self] in self?.lock() } } else { autoLocker.stop() }
     }

@@ -194,7 +194,7 @@ internal sealed class DockerPage : PageBase
     /// <summary>Baris gaya OrbStack: sorotan saat hover/terpilih, tombol aksi muncul saat disorot.</summary>
     private Border Row(UIElement icon, UIElement text, UIElement? actions, bool selected, Action? click, UIElement? trailing = null, double indent = 0)
     {
-        if (actions != null) actions.Opacity = selected ? 1 : 0;
+        if (actions != null) actions.Opacity = selected ? 1 : 0.35;
         if (actions is FrameworkElement af) { af.Width = ColActions; af.HorizontalAlignment = HorizontalAlignment.Right; }
         var grid = Ui.Columns("Auto,*,Auto,Auto", 10, icon, text, trailing, actions);
         var b = new Border
@@ -204,7 +204,7 @@ internal sealed class DockerPage : PageBase
         };
         grid.VerticalAlignment = VerticalAlignment.Center;
         b.PointerEntered += (s, e) => { if (!selected) b.Background = Theme.Ink(0.05); if (actions != null) actions.Opacity = 1; };
-        b.PointerExited += (s, e) => { if (!selected) b.Background = null; if (actions != null && !selected) actions.Opacity = 0; };
+        b.PointerExited += (s, e) => { if (!selected) b.Background = null; if (actions != null && !selected) actions.Opacity = 0.35; };
         if (click != null) b.Tapped += (s, e) => { if (e.OriginalSource is not FrameworkElement fe || fe.FindParent<Button>() == null) click(); };
         return b;
     }

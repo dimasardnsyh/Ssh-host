@@ -205,7 +205,7 @@ struct DockerView: View {
                             }
                         } else {
                             switch docker.tab {
-                            case .containers: ContainerList()
+                            case .containers: ContainerList().environment(\.compactColumns, docker.selected != nil)
                             case .volumes: VolumeList()
                             case .images: ImageList()
                             case .networks: NetworkList()
@@ -402,15 +402,25 @@ private enum Col {
     static let actions: CGFloat = 96
 }
 
+/// Saat panel detail terbuka, kolom Port & Memori disembunyikan agar Nama tetap terbaca.
+private struct CompactColumnsKey: EnvironmentKey { static let defaultValue = false }
+private extension EnvironmentValues {
+    var compactColumns: Bool {
+        get { self[CompactColumnsKey.self] }
+        set { self[CompactColumnsKey.self] = newValue }
+    }
+}
+
 private struct ColumnHeader: View {
+    @Environment(\.compactColumns) private var compact
     var body: some View {
         HStack(spacing: 10) {
             Text(L("Nama")).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 34)
             Text(L("Status")).frame(width: Col.status, alignment: .leading)
-            Text(L("Port")).frame(width: Col.port, alignment: .leading)
-            Text("CPU").frame(width: Col.cpu, alignment: .trailing)
-            Text(L("Memori")).frame(width: Col.mem, alignment: .trailing)
-            Spacer().frame(width: Col.actions)
+            if !compact { Text(L("Port")).frame(width: Col.port, alignment: .leading) }
+            if !compact { Text("CPU").frame(width: Col.cpu, alignment: .trailing) }
+            if !compact { Text(L("Memori")).frame(width: Col.mem, alignment: .trailing) }
+            if !compact { Spacer().frame(width: Col.actions) }
         }
         .font(.system(size: 10.5, weight: .semibold))
         .textCase(.uppercase)
@@ -424,6 +434,7 @@ private struct ColumnHeader: View {
 
 /// Baris dengan sorotan hover & tombol yang muncul saat disorot (gaya OrbStack).
 private struct HoverRow<Content: View, Actions: View>: View {
+    @Environment(\.compactColumns) private var compact
     var selected = false
     var action: () -> Void = {}
     @ViewBuilder var content: () -> Content
@@ -433,18 +444,23 @@ private struct HoverRow<Content: View, Actions: View>: View {
     var body: some View {
         HStack(spacing: 10) {
             content()
-            HStack(spacing: 2) { actions() }
-                .frame(width: Col.actions, alignment: .trailing)
-                .opacity(hover || selected ? 1 : 0)
+            // Selalu bisa diklik (juga lewat keyboard/VoiceOver); samar sampai baris disorot
+            if !compact {
+                HStack(spacing: 2) { actions() }
+                    .frame(width: Col.actions, alignment: .trailing)
+                    .opacity(hover || selected ? 1 : 0.3)
+            }
         }
         .padding(.horizontal, 10).frame(height: 44)
+        // Klik baris ditangkap lapisan latar, bukan seluruh baris: di macOS gesture tap di induk
+        // bisa menelan klik tombol Start/Stop/Restart di dalamnya.
         .background(
             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(selected ? dockerBlue.opacity(0.16) : hover ? Theme.ink.opacity(0.05) : .clear)
+                .fill(selected ? dockerBlue.opacity(0.16) : hover ? Theme.ink.opacity(0.05) : Color.white.opacity(0.0001))
+                .contentShape(Rectangle())
+                .onTapGesture(perform: action)
         )
-        .contentShape(Rectangle())
         .onHover { hover = $0 }
-        .onTapGesture(perform: action)
     }
 }
 
@@ -475,6 +491,7 @@ private struct StatusIcon: View {
 
 private struct ProjectRow: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.compactColumns) private var compact
     let name: String
     let list: [DockerContainer]
 
@@ -486,6 +503,7 @@ private struct ProjectRow: View {
         HoverRow(action: {
             withAnimation(.djieSnappy) { if open { docker.collapsed.insert(name) } else { docker.collapsed.remove(name) } }
         }) {
+          Group {
             Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
                 .rotationEffect(.degrees(open ? 90 : 0)).frame(width: 12)
             ZStack {
@@ -501,12 +519,16 @@ private struct ProjectRow: View {
             StatusText(text: running > 0 ? L("{}/{} berjalan", running, list.count) : L("Berhenti"),
                        color: running == list.count ? runningGreen : running > 0 ? .orange : .secondary)
                 .frame(width: Col.status, alignment: .leading)
-            Spacer().frame(width: Col.port)
+            if !compact { Spacer().frame(width: Col.port) }
             let cpus = list.compactMap { docker.stats[$0.id]?.cpuPercent }
-            Text(verbatim: running > 0 && !cpus.isEmpty ? String(format: "%.1f%%", cpus.reduce(0, +)) : "—")
-                .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(.secondary)
-                .frame(width: Col.cpu, alignment: .trailing)
-            Spacer().frame(width: Col.mem)
+            if !compact {
+                Text(verbatim: running > 0 && !cpus.isEmpty ? String(format: "%.1f%%", cpus.reduce(0, +)) : "—")
+                    .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(.secondary)
+                    .frame(width: Col.cpu, alignment: .trailing)
+            }
+            if !compact { Spacer().frame(width: Col.mem) }
+          }
+          .allowsHitTesting(false) // klik diteruskan ke baris (lipat/buka proyek)
         } actions: {
             if busy { ProgressView().controlSize(.small).frame(width: 28) }
             if running > 0 {
@@ -525,6 +547,7 @@ private struct ProjectRow: View {
 
 private struct ContainerRow: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.compactColumns) private var compact
     let container: DockerContainer
     let indent: Bool
 
@@ -533,17 +556,19 @@ private struct ContainerRow: View {
         let running = container.state == "running"
         let busy = docker.busy.contains(container.id)
         HoverRow(selected: docker.selectedId == container.id, action: { docker.choose(container) }) {
-            if indent { Spacer().frame(width: 22) }
-            StatusIcon(state: container.state, size: 26)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(container.service.isEmpty ? container.name : container.service).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                Text(container.image).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            StatusText(text: shortStatus(container), color: stateColor(container.state))
-                .frame(width: Col.status, alignment: .leading)
-                .help(container.status)
             Group {
+                if indent { Spacer().frame(width: 22) }
+                StatusIcon(state: container.state, size: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(container.service.isEmpty ? container.name : container.service).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                    Text(container.image).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                StatusText(text: shortStatus(container), color: stateColor(container.state))
+                    .frame(width: Col.status, alignment: .leading)
+            }
+            .allowsHitTesting(false) // klik diteruskan ke baris (pilih container)
+            if !compact { Group {
                 if let p = firstPort(container.ports), running {
                     Button { if let u = docker.url(p) { NSWorkspace.shared.open(u) } } label: {
                         HStack(spacing: 3) { Text(verbatim: ":\(p)"); Image(systemName: "arrow.up.right").font(.system(size: 8, weight: .bold)) }
@@ -556,15 +581,22 @@ private struct ContainerRow: View {
                     Text(verbatim: "—").font(.system(size: 11.5)).foregroundStyle(.quaternary)
                 }
             }
-            .frame(width: Col.port, alignment: .leading)
+            .frame(width: Col.port, alignment: .leading) }
             let st = running ? docker.stats[container.id] : nil
-            Text(verbatim: st.map { String(format: "%.1f%%", $0.cpuPercent) } ?? "—")
-                .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(st == nil ? .quaternary : .secondary)
-                .frame(width: Col.cpu, alignment: .trailing)
-            Text(verbatim: st.map { memShort($0.memUsage) } ?? "—")
-                .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(st == nil ? .quaternary : .secondary)
-                .frame(width: Col.mem, alignment: .trailing)
-                .lineLimit(1)
+            Group {
+                if !compact {
+                    Text(verbatim: st.map { String(format: "%.1f%%", $0.cpuPercent) } ?? "—")
+                        .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(st == nil ? .quaternary : .secondary)
+                        .frame(width: Col.cpu, alignment: .trailing)
+                }
+                if !compact {
+                    Text(verbatim: st.map { memShort($0.memUsage) } ?? "—")
+                        .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(st == nil ? .quaternary : .secondary)
+                        .frame(width: Col.mem, alignment: .trailing)
+                        .lineLimit(1)
+                }
+            }
+            .allowsHitTesting(false)
         } actions: {
             if busy {
                 ProgressView().controlSize(.small).frame(width: 28)

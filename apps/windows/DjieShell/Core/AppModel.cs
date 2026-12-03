@@ -11,7 +11,7 @@ namespace DjieShell;
 
 internal enum Phase { Welcome, CreatePassword, Restore, Locked, Main }
 
-internal enum Section { Dashboard, Hosts, ServerAdmin, Team, Keychain, Forwarding, Sftp, Database, LocalServer, Docker, Snippets, KnownHosts, Logs, Donate, About, Account }
+internal enum Section { Dashboard, Hosts, ServerAdmin, Team, Keychain, Forwarding, Sftp, Database, LocalServer, Docker, Snippets, KnownHosts, Logs, Donate, About, Account, Settings }
 
 internal enum SyncKind { Off, Idle, Syncing, Synced, Failed, NeedsLogin }
 
@@ -24,7 +24,7 @@ internal static class SectionInfo
         ("server", "Server", new[] { Section.ServerAdmin, Section.Docker, Section.LocalServer }),
         ("data", "File & Data", new[] { Section.Sftp, Section.Database }),
         ("access", "Akses & Jaringan", new[] { Section.Keychain, Section.KnownHosts, Section.Forwarding, Section.Team }),
-        ("tools", "Alat", new[] { Section.Snippets, Section.Logs }),
+        ("tools", "Alat", new[] { Section.Snippets, Section.Logs, Section.Settings }),
     ];
     public static readonly Section[] Main = Groups.SelectMany(g => g.Items).ToArray();
     public static readonly Section[] Community = [Section.Donate, Section.About];
@@ -33,21 +33,21 @@ internal static class SectionInfo
     {
         Section.Dashboard => "Dashboard", Section.Hosts => "Hosts", Section.ServerAdmin => "Kelola Server", Section.Team => "Tim", Section.Keychain => "Keychain", Section.Forwarding => "Port Forwarding", Section.Sftp => "SFTP",
         Section.Database => "Database", Section.LocalServer => "Server Lokal", Section.Docker => "Docker", Section.Snippets => "Snippets", Section.KnownHosts => "Known Hosts", Section.Logs => "Logs",
-        Section.Donate => "Donasi", Section.About => "Tentang", _ => "Akun",
+        Section.Donate => "Donasi", Section.About => "Tentang", Section.Settings => "Pengaturan", _ => "Akun",
     });
 
     public static string Glyph(this Section s) => s switch
     {
         Section.Dashboard => G.Gauge, Section.Hosts => G.Server, Section.ServerAdmin => G.Wrench, Section.Team => G.People, Section.Keychain => G.Key, Section.Forwarding => G.Forward, Section.Sftp => G.Folder,
         Section.Database => G.Database, Section.LocalServer => G.Stack, Section.Docker => G.Apps, Section.Snippets => G.Code, Section.KnownHosts => G.Fingerprint, Section.Logs => G.History,
-        Section.Donate => G.Heart, Section.About => G.Info, _ => G.Person,
+        Section.Donate => G.Heart, Section.About => G.Info, Section.Settings => G.Settings, _ => G.Person,
     };
 
     public static string Tint(this Section s) => s switch
     {
         Section.Dashboard => "#F43F5E", Section.Hosts => "#3B82F6", Section.ServerAdmin => "#0EA5E9", Section.Team => "#22C55E", Section.Keychain => "#F59E0B", Section.Forwarding => "#10B981", Section.Sftp => "#06B6D4",
         Section.Database => "#F97316", Section.LocalServer => "#EAB308", Section.Docker => "#2496ED", Section.Snippets => "#8B5CF6", Section.KnownHosts => "#EC4899", Section.Logs => "#64748B",
-        Section.Donate => "#EF4444", Section.About => "#6366F1", _ => "#14B8A6",
+        Section.Donate => "#EF4444", Section.About => "#6366F1", Section.Settings => "#71717A", _ => "#14B8A6",
     };
 }
 
@@ -210,6 +210,12 @@ internal sealed class AppModel
     {
         Settings.Set(Theme.StyleKey, style);
         Raise("theme");
+    }
+
+    /// <summary>Tema bawaan / ukuran font terminal diubah di Pengaturan: terapkan ke semua tab.</summary>
+    public void ApplyTerminalLook()
+    {
+        foreach (var s in Sessions) { if (s.ThemeId == null) s.PushTheme(); s.PushConfig(); }
     }
 
     public void SetAppearance(string mode)

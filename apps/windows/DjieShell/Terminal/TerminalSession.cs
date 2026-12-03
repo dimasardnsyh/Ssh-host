@@ -153,6 +153,7 @@ internal sealed class TerminalSession
     public void PushConfig() => Post(new
     {
         t = "cfg", enabled = Settings.Bool(Settings.Autocomplete, true), hostId = Host.Id, puttyMouse = Settings.Bool(Settings.PuttyMouse, true),
+        fontSize = TerminalThemes.FontSize,
         history = CommandHistory.Commands(Host.Id), common = CommonCommands,
         snippets = _model.Snippets.Select(s => new { label = s.Label, command = s.Command }).ToArray(),
         // Hanya nama user (bukan password) — halaman terminal memakainya untuk mengenali prompt sudo

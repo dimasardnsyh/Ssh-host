@@ -30,12 +30,25 @@ extension Color {
 
 private func ns(_ hex: String, _ a: CGFloat = 1) -> NSColor { NSColor(Color(hex: hex)).withAlphaComponent(a) }
 
-/// Gaya visual app: "Tenang" (default, ala app native) atau "Aurora" (gradien & glow, tema lama).
+/// Gaya visual app: "Tenang" (default, ala app native), "Elegan" (arang hangat, emas sampanye, judul serif),
+/// atau "Aurora" (gradien & glow, tema lama). Tenang & Elegan sama-sama rata tanpa glow (`Theme.calm`).
 enum ThemeStyle: String, CaseIterable, Identifiable {
-    case calm, aurora
+    case calm, elegant, aurora
     var id: String { rawValue }
-    var title: String { self == .calm ? L("Tenang") : L("Aurora") }
-    var subtitle: String { self == .calm ? L("Polos, rapi, seperti app native") : L("Gradien & cahaya, tema lama") }
+    var title: String {
+        switch self {
+        case .calm: L("Tenang")
+        case .elegant: L("Elegan")
+        case .aurora: L("Aurora")
+        }
+    }
+    var subtitle: String {
+        switch self {
+        case .calm: L("Polos, rapi, seperti app native")
+        case .elegant: L("Arang hangat, emas sampanye, judul serif")
+        case .aurora: L("Gradien & cahaya, tema lama")
+        }
+    }
     static let storageKey = "themeStyle"
 }
 
@@ -48,9 +61,16 @@ enum ThemeStyle: String, CaseIterable, Identifiable {
 }
 
 enum Theme {
-    static var calm: Bool { ThemeState.shared.style == .calm }
+    /// Tampilan rata tanpa glow (Tenang & Elegan).
+    static var calm: Bool { ThemeState.shared.style != .aurora }
+    static var elegant: Bool { ThemeState.shared.style == .elegant }
 
-    static let accent = Color(hex: "#3FD0B4")
+    static let teal = Color(hex: "#3FD0B4")
+    private static let gold = Color.adaptive(light: ns("#9A7638"), dark: ns("#C8A46A"))
+    /// Aksen: teal (Tenang/Aurora) atau emas sampanye (Elegan).
+    static var accent: Color { elegant ? gold : teal }
+    /// Desain huruf judul halaman: serif di gaya Elegan.
+    static var titleDesign: Font.Design { elegant ? .serif : .rounded }
     static let accent2 = Color(hex: "#5B9CF5")
     static let accent3 = Color(hex: "#9D7CF2")
 
@@ -66,10 +86,15 @@ enum Theme {
     private static let auroraCardHover = Color.adaptive(light: .white, dark: NSColor.white.withAlphaComponent(0.075))
     private static let calmCardHover = Color.adaptive(light: ns("#FAFAFB"), dark: ns("#24252A"))
 
-    static var bg: Color { calm ? calmBg : auroraBg }
-    static var panel: Color { calm ? calmPanel : auroraPanel }
-    static var card: Color { calm ? calmCard : auroraCard }
-    static var cardHover: Color { calm ? calmCardHover : auroraCardHover }
+    private static let elegantBg = Color.adaptive(light: ns("#F6F3EE"), dark: ns("#131211"))
+    private static let elegantPanel = Color.adaptive(light: ns("#FFFDF9"), dark: ns("#1A1917"))
+    private static let elegantCard = Color.adaptive(light: .white, dark: ns("#1F1D1A"))
+    private static let elegantCardHover = Color.adaptive(light: ns("#FBF8F2"), dark: ns("#26231F"))
+
+    static var bg: Color { elegant ? elegantBg : calm ? calmBg : auroraBg }
+    static var panel: Color { elegant ? elegantPanel : calm ? calmPanel : auroraPanel }
+    static var card: Color { elegant ? elegantCard : calm ? calmCard : auroraCard }
+    static var cardHover: Color { elegant ? elegantCardHover : calm ? calmCardHover : auroraCardHover }
     static let cardStroke = Color.adaptive(light: NSColor.black.withAlphaComponent(0.08), dark: NSColor.white.withAlphaComponent(0.08))
     static let field = Color.adaptive(light: NSColor.black.withAlphaComponent(0.04), dark: NSColor.black.withAlphaComponent(0.25))
     static let shadow = Color.adaptive(light: NSColor.black.withAlphaComponent(0.10), dark: NSColor.black.withAlphaComponent(0.40))
@@ -79,10 +104,9 @@ enum Theme {
     static let cardPalette = ["#3FD0B4", "#22C55E", "#84CC16", "#EAB308", "#F2A65A", "#F97316", "#F0616D", "#E11D48",
                               "#E879C6", "#C084FC", "#9D7CF2", "#6366F1", "#5B9CF5", "#06B6D4", "#14B8A6", "#94A3B8"]
 
-    private static let auroraGradient = LinearGradient(colors: [accent, accent2, accent3], startPoint: .topLeading, endPoint: .bottomTrailing)
-    private static let calmGradient = LinearGradient(colors: [accent, accent], startPoint: .top, endPoint: .bottom)
-    /// Gradien brand (Aurora); di gaya Tenang menjadi satu warna aksen.
-    static var brandGradient: LinearGradient { calm ? calmGradient : auroraGradient }
+    private static let auroraGradient = LinearGradient(colors: [teal, accent2, accent3], startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// Gradien brand (Aurora); di gaya Tenang/Elegan menjadi satu warna aksen.
+    static var brandGradient: LinearGradient { calm ? LinearGradient(colors: [accent, accent], startPoint: .top, endPoint: .bottom) : auroraGradient }
 }
 
 // MARK: - Tampilan (Sistem / Terang / Gelap)

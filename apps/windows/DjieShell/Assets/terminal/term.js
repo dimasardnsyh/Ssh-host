@@ -256,8 +256,9 @@
     return true;
   });
 
+  let baseFont = 13.5;
   function zoom(d) {
-    term.options.fontSize = d === 0 ? 13.5 : Math.min(28, Math.max(9, term.options.fontSize + d));
+    term.options.fontSize = d === 0 ? baseFont : Math.min(28, Math.max(9, term.options.fontSize + d));
     refit();
   }
 
@@ -308,6 +309,7 @@
         sudo.labels = m.sudoLabels || {};
         if (!ac.enabled) hide();
         mouse.putty = m.puttyMouse !== false;
+        if (m.fontSize && m.fontSize !== baseFont) { baseFont = m.fontSize; term.options.fontSize = baseFont; refit(); }
         break;
       case 'input': term.input(m.d, true); break;
       case 'paste': if (m.d) term.paste(m.d); term.focus(); break;

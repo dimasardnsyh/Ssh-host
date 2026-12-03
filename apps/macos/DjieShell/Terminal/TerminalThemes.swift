@@ -39,9 +39,20 @@ enum TerminalThemes {
                    "#7A6F5E", "#D14F4F", "#73A33C", "#CC921F", "#4A80C4", "#A865B8", "#3BA39E", "#F3EDE2"]),
     ]
 
-    /// Tanpa pilihan tema: ikut mode app (gelap → Djie Night, terang → Paper Light).
+    /// Pengaturan global (halaman Pengaturan): tema bawaan untuk host bertema "Otomatis" & ukuran font.
+    static let defaultThemeKey = "terminal.defaultTheme"
+    static let fontSizeKey = "terminal.fontSize"
+    static let fontSizes: [CGFloat] = [11, 12, 13, 14, 15, 16, 18, 20]
+    static var fontSize: CGFloat {
+        let v = UserDefaults.standard.double(forKey: fontSizeKey)
+        return v >= 9 && v <= 28 ? CGFloat(v) : 13
+    }
+
+    /// Tanpa pilihan tema per host: tema bawaan dari Pengaturan, atau ikut mode app
+    /// (gelap → Djie Night, terang → Paper Light).
     @MainActor static func def(_ id: String?) -> Def {
         if let t = all.first(where: { $0.id == id }) { return t }
+        if let g = UserDefaults.standard.string(forKey: defaultThemeKey), let t = all.first(where: { $0.id == g }) { return t }
         let dark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         return dark ? all[0] : all.first { $0.id == "paper" }!
     }
@@ -62,14 +73,22 @@ enum TerminalThemes {
     }
 
     /// JetBrains Mono + cadangan ikon Symbols Nerd Font (bawaan app) untuk prompt Oh My Posh / Starship.
-    static let terminalFont: NSFont = {
+    @MainActor static var terminalFont: NSFont {
+        let size = fontSize
+        if let f = fontCache[size] { return f }
+        _ = registerIcons
+        // Font sistem (SF Mono) mengabaikan font cadangan saat menggambar, jadi cadangannya Menlo.
+        let base = NSFont(name: "JetBrains Mono", size: size) ?? NSFont(name: "Menlo", size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+        let icons = NSFontDescriptor(fontAttributes: [.name: "SymbolsNFM"])
+        let f = NSFont(descriptor: base.fontDescriptor.addingAttributes([.cascadeList: [icons]]), size: size) ?? base
+        fontCache[size] = f
+        return f
+    }
+    @MainActor private static var fontCache: [CGFloat: NSFont] = [:]
+    private static let registerIcons: Void = {
         if let url = Bundle.main.url(forResource: "SymbolsNerdFontMono-Regular", withExtension: "ttf") {
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
-        // Font sistem (SF Mono) mengabaikan font cadangan saat menggambar, jadi cadangannya Menlo.
-        let base = NSFont(name: "JetBrains Mono", size: 13) ?? NSFont(name: "Menlo", size: 13) ?? .monospacedSystemFont(ofSize: 13, weight: .regular)
-        let icons = NSFontDescriptor(fontAttributes: [.name: "SymbolsNFM"])
-        return NSFont(descriptor: base.fontDescriptor.addingAttributes([.cascadeList: [icons]]), size: 13) ?? base
     }()
 
     private static func termColor(_ hex: String) -> SwiftTerm.Color {

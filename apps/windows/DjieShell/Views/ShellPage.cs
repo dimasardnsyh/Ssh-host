@@ -138,7 +138,8 @@ internal sealed class ShellPage : Grid
             Child = new TextBlock { Text = Config.Version, FontSize = 9.5, FontFamily = Theme.MonoFont, FontWeight = FontWeights.SemiBold, Foreground = Theme.AccentBrush }
         };
         var name = Ui.Col(1, Ui.Text("Djie Shell", 15, FontWeights.Bold), Ui.Row(5, Ui.Text("SSH Client", 10.5, fg: Theme.Text2), version));
-        var header = Ui.Columns("Auto,*,Auto", 10, logo, name, AppearanceButton());
+        var gear = Ui.IconBtn(G.Settings, L.T("Pengaturan (Ctrl+,)"), () => M.Navigate(Section.Settings));
+        var header = Ui.Columns("Auto,*,Auto", 10, logo, name, gear);
         header.Margin = new Thickness(16, 2, 10, 16);
 
         var list = Ui.Col(3);
@@ -203,38 +204,6 @@ internal sealed class ShellPage : Grid
         b.HorizontalAlignment = HorizontalAlignment.Stretch;
         b.Background = selected ? Theme.Ink(Theme.Calm ? 0.075 : 0.09) : new SolidColorBrush(Colors.Transparent);
         b.CornerRadius = new CornerRadius(Theme.Calm ? 7 : 10);
-        return b;
-    }
-
-    private Button AppearanceButton()
-    {
-        var glyph = M.Appearance switch { "light" => G.Sun, "system" => G.Contrast, _ => G.Moon };
-        var b = Ui.IconBtn(glyph, L.T("Tampilan & bahasa"), () => { });
-        var f = new MenuFlyout();
-        foreach (var (mode, title, g) in new[] { ("system", "Ikuti sistem", G.Contrast), ("light", "Terang", G.Sun), ("dark", "Gelap", G.Moon) })
-        {
-            var item = new ToggleMenuFlyoutItem { Text = L.T(title), IsChecked = M.Appearance == mode, Icon = new FontIcon { Glyph = g } };
-            item.Click += (_, _) => M.SetAppearance(mode);
-            f.Items.Add(item);
-        }
-        f.Items.Add(new MenuFlyoutSeparator());
-        var style = new MenuFlyoutSubItem { Text = L.T("Gaya tema"), Icon = new FontIcon { Glyph = G.Sparkle } };
-        foreach (var (id, title) in new[] { ("calm", "Tenang"), ("aurora", "Aurora") })
-        {
-            var item = new ToggleMenuFlyoutItem { Text = L.T(title), IsChecked = (Theme.Calm ? "calm" : "aurora") == id };
-            item.Click += (_, _) => M.SetThemeStyle(id);
-            style.Items.Add(item);
-        }
-        f.Items.Add(style);
-        var lang = new MenuFlyoutSubItem { Text = "Bahasa / Language", Icon = new FontIcon { Glyph = G.Globe } };
-        foreach (var choice in L10n.Choices)
-        {
-            var item = new ToggleMenuFlyoutItem { Text = L10n.Title(choice), IsChecked = L10n.Choice == choice };
-            item.Click += (_, _) => _ = SetLanguage(choice);
-            lang.Items.Add(item);
-        }
-        f.Items.Add(lang);
-        b.Flyout = f;
         return b;
     }
 
@@ -612,6 +581,7 @@ internal sealed class ShellPage : Grid
             Section.Logs => new LogsPage(),
             Section.Donate => new DonatePage(),
             Section.About => new AboutPage(),
+            Section.Settings => new SettingsPage(),
             _ => new AccountPage(),
         };
         _content.Children.Clear();

@@ -31,3 +31,6 @@ apps/linux/target/
 apps/linux/.flatpak-builder/
 apps/linux/build-flatpak/
 apps/ios/DjieShell/Info.plist
+
+# Disalin saat deploy website (lihat .github/workflows/pages.yml)
+site/changelog/

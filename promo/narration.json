@@ -69,6 +69,26 @@
   ],
   [
     "cta",
-    "Djie Shell. Gratis, open source. Yuk, download sekarang!"
+    "Djie Shell. Gratis dan open source, untuk Mac, Windows, dan Linux. Yuk, download sekarang!"
+  ],
+  [
+    "hook",
+    "Jam dua pagi, server mati. Panik buka lima aplikasi sekaligus? Nggak perlu lagi."
+  ],
+  [
+    "import",
+    "Pindah dari PuTTY, WinSCP, MobaXterm, atau Termius? Semua host langsung keimpor, nggak perlu input satu-satu."
+  ],
+  [
+    "more",
+    "Split terminal, broadcast, isi password sudo, edit file langsung di server, dan masih banyak lagi."
+  ],
+  [
+    "mobile",
+    "Dan sebentar lagi, Djie Shell hadir di iPhone dan Android. Server bermasalah? Buka HP, connect, beres."
+  ],
+  [
+    "donate",
+    "Djie Shell gratis selamanya. Kalau kamu suka, traktir kopi pembuatnya lewat Saweria."
   ]
 ]

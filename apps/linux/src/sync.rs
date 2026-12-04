@@ -28,6 +28,22 @@ thread_local! {
     static GENERATION: Cell<u32> = const { Cell::new(0) };
     static RUNNING: Cell<bool> = const { Cell::new(false) };
     static LABEL: RefCell<Option<(gtk::Label, gtk::Image)>> = const { RefCell::new(None) };
+    static LISTENERS: RefCell<Vec<Box<dyn Fn()>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Dipanggil setiap status sync berubah (halaman Akun).
+pub fn on_status(f: impl Fn() + 'static) {
+    LISTENERS.with(|l| l.borrow_mut().push(Box::new(f)));
+}
+
+/// Status sync saat ini: (teks, ikon, butuh login ulang, pesan error).
+pub fn status() -> (String, &'static str, bool, Option<String>) {
+    let (t, i) = status_text();
+    match STATE.with(|s| s.borrow().clone()) {
+        State::NeedsLogin => (t, i, true, None),
+        State::Failed(e) => (t, i, false, Some(e)),
+        _ => (t, i, false, None),
+    }
 }
 
 fn set_state(s: State) {
@@ -59,6 +75,7 @@ fn ago(t: Instant) -> String {
 }
 
 fn render() {
+    LISTENERS.with(|l| l.borrow().iter().for_each(|f| f()));
     LABEL.with(|l| {
         if let Some((label, icon)) = l.borrow().as_ref() {
             let (t, i) = status_text();

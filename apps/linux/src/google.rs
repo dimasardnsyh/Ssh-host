@@ -78,13 +78,12 @@ fn dec(s: &str) -> String {
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+        if bytes[i] == b'%' && i + 2 < bytes.len()
+            && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
                 out.push(v);
                 i += 3;
                 continue;
             }
-        }
         out.push(bytes[i]);
         i += 1;
     }
@@ -152,11 +151,10 @@ pub fn handle_redirect(url: &str) -> bool {
     }
     PENDING.with(|p| {
         let mut p = p.borrow_mut();
-        if p.as_ref().is_some_and(|x| q.get("state") == Some(&x.state)) {
-            if let Some(x) = p.take() {
+        if p.as_ref().is_some_and(|x| q.get("state") == Some(&x.state))
+            && let Some(x) = p.take() {
                 let _ = x.tx.send(url.to_string());
             }
-        }
     });
     true
 }
@@ -264,11 +262,10 @@ pub async fn access_token() -> Result<String, GError> {
     if let Ok(t) = std::env::var("DJIE_TEST_GOOGLE_TOKEN") {
         return Ok(t);
     }
-    if let Some((t, exp)) = ACCESS.lock().ok().and_then(|a| a.clone()) {
-        if Instant::now() < exp {
+    if let Some((t, exp)) = ACCESS.lock().ok().and_then(|a| a.clone())
+        && Instant::now() < exp {
             return Ok(t);
         }
-    }
     let refresh = load_refresh().await.ok_or(GError::NotSignedIn)?;
     let body = form(&[("client_id", CLIENT_ID), ("grant_type", "refresh_token"), ("refresh_token", &refresh)]);
     let json = rt::run(async move { post_form("https://oauth2.googleapis.com/token", body).await }).await?;

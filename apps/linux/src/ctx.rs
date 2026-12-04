@@ -10,6 +10,8 @@ use djie_core::{AuthMethod, Host, SshKey, SshTarget, Snippet, Vault};
 use crate::terminal::Session;
 
 pub type Ctx = Rc<App>;
+type Closer = Box<dyn Fn()>;
+type Veto = Rc<dyn Fn() -> bool>;
 
 pub struct App {
     pub window: adw::ApplicationWindow,
@@ -25,9 +27,9 @@ pub struct App {
     pub sessions: RefCell<Vec<Rc<Session>>>,
     refreshers: RefCell<Vec<Box<dyn Fn()>>>,
     /// Tab non-terminal (Info server, SFTP, …) dan fungsi yang dipanggil saat tab ditutup.
-    closers: RefCell<Vec<(adw::TabPage, Box<dyn Fn()>)>>,
+    closers: RefCell<Vec<(adw::TabPage, Closer)>>,
     /// Tab yang boleh menolak ditutup (mis. editor dengan perubahan belum disimpan): kembalikan `false` untuk menahan.
-    vetoes: RefCell<Vec<(adw::TabPage, Rc<dyn Fn() -> bool>)>>,
+    vetoes: RefCell<Vec<(adw::TabPage, Veto)>>,
     /// Sembunyikan alamat host (privasi saat berbagi layar).
     pub hide_addresses: Cell<bool>,
     /// Email Google dari login di layar awal (dipasang ke vault yang dibuat / dipulihkan).

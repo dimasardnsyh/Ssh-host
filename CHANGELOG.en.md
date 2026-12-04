@@ -8,6 +8,18 @@ Indonesian version: [CHANGELOG.md](CHANGELOG.md) · Latest download: [Releases](
 
 ## [Unreleased]
 
+### New
+- **🐧 Linux on par with macOS & Windows** — the Linux app now has every page the others have: Dashboard of all servers (notifications for servers down / CPU-RAM-disk full), Server Info, Manage Server (processes, systemd services, cron, logs), two-pane SFTP + remote file editor, Database (23 kinds, over an SSH tunnel, backup & restore), Docker (local or over SSH, aligned columns, Compose), split & broadcast, run a command on many servers, Port Forwarding, Known Hosts, Logs, Team, vault sync through Google Drive, autocomplete + sudo password fill, host import from PuTTY/WinSCP/MobaXterm/ssh config/CSV, categorized sidebar, open automatically with the key in the keyring (Secret Service) + auto-lock, Calm/Aurora themes, Donate, and version history (Linux)
+- **⚙️ Settings page on Linux** — the gear button in the sidebar or Ctrl+, replaces the Appearance menu: theme style with previews, light/dark/system mode, language, default terminal theme (Automatic + every theme), terminal font size (Ctrl+0 returns to it, Ctrl+= / Ctrl+− to zoom), autocomplete & command history, auto-lock, and updates. Changes apply right away to open terminal tabs (Linux)
+- **✨ Elegant theme on Linux** — warm charcoal, champagne-gold accent, serif titles; stored alongside the Calm/Aurora choice (Linux)
+- **🖥️ Local Server on Linux** — Nginx + PHP, MySQL, PostgreSQL, and MongoDB are downloaded once (portable x86_64 & aarch64 binaries) and started/stopped from the app; Apache uses the distro package (`apache2` / `httpd`) when installed; open in browser, open in Database, logs, change ports & project folder (core & Linux)
+- **👤 Account page on Linux** — Google account, Drive sync status, vault contents, link to Settings, sign out, or sign out & remove data from this computer (Linux)
+- **🔔 Automatic updates on Linux** — a notification when a new version is on GitHub Releases; when the app runs as an AppImage, **Download & install** fetches the AppImage for your architecture (x86_64/aarch64), replaces the running file, and offers a restart; otherwise it opens the download page (Linux)
+- **Oh My Posh / Starship prompt icons on Linux** — Symbols Nerd Font ships as a terminal fallback, same as Mac & Windows (Linux)
+
+### Fixed
+- **Local Server: PostgreSQL stops right away** — Stop now uses a "fast shutdown", so it no longer waits 30 seconds while a Database tab is still connected (core: macOS & Linux)
+
 ## [0.5.4] — 2026-12-03
 
 ### New

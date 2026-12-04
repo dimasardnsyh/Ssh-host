@@ -9,10 +9,10 @@ use crate::{hosts, keychain, onboarding, snippets, terminal, theme};
 /// Satu halaman sidebar: (id, judul, ikon).
 type Section = (&'static str, &'static str, &'static str);
 
-/// Kategori sidebar — sama dengan macOS & Windows (Server Lokal belum ada di Linux).
+/// Kategori sidebar — sama dengan macOS & Windows.
 const GROUPS: &[(&str, &str, &[Section])] = &[
     ("main", "Utama", &[("dashboard", "Dashboard", "preferences-system-details-symbolic"), ("hosts", "Hosts", "network-server-symbolic")]),
-    ("server", "Server", &[("server-admin", "Kelola Server", "applications-system-symbolic"), ("docker", "Docker", "package-x-generic-symbolic")]),
+    ("server", "Server", &[("server-admin", "Kelola Server", "applications-system-symbolic"), ("docker", "Docker", "package-x-generic-symbolic"), ("localserver", "Server Lokal", "network-workgroup-symbolic")]),
     ("data", "File & Data", &[("sftp", "SFTP", "folder-remote-symbolic"), ("database", "Database", "drive-multidisk-symbolic")]),
     (
         "access",
@@ -155,6 +155,7 @@ pub fn build(app: &adw::Application) {
     ctx.root.add_named(&main, Some("main"));
     onboarding::show_start(&ctx);
     install_shortcuts(app, &ctx);
+    crate::updater::check_on_launch(&ctx);
     window.present();
 }
 
@@ -200,6 +201,17 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     let sidebar_view = adw::ToolbarView::new();
     let sh = adw::HeaderBar::new();
     sh.set_show_title(false);
+    // Roda gigi → Pengaturan (Ctrl+,), orang → Akun
+    let gear = gtk::Button::builder().icon_name("emblem-system-symbolic").tooltip_text(tr!("Pengaturan (Ctrl+,)")).build();
+    gear.add_css_class("flat");
+    let c = ctx.clone();
+    gear.connect_clicked(move |_| c.show_page("settings"));
+    let account = gtk::Button::builder().icon_name("avatar-default-symbolic").tooltip_text(tr!("Akun")).build();
+    account.add_css_class("flat");
+    let c = ctx.clone();
+    account.connect_clicked(move |_| c.show_page("account"));
+    sh.pack_end(&gear);
+    sh.pack_end(&account);
     sidebar_view.add_top_bar(&sh);
     sidebar_view.set_content(Some(&sidebar_box));
 
@@ -214,11 +226,14 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
     ctx.pages.add_named(&crate::page::host_picker(ctx, &tr!("Kelola Server"), &tr!("Proses, service, cron, dan log server — tanpa hafal perintah"), "applications-system-symbolic", crate::admin::open), Some("server-admin"));
     ctx.pages.add_named(&crate::docker::build(ctx), Some("docker"));
     ctx.pages.add_named(&crate::database::build(ctx), Some("database"));
+    ctx.pages.add_named(&crate::localserver::build(ctx), Some("localserver"));
     ctx.pages.add_named(&snippets::build(ctx), Some("snippets"));
     ctx.pages.add_named(&crate::history::known_hosts(ctx), Some("known-hosts"));
     ctx.pages.add_named(&crate::history::logs(ctx), Some("logs"));
     ctx.pages.add_named(&crate::donate::build(ctx), Some("donate"));
     ctx.pages.add_named(&crate::about::build(ctx), Some("about"));
+    ctx.pages.add_named(&crate::settings::build(ctx), Some("settings"));
+    ctx.pages.add_named(&crate::account::build(ctx), Some("account"));
     let home = ctx.tabs.append_pinned(&ctx.pages);
     home.set_title(&tr!("Beranda"));
     home.set_icon(Some(&gio::ThemedIcon::new("view-grid-symbolic")));
@@ -270,125 +285,6 @@ fn build_main(ctx: &Ctx) -> gtk::Widget {
         });
     }
     header.pack_end(&info_btn);
-    // Menu terminal: autocomplete & riwayat perintah
-    let more = gtk::MenuButton::builder().icon_name("view-more-symbolic").tooltip_text(tr!("Pengaturan")).build();
-    let more_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    more_box.set_margin_top(6);
-    more_box.set_margin_bottom(6);
-    more_box.set_margin_start(6);
-    more_box.set_margin_end(6);
-    let ac_switch = gtk::CheckButton::builder().label(tr!("Saran perintah saat mengetik")).active(crate::autocomplete::enabled()).build();
-    ac_switch.connect_toggled(|c| crate::autocomplete::set_enabled(c.is_active()));
-    let clear_hist = gtk::Button::new();
-    clear_hist.add_css_class("flat");
-    let hint = gtk::Label::builder().label(tr!("Saran perintah dari riwayat, snippet, dan perintah umum")).wrap(true).max_width_chars(34).xalign(0.0).build();
-    hint.add_css_class("djie-hint");
-    // ---- Tampilan & gaya tema ----
-    let section = |text: String| {
-        let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).margin_top(4).build();
-        l.add_css_class("djie-group");
-        l
-    };
-    more_box.append(&section(tr!("Tampilan")));
-    let schemes = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    schemes.add_css_class("linked");
-    let mut first: Option<gtk::ToggleButton> = None;
-    for (id, label) in [("system", tr!("Ikuti sistem")), ("light", tr!("Terang")), ("dark", tr!("Gelap"))] {
-        let b = gtk::ToggleButton::with_label(&label);
-        b.set_hexpand(true);
-        if let Some(f) = &first {
-            b.set_group(Some(f));
-        } else {
-            first = Some(b.clone());
-        }
-        b.set_active(theme::scheme() == id);
-        b.connect_toggled(move |b| {
-            if b.is_active() {
-                theme::set_scheme(id);
-            }
-        });
-        schemes.append(&b);
-    }
-    more_box.append(&schemes);
-    more_box.append(&section(tr!("Gaya tema")));
-    let mut first_style: Option<gtk::CheckButton> = None;
-    for (st, title, sub) in [
-        (theme::Style::Calm, tr!("Tenang"), tr!("Polos, rapi, seperti app native")),
-        (theme::Style::Aurora, tr!("Aurora"), tr!("Gradien & cahaya, tema lama")),
-    ] {
-        let b = gtk::CheckButton::new();
-        let bx = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        bx.append(&gtk::Label::builder().label(title).xalign(0.0).build());
-        let s = gtk::Label::builder().label(sub).xalign(0.0).build();
-        s.add_css_class("djie-hint");
-        bx.append(&s);
-        b.set_child(Some(&bx));
-        if let Some(f) = &first_style {
-            b.set_group(Some(f));
-        } else {
-            first_style = Some(b.clone());
-        }
-        b.set_active(theme::style() == st);
-        let c = ctx.clone();
-        b.connect_toggled(move |b| {
-            if b.is_active() {
-                theme::set_style(st);
-                // Kartu host digambar ulang (rona warna host di gaya Tenang)
-                c.changed();
-            }
-        });
-        more_box.append(&b);
-    }
-    // ---- Kunci otomatis ----
-    more_box.append(&section(tr!("Kunci otomatis")));
-    let titles: Vec<String> = crate::autolock::MODES.iter().map(|m| m.title()).collect();
-    let refs: Vec<&str> = titles.iter().map(String::as_str).collect();
-    let lock_dd = gtk::DropDown::from_strings(&refs);
-    lock_dd.set_selected(crate::autolock::MODES.iter().position(|m| *m == crate::autolock::current()).unwrap_or(0) as u32);
-    {
-        let c = ctx.clone();
-        lock_dd.connect_selected_notify(move |d| {
-            if let Some(m) = crate::autolock::MODES.get(d.selected() as usize) {
-                crate::autolock::set(&c, *m);
-            }
-        });
-    }
-    more_box.append(&lock_dd);
-    let lock_hint = gtk::Label::builder().label(tr!("Tanpa ini, app langsung terbuka tanpa master password")).wrap(true).max_width_chars(34).xalign(0.0).build();
-    lock_hint.add_css_class("djie-hint");
-    more_box.append(&lock_hint);
-    let lock_now = gtk::Button::with_label(&tr!("Kunci vault sekarang"));
-    lock_now.add_css_class("flat");
-    {
-        let c = ctx.clone();
-        lock_now.connect_clicked(move |_| onboarding::lock(&c));
-    }
-    more_box.append(&lock_now);
-    more_box.append(&section(tr!("Autocomplete")));
-    more_box.append(&ac_switch);
-    more_box.append(&hint);
-    more_box.append(&clear_hist);
-    let more_pop = gtk::Popover::builder().child(&more_box).build();
-    {
-        let b = clear_hist.clone();
-        more_pop.connect_show(move |_| b.set_label(&tr!("Hapus riwayat perintah ({})", crate::autocomplete::history_count())));
-        let c = ctx.clone();
-        let p = more_pop.clone();
-        clear_hist.connect_clicked(move |_| {
-            p.popdown();
-            let d = adw::AlertDialog::new(Some(&tr!("Hapus semua riwayat perintah?")), Some(&tr!("Riwayat hanya tersimpan di komputer ini dan dipakai untuk saran autocomplete.")));
-            d.add_responses(&[("cancel", &tr!("Batal")), ("clear", &tr!("Hapus"))]);
-            d.set_response_appearance("clear", adw::ResponseAppearance::Destructive);
-            d.connect_response(None, |_, r| {
-                if r == "clear" {
-                    crate::autocomplete::clear_history();
-                }
-            });
-            d.present(Some(&c.window));
-        });
-    }
-    more.set_popover(Some(&more_pop));
-    header.pack_end(&more);
     info_btn.set_sensitive(false);
     // Tombol snippet hanya untuk tab terminal
     let b = snippet_btn.clone();
@@ -471,7 +367,26 @@ fn install_shortcuts(app: &adw::Application, ctx: &Ctx) {
     let (c, u) = (ctx.clone(), unlocked.clone());
     add("local-terminal", &["<Control><Shift>t"], Box::new(move || if u() { terminal::open_local(&c) }));
     let (c, u) = (ctx.clone(), unlocked.clone());
-    add("home", &["<Control>0"], Box::new(move || if u() { c.show_page("hosts") }));
+    // Ctrl+0: di terminal kembali ke ukuran font Pengaturan; selain itu ke daftar host.
+    add("home", &["<Control>0"], Box::new(move || {
+        if u() {
+            match terminal::active_session(&c) {
+                Some(s) => theme::apply_term_font(&s.term),
+                None => c.show_page("hosts"),
+            }
+        }
+    }));
+    let (c, u) = (ctx.clone(), unlocked.clone());
+    add("settings", &["<Control>comma"], Box::new(move || if u() { c.show_page("settings") }));
+    for (name, accels, step) in [("zoom-in", &["<Control>plus", "<Control>equal", "<Control>KP_Add"][..], 0.1), ("zoom-out", &["<Control>minus", "<Control>KP_Subtract"][..], -0.1)] {
+        let c = ctx.clone();
+        add(name, accels, Box::new(move || {
+            if let Some(s) = terminal::active_session(&c) {
+                use vte::prelude::*;
+                s.term.set_font_scale((s.term.font_scale() + step).clamp(0.5, 3.0));
+            }
+        }));
+    }
     // Klik notifikasi Dashboard
     let (c, u) = (ctx.clone(), unlocked.clone());
     add("show-dashboard", &[], Box::new(move || {
@@ -486,11 +401,10 @@ fn install_shortcuts(app: &adw::Application, ctx: &Ctx) {
     add("new-host", &["<Control><Shift>n"], Box::new(move || if u() { crate::editor::open(&c, None) }));
     let (c, u) = (ctx.clone(), unlocked.clone());
     add("close-tab", &["<Control><Shift>w"], Box::new(move || {
-        if u() {
-            if let Some(p) = c.tabs.selected_page().filter(|p| c.home.borrow().as_ref() != Some(p)) {
+        if u()
+            && let Some(p) = c.tabs.selected_page().filter(|p| c.home.borrow().as_ref() != Some(p)) {
                 c.tabs.close_page(&p);
             }
-        }
     }));
     // Ctrl+1..9 → tab terminal ke-n
     for i in 1..=9u32 {

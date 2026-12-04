@@ -180,22 +180,20 @@ pub fn open(ctx: &Ctx, existing: Option<Host>) {
     let jump_refs: Vec<&str> = jump_names.iter().map(String::as_str).collect();
     let jump = combo(&tr!("Host Chaining"), &jump_refs);
     jump.set_subtitle(&tr!("Jump host (ProxyJump)"));
-    if let Some(id) = &h.jump_host_id {
-        if let Some(i) = others.iter().position(|o| &o.id == id) {
+    if let Some(id) = &h.jump_host_id
+        && let Some(i) = others.iter().position(|o| &o.id == id) {
             jump.set_selected(i as u32 + 1);
         }
-    }
     let charset = combo("Charset", &["UTF-8", "ASCII"]);
     charset.set_selected(if h.charset.eq_ignore_ascii_case("ASCII") { 1 } else { 0 });
     let follow_app = tr!("Ikuti tampilan app");
     let mut theme_names = vec![follow_app.as_str()];
     theme_names.extend(theme::TERM_THEMES.iter().map(|t| t.name));
     let term_theme = combo(&tr!("Tema terminal"), &theme_names);
-    if let Some(id) = &h.terminal_theme {
-        if let Some(i) = theme::TERM_THEMES.iter().position(|t| t.id == id) {
+    if let Some(id) = &h.terminal_theme
+        && let Some(i) = theme::TERM_THEMES.iter().position(|t| t.id == id) {
             term_theme.set_selected(i as u32 + 1);
         }
-    }
     let env_text = h.env.iter().map(|e| format!("{}={}", e.name, e.value)).collect::<Vec<_>>().join(", ");
     let env = entry(&tr!("Environment (NAMA=nilai, pisahkan koma)"), &env_text);
     g_adv.add(&fwd);

@@ -156,7 +156,7 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     fill_targets();
     {
         let f = fill_targets.clone();
-        ctx.on_change(move || f());
+        ctx.on_change(f);
     }
     {
         let (me, hosts) = (me.clone(), hosts.clone());
@@ -192,11 +192,10 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
         // Kunci vault: putuskan koneksi server
         let m = me.clone();
         ctx.on_change(move || {
-            if m.ctx.upgrade().is_some_and(|c| c.vault().is_none()) {
-                if let Some(c) = m.client.borrow_mut().take() {
+            if m.ctx.upgrade().is_some_and(|c| c.vault().is_none())
+                && let Some(c) = m.client.borrow_mut().take() {
                     rt::runtime().spawn(async move { c.close().await });
                 }
-            }
         });
     }
     REF.with(|r| *r.borrow_mut() = Some(me));

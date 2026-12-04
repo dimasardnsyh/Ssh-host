@@ -3,6 +3,7 @@
 #[macro_use]
 mod i18n;
 mod about;
+mod account;
 mod admin;
 mod autocomplete;
 mod autolock;
@@ -14,6 +15,7 @@ mod import;
 mod remote_edit;
 mod rt;
 mod secrets;
+mod settings;
 mod run_many;
 mod sftp;
 mod server_info;
@@ -26,6 +28,7 @@ mod google;
 mod history;
 mod hosts;
 mod keychain;
+mod localserver;
 mod onboarding;
 mod page;
 mod snippets;
@@ -33,6 +36,7 @@ mod sync;
 mod team;
 mod terminal;
 mod theme;
+mod updater;
 mod window;
 
 use adw::prelude::*;
@@ -86,9 +90,13 @@ fn main() -> gtk::glib::ExitCode {
     app.connect_startup(|_| {
         gtk::Window::set_default_icon_name(config::APP_ID);
         theme::load_css();
+        theme::install_symbol_font();
     });
     // Tunnel ssh -N ikut berhenti saat app ditutup
-    app.connect_shutdown(|_| forwarding::stop_all());
+    app.connect_shutdown(|_| {
+        forwarding::stop_all();
+        localserver::stop_all();
+    });
     app.connect_activate(|app| {
         if let Some(w) = app.active_window() {
             w.present();

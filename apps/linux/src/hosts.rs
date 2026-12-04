@@ -319,8 +319,8 @@ pub fn confirm_delete(ctx: &Ctx, h: &Host) {
     d.set_default_response(Some("cancel"));
     let (c, id) = (ctx.clone(), h.id.clone());
     d.connect_response(None, move |_, r| {
-        if r == "delete" {
-            if let Some(v) = c.vault() {
+        if r == "delete"
+            && let Some(v) = c.vault() {
                 match v.delete_host(id.clone()) {
                     Ok(()) => {
                         c.toast(&tr!("Host dihapus"));
@@ -329,7 +329,6 @@ pub fn confirm_delete(ctx: &Ctx, h: &Host) {
                     Err(e) => c.error(e),
                 }
             }
-        }
     });
     d.present(Some(&ctx.window));
 }

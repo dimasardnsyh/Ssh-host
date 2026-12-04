@@ -20,14 +20,13 @@ pub fn logs(ctx: &Ctx) -> gtk::Widget {
         d.set_response_appearance("clear", adw::ResponseAppearance::Destructive);
         let c2 = c.clone();
         d.connect_response(None, move |_, r| {
-            if r == "clear" {
-                if let Some(v) = c2.vault() {
+            if r == "clear"
+                && let Some(v) = c2.vault() {
                     match v.clear_logs() {
                         Ok(()) => c2.changed(),
                         Err(e) => c2.error(e),
                     }
                 }
-            }
         });
         d.present(Some(&c.window));
     });
@@ -45,11 +44,10 @@ fn day_label(ts: i64) -> String {
         if same(&d, n) {
             return tr!("Hari ini");
         }
-        if let Ok(y) = n.add_days(-1) {
-            if same(&d, &y) {
+        if let Ok(y) = n.add_days(-1)
+            && same(&d, &y) {
                 return tr!("Kemarin");
             }
-        }
     }
     d.format("%d-%m-%Y").map(|s| s.to_string()).unwrap_or_default()
 }

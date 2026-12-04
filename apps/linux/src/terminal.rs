@@ -119,11 +119,10 @@ impl Session {
     }
 
     fn finish_log(&self, code: Option<i32>) {
-        if let Some(id) = self.log_id.borrow_mut().take() {
-            if let Some(v) = self.ctx.upgrade().and_then(|c| c.vault()) {
+        if let Some(id) = self.log_id.borrow_mut().take()
+            && let Some(v) = self.ctx.upgrade().and_then(|c| c.vault()) {
                 let _ = v.finish_log(id, code);
             }
-        }
     }
 
     /// Dipanggil saat tab ditutup.
@@ -215,7 +214,7 @@ fn build_session(ctx: &Ctx, host: Host, key: Option<SshKey>, jump: Option<Host>,
     term.set_hexpand(true);
     term.set_vexpand(true);
     term.set_scrollback_lines(10_000);
-    term.set_font(Some(&gtk::pango::FontDescription::from_string("Monospace 11")));
+    theme::apply_term_font(&term);
     term.set_mouse_autohide(true);
     term.set_allow_hyperlink(true);
     theme::apply_term_theme(&term, host.terminal_theme.as_deref());
@@ -270,11 +269,10 @@ fn build_session(ctx: &Ctx, host: Host, key: Option<SshKey>, jump: Option<Host>,
     {
         let weak = Rc::downgrade(&session);
         term.connect_contents_changed(move |_| {
-            if let Some(s) = weak.upgrade() {
-                if s.running.get() {
+            if let Some(s) = weak.upgrade()
+                && s.running.get() {
                     s.first_data();
                 }
-            }
         });
     }
     {
@@ -295,11 +293,10 @@ fn build_session(ctx: &Ctx, host: Host, key: Option<SshKey>, jump: Option<Host>,
             if s.split.get() {
                 return;
             }
-            if let (Some(title), Some(page)) = (t.window_title(), s.page()) {
-                if !title.is_empty() {
+            if let (Some(title), Some(page)) = (t.window_title(), s.page())
+                && !title.is_empty() {
                     page.set_title(&title);
                 }
-            }
         });
     }
     install_menu(&term);
@@ -561,8 +558,8 @@ impl SshCommand {
         }
         // Proxy SOCKS5/HTTP: app ini sendiri jadi ProxyCommand (lihat main.rs).
         // Login proxy lewat environment, bukan argumen (tidak terlihat di `ps`).
-        if jump.is_none() {
-            if let Some(p) = host.proxy.as_ref().filter(|p| !p.host.is_empty()) {
+        if jump.is_none()
+            && let Some(p) = host.proxy.as_ref().filter(|p| !p.host.is_empty()) {
                 let kind = if p.kind == ProxyKind::Http { "http" } else { "socks5" };
                 args.push("-o".into());
                 args.push(format!("ProxyCommand={} --djie-proxy {kind} {} {} %h %p", self_command(), p.host, p.port));
@@ -573,7 +570,6 @@ impl SshCommand {
                     env.push(format!("DJIE_PROXY_PASS={pw}"));
                 }
             }
-        }
 
         let mut secret: Option<String> = None;
         match host.auth {
@@ -583,8 +579,8 @@ impl SshCommand {
                 args.push("PreferredAuthentications=password,keyboard-interactive,publickey".into());
             }
             AuthMethod::Key => {
-                if let Some(k) = key {
-                    if let Some(file) = write_key(k) {
+                if let Some(k) = key
+                    && let Some(file) = write_key(k) {
                         args.push("-i".into());
                         args.push(file.to_string_lossy().into_owned());
                         args.push("-o".into());
@@ -592,7 +588,6 @@ impl SshCommand {
                         temp_files.push(file);
                         secret = k.passphrase.clone();
                     }
-                }
             }
             AuthMethod::Agent => {}
         }
@@ -603,8 +598,8 @@ impl SshCommand {
         args.push(host.hostname.clone());
 
         // Password / passphrase dikirim lewat helper askpass, bukan argumen.
-        if let Some(s) = secret.filter(|s| !s.is_empty()) {
-            if let Some(askpass) = askpass_script() {
+        if let Some(s) = secret.filter(|s| !s.is_empty())
+            && let Some(askpass) = askpass_script() {
                 env.push(format!("SSH_ASKPASS={}", askpass.display()));
                 env.push("SSH_ASKPASS_REQUIRE=force".into());
                 if std::env::var("DISPLAY").is_err() {
@@ -612,7 +607,6 @@ impl SshCommand {
                 }
                 env.push(format!("DJIE_SECRET={s}"));
             }
-        }
         SshCommand { args, env, temp_files }
     }
 }

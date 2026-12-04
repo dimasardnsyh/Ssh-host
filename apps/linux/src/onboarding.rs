@@ -23,12 +23,11 @@ pub fn show_start(ctx: &Ctx) {
     if let Ok(email) = std::env::var("DJIE_TEST_RESTORE") {
         let c = ctx.clone();
         glib::spawn_future_local(async move {
-            if let Ok(Some(id)) = crate::google::find_vault().await {
-                if let Ok(blob) = crate::google::download(id).await {
+            if let Ok(Some(id)) = crate::google::find_vault().await
+                && let Ok(blob) = crate::google::download(id).await {
                     *c.pending_email.borrow_mut() = Some(email);
                     show_restore(&c, blob);
                 }
-            }
         });
         return show_welcome(ctx);
     }
@@ -39,11 +38,10 @@ pub fn show_start(ctx: &Ctx) {
     // Buka otomatis dengan kunci di keyring (kecuali "Setiap app dibuka")
     let c = ctx.clone();
     glib::spawn_future_local(async move {
-        if let Some(v) = crate::autolock::try_auto_unlock().await {
-            if c.vault().is_none() {
+        if let Some(v) = crate::autolock::try_auto_unlock().await
+            && c.vault().is_none() {
                 finish(&c, v);
             }
-        }
     });
 }
 
@@ -54,15 +52,14 @@ fn demo(ctx: &Ctx) {
     // DJIE_DEMO_VAULT=path : vault demo tetap (dibuka ulang bila sudah ada), mis. untuk tes Tim dua akun
     let fixed = std::env::var("DJIE_DEMO_VAULT").ok();
     let path = fixed.clone().map(std::path::PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join(format!("djie-demo-{}.djie", std::process::id())));
-    if fixed.is_some() && path.exists() {
-        if let Ok(v) = Vault::unlock(path.to_string_lossy().into_owned(), "demo-password".into()) {
+    if fixed.is_some() && path.exists()
+        && let Ok(v) = Vault::unlock(path.to_string_lossy().into_owned(), "demo-password".into()) {
             finish(ctx, v);
             if let Ok(page) = std::env::var("DJIE_DEMO_PAGE") {
                 ctx.show_page(&page);
             }
             return;
         }
-    }
     let Ok(v) = Vault::create(path.to_string_lossy().into_owned(), "demo-password".into()) else { return show_welcome(ctx) };
     let samples: [(&str, &str, Option<&str>, &str, &str); 5] = [
         ("prod-api", "10.0.1.10", Some("Production"), "#3FD0B4", "deploy"),

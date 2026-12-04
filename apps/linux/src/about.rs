@@ -233,27 +233,25 @@ pub fn md_to_pango(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 16);
     let mut rest = s;
     while !rest.is_empty() {
-        if let Some(after) = rest.strip_prefix("**") {
-            if let Some(end) = after.find("**") {
+        if let Some(after) = rest.strip_prefix("**")
+            && let Some(end) = after.find("**") {
                 out.push_str("<b>");
                 out.push_str(&md_to_pango(&after[..end]));
                 out.push_str("</b>");
                 rest = &after[end + 2..];
                 continue;
             }
-        }
-        if let Some(after) = rest.strip_prefix('`') {
-            if let Some(end) = after.find('`') {
+        if let Some(after) = rest.strip_prefix('`')
+            && let Some(end) = after.find('`') {
                 out.push_str("<tt>");
                 out.push_str(&esc(&after[..end]));
                 out.push_str("</tt>");
                 rest = &after[end + 1..];
                 continue;
             }
-        }
-        if let Some(after) = rest.strip_prefix('[') {
-            if let Some(close) = after.find("](") {
-                if let Some(end) = after[close + 2..].find(')') {
+        if let Some(after) = rest.strip_prefix('[')
+            && let Some(close) = after.find("](")
+                && let Some(end) = after[close + 2..].find(')') {
                     let label = &after[..close];
                     let url = &after[close + 2..close + 2 + end];
                     if !label.contains('[') && !url.contains(char::is_whitespace) {
@@ -262,8 +260,6 @@ pub fn md_to_pango(s: &str) -> String {
                         continue;
                     }
                 }
-            }
-        }
         // Salin sampai penanda berikutnya
         let first = rest.chars().next().map(char::len_utf8).unwrap_or(1);
         let next = rest[first..].find(['*', '`', '[']).map(|i| i + first).unwrap_or(rest.len());

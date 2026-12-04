@@ -133,6 +133,9 @@ struct Suggestion {
     kind: u8, // 0 riwayat, 1 snippet, 2 perintah umum
 }
 
+/// Mengembalikan (user, password) tersimpan untuk host.
+pub type SecretFn = Box<dyn Fn() -> Option<(String, String)>>;
+
 pub struct Autocomplete {
     host_id: String,
     term: vte::Terminal,
@@ -150,7 +153,7 @@ pub struct Autocomplete {
     sudo_box: gtk::Box,
     sudo_label: gtk::Label,
     /// (user, password) tersimpan untuk host ini; None = tidak ada.
-    pub secret: RefCell<Box<dyn Fn() -> Option<(String, String)>>>,
+    pub secret: RefCell<SecretFn>,
     pub snippets: RefCell<Box<dyn Fn() -> Vec<djie_core::Snippet>>>,
 }
 
@@ -216,11 +219,10 @@ impl Autocomplete {
         {
             let w = Rc::downgrade(&me);
             term.connect_commit(move |_, text, _| {
-                if let Some(m) = w.upgrade() {
-                    if !SENDING_SECRET.with(Cell::get) {
+                if let Some(m) = w.upgrade()
+                    && !SENDING_SECRET.with(Cell::get) {
                         m.consume(text);
                     }
-                }
             });
         }
         {
@@ -244,11 +246,10 @@ impl Autocomplete {
         term.add_controller(keys);
         let w = Rc::downgrade(&me);
         term.connect_has_focus_notify(move |t| {
-            if !t.has_focus() {
-                if let Some(m) = w.upgrade() {
+            if !t.has_focus()
+                && let Some(m) = w.upgrade() {
                     m.popover.popdown();
                 }
-            }
         });
         me
     }
@@ -341,11 +342,10 @@ impl Autocomplete {
         self.pending.set(n);
         let w = Rc::downgrade(self);
         glib::timeout_add_local_once(Duration::from_millis(70), move || {
-            if let Some(m) = w.upgrade() {
-                if m.pending.get() == n {
+            if let Some(m) = w.upgrade()
+                && m.pending.get() == n {
                     m.refresh();
                 }
-            }
         });
     }
 

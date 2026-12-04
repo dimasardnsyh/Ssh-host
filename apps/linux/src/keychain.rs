@@ -95,14 +95,13 @@ fn delete_dialog(ctx: &Ctx, k: &SshKey, used: usize) {
     d.set_response_appearance("delete", adw::ResponseAppearance::Destructive);
     let (c, id) = (ctx.clone(), k.id.clone());
     d.connect_response(None, move |_, r| {
-        if r == "delete" {
-            if let Some(v) = c.vault() {
+        if r == "delete"
+            && let Some(v) = c.vault() {
                 match v.delete_key(id.clone()) {
                     Ok(()) => c.changed(),
                     Err(e) => c.error(e),
                 }
             }
-        }
     });
     d.present(Some(&ctx.window));
 }
@@ -118,14 +117,13 @@ fn rename_dialog(ctx: &Ctx, k: &SshKey) {
     let (c, id) = (ctx.clone(), k.id.clone());
     d.connect_response(None, move |_, r| {
         let name = e.text().trim().to_string();
-        if r == "ok" && !name.is_empty() {
-            if let Some(v) = c.vault() {
+        if r == "ok" && !name.is_empty()
+            && let Some(v) = c.vault() {
                 match v.rename_key(id.clone(), name) {
                     Ok(()) => c.changed(),
                     Err(e) => c.error(e),
                 }
             }
-        }
     });
     d.present(Some(&ctx.window));
     e2.grab_focus();
@@ -220,11 +218,10 @@ fn import_dialog(ctx: &Ctx) {
                     match std::fs::read_to_string(&path) {
                         Ok(s) => {
                             text.buffer().set_text(&s);
-                            if label.text().is_empty() {
-                                if let Some(n) = path.file_name() {
+                            if label.text().is_empty()
+                                && let Some(n) = path.file_name() {
                                     label.set_text(&n.to_string_lossy());
                                 }
-                            }
                         }
                         Err(e) => text.buffer().set_text(&format!("# {e}")),
                     }

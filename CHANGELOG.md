@@ -8,6 +8,18 @@ Versi bahasa Inggris: [CHANGELOG.en.md](CHANGELOG.en.md) · Download versi terba
 
 ## [Unreleased]
 
+### Baru
+- **🐧 Linux setara macOS & Windows** — app Linux kini punya semua halaman yang sama: Dashboard semua server (notifikasi server mati/CPU-RAM-disk penuh), Info Server, Kelola Server (proses, service systemd, cron, log), SFTP dua panel + editor file remote, Database (23 jenis, lewat tunnel SSH, backup & restore), Docker (lokal atau lewat SSH, kolom rapi, Compose), split & broadcast, jalankan perintah di banyak server, Port Forwarding, Known Hosts, Logs, Tim, sync vault lewat Google Drive, autocomplete + isi password sudo, impor host dari PuTTY/WinSCP/MobaXterm/ssh config/CSV, menu berkategori, buka otomatis dengan kunci di keyring (Secret Service) + kunci otomatis, tema Tenang/Aurora, Donasi, dan riwayat versi (Linux)
+- **⚙️ Halaman Pengaturan di Linux** — tombol roda gigi di sidebar atau Ctrl+, menggantikan menu Tampilan: gaya tema dengan pratinjau, mode terang/gelap/sistem, bahasa, tema terminal bawaan (Otomatis + semua tema), ukuran font terminal (Ctrl+0 kembali ke ukuran ini, Ctrl+= / Ctrl+− untuk zoom), autocomplete & riwayat perintah, kunci otomatis, dan pembaruan. Perubahan langsung berlaku di tab terminal yang terbuka (Linux)
+- **✨ Tema Elegan di Linux** — arang hangat, aksen emas sampanye, judul serif; disimpan bersama pilihan Tenang/Aurora (Linux)
+- **🖥️ Server Lokal di Linux** — Nginx + PHP, MySQL, PostgreSQL, dan MongoDB diunduh sekali (binari portabel x86_64 & aarch64) lalu dinyalakan/dihentikan dari app; Apache memakai paket distro (`apache2` / `httpd`) bila terpasang; buka di browser, buka di Database, log, ganti port & folder proyek (core & Linux)
+- **👤 Halaman Akun di Linux** — akun Google, status sync Drive, isi vault, tautan ke Pengaturan, keluar, atau keluar & hapus data dari komputer ini (Linux)
+- **🔔 Pembaruan otomatis di Linux** — pemberitahuan saat versi baru ada di GitHub Releases; bila app berjalan sebagai AppImage, **Unduh & pasang** mengambil AppImage sesuai arsitektur (x86_64/aarch64), menggantikan file yang sedang berjalan, lalu menawarkan mulai ulang; selain itu membuka halaman unduhan (Linux)
+- **Ikon prompt Oh My Posh / Starship di Linux** — Symbols Nerd Font ikut dibawa sebagai cadangan di terminal, sama seperti Mac & Windows (Linux)
+
+### Diperbaiki
+- **Server Lokal: PostgreSQL berhenti seketika** — Stop kini memakai "fast shutdown" sehingga tidak menunggu 30 detik saat tab Database masih tersambung (core: macOS & Linux)
+
 ## [0.5.4] — 2026-12-03
 
 ### Baru

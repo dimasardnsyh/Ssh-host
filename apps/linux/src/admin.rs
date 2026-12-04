@@ -226,7 +226,7 @@ impl Admin {
                 glib::timeout_future(Duration::from_secs(2)).await;
                 tick += 1;
                 let page = me.stack.visible_child_name().map(|s| s.to_string()).unwrap_or_default();
-                if page == "proc" && tick % 2 == 0 {
+                if page == "proc" && tick.is_multiple_of(2) {
                     me.load_processes();
                 }
                 if page == "log" && me.log_follow.is_active() {

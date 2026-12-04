@@ -64,6 +64,11 @@ pub fn set(ctx: &Ctx, m: Mode) {
 
 // ---- Kunci vault di keyring ----
 
+/// Hapus kunci vault tersimpan (keluar & hapus data dari komputer ini).
+pub async fn forget() {
+    secrets::delete(KEY_KIND).await;
+}
+
 /// Simpan kunci vault yang baru dibuka (dipanggil setiap vault dibuat / dibuka / dipulihkan).
 pub fn remember(vault: &Arc<Vault>) {
     let key = vault.export_key();

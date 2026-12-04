@@ -70,6 +70,13 @@ const CSS: &str = r#"
 .djie-swatch { padding: 2px; min-width: 22px; min-height: 22px; border-radius: 99px; border: 2px solid transparent; }
 .djie-swatch:checked { border-color: @view_fg_color; background: transparent; }
 vte-terminal { padding: 6px 10px; }
+.djie-comp { padding: 8px 12px; border-radius: 10px; background: alpha(@view_fg_color, .045); }
+.djie-running { border-color: alpha(#4ADE80, .45); }
+.djie-style-card { padding: 8px; border-radius: 14px; border: 2px solid alpha(@view_fg_color, .08); background: transparent; }
+.djie-style-card:checked { border-color: @accent_bg_color; background: alpha(@accent_bg_color, .06); }
+.djie-term-swatch { padding: 4px; border-radius: 10px; border: 2px solid transparent; background: transparent; }
+.djie-term-swatch:checked { border-color: @accent_bg_color; }
+.djie-big-avatar { font-size: 26px; font-weight: 800; }
 "#;
 
 pub fn load_css() {
@@ -174,12 +181,79 @@ pub const TERM_THEMES: [TermTheme; 7] = [
                "#7A6F5E", "#D14F4F", "#73A33C", "#CC921F", "#4A80C4", "#A865B8", "#3BA39E", "#F3EDE2"] },
 ];
 
-/// Tanpa pilihan tema: ikut mode app (gelap → Djie Night, terang → Paper Light).
+/// Host tanpa tema sendiri memakai tema terminal bawaan (Pengaturan); "Otomatis" ikut mode app
+/// (gelap → Djie Night, terang → Paper Light) — sama dengan Mac/Windows.
 pub fn term_theme(id: Option<&str>) -> &'static TermTheme {
+    let fallback = default_term_theme();
+    let id = id.filter(|i| !i.is_empty()).or(fallback.as_deref());
     if let Some(t) = TERM_THEMES.iter().find(|t| Some(t.id) == id) {
         return t;
     }
     if adw::StyleManager::default().is_dark() { &TERM_THEMES[0] } else { &TERM_THEMES[5] }
+}
+
+fn term_theme_path() -> std::path::PathBuf {
+    crate::config::data_dir().join("terminalTheme")
+}
+
+/// Tema terminal bawaan; `None` = Otomatis (ikut mode).
+pub fn default_term_theme() -> Option<String> {
+    let s = std::fs::read_to_string(term_theme_path()).unwrap_or_default().trim().to_string();
+    TERM_THEMES.iter().any(|t| t.id == s).then_some(s)
+}
+
+pub fn set_default_term_theme(id: Option<&str>) {
+    let _ = std::fs::write(term_theme_path(), id.unwrap_or(""));
+}
+
+/// Ukuran font terminal (px) — sama dengan pilihan di Mac/Windows.
+pub const FONT_SIZES: [f64; 9] = [11.0, 12.0, 13.0, 13.5, 14.0, 15.0, 16.0, 18.0, 20.0];
+pub const DEFAULT_FONT_SIZE: f64 = 13.5;
+
+fn font_size_path() -> std::path::PathBuf {
+    crate::config::data_dir().join("terminalFontSize")
+}
+
+pub fn term_font_size() -> f64 {
+    std::fs::read_to_string(font_size_path()).ok().and_then(|s| s.trim().parse::<f64>().ok()).filter(|v| (8.0..=40.0).contains(v)).unwrap_or(DEFAULT_FONT_SIZE)
+}
+
+pub fn set_term_font_size(v: f64) {
+    let _ = std::fs::write(font_size_path(), format!("{v}"));
+}
+
+/// Ikon Nerd Font (Oh My Posh / Starship / Powerlevel) sebagai cadangan, sama dengan Mac/Windows.
+const SYMBOLS_FONT: &[u8] = include_bytes!("../../../fonts/SymbolsNerdFontMono-Regular.ttf");
+
+#[link(name = "fontconfig")]
+unsafe extern "C" {
+    fn FcConfigAppFontAddFile(config: *mut std::ffi::c_void, file: *const std::ffi::c_char) -> std::ffi::c_int;
+}
+
+/// Daftarkan font ikon bawaan app ke fontconfig (sekali, sebelum terminal pertama dibuat).
+pub fn install_symbol_font() {
+    let path = crate::config::data_dir().join("fonts").join("SymbolsNerdFontMono-Regular.ttf");
+    if std::fs::metadata(&path).map(|m| m.len() as usize).ok() != Some(SYMBOLS_FONT.len()) {
+        let _ = std::fs::create_dir_all(path.parent().unwrap_or(&path));
+        if std::fs::write(&path, SYMBOLS_FONT).is_err() {
+            return;
+        }
+    }
+    use std::os::unix::ffi::OsStrExt;
+    if let Ok(c) = std::ffi::CString::new(path.as_os_str().as_bytes()) {
+        unsafe {
+            FcConfigAppFontAddFile(std::ptr::null_mut(), c.as_ptr());
+        }
+    }
+}
+
+/// Pasang font terminal sesuai Pengaturan dan kembalikan zoom ke 100% (Ctrl+0).
+pub fn apply_term_font(term: &vte::Terminal) {
+    use vte::prelude::*;
+    let mut f = gtk::pango::FontDescription::from_string("Monospace, Symbols Nerd Font Mono");
+    f.set_absolute_size(term_font_size() * gtk::pango::SCALE as f64);
+    term.set_font(Some(&f));
+    term.set_font_scale(1.0);
 }
 
 pub fn apply_term_theme(term: &vte::Terminal, id: Option<&str>) {
@@ -194,12 +268,25 @@ pub fn apply_term_theme(term: &vte::Terminal, id: Option<&str>) {
     term.set_color_highlight(Some(&sel));
 }
 
-// ---- Gaya tema: "Tenang" (default) & "Aurora" (tema lama), sama dengan macOS ----
+// ---- Gaya tema: "Tenang" (default), "Elegan" & "Aurora" (tema lama), sama dengan macOS ----
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Style {
     Calm,
+    Elegant,
     Aurora,
+}
+
+impl Style {
+    pub const ALL: [Style; 3] = [Style::Calm, Style::Elegant, Style::Aurora];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Style::Calm => "calm",
+            Style::Elegant => "elegant",
+            Style::Aurora => "aurora",
+        }
+    }
 }
 
 fn style_path() -> std::path::PathBuf {
@@ -207,11 +294,15 @@ fn style_path() -> std::path::PathBuf {
 }
 
 pub fn style() -> Style {
-    if std::fs::read_to_string(style_path()).unwrap_or_default().trim() == "aurora" { Style::Aurora } else { Style::Calm }
+    match std::fs::read_to_string(style_path()).unwrap_or_default().trim() {
+        "aurora" => Style::Aurora,
+        "elegant" => Style::Elegant,
+        _ => Style::Calm,
+    }
 }
 
 pub fn set_style(s: Style) {
-    let _ = std::fs::write(style_path(), if s == Style::Aurora { "aurora" } else { "calm" });
+    let _ = std::fs::write(style_path(), s.id());
     apply_style();
 }
 
@@ -259,6 +350,9 @@ pub const SECTION_COLORS: &[(&str, &str)] = &[
     ("logs", "#14B8A6"),
     ("donate", "#EC4899"),
     ("about", "#94A3B8"),
+    ("localserver", "#10B981"),
+    ("account", "#3B82F6"),
+    ("settings", "#64748B"),
 ];
 
 fn style_css(style: Style, dark: bool) -> String {
@@ -276,6 +370,18 @@ fn style_css(style: Style, dark: bool) -> String {
             "@define-color window_bg_color #0B0E13; @define-color view_bg_color #0B0E13; @define-color headerbar_bg_color #0B0E13;
              @define-color sidebar_bg_color #0F131A; @define-color card_bg_color alpha(white, .045); @define-color popover_bg_color #141922; @define-color dialog_bg_color #141922;",
         ),
+        (Style::Elegant, true) => css.push_str(
+            "@define-color window_bg_color #131211; @define-color view_bg_color #131211; @define-color headerbar_bg_color #131211;
+             @define-color sidebar_bg_color #1A1917; @define-color card_bg_color #1F1D1A; @define-color popover_bg_color #1F1D1A; @define-color dialog_bg_color #1F1D1A;
+             @define-color djie_hover #26231F; @define-color djie_gold #C8A46A;
+             @define-color accent_color #C8A46A; @define-color accent_bg_color #C8A46A; @define-color accent_fg_color #131211;",
+        ),
+        (Style::Elegant, false) => css.push_str(
+            "@define-color window_bg_color #F6F3EE; @define-color view_bg_color #F6F3EE; @define-color headerbar_bg_color #F6F3EE;
+             @define-color sidebar_bg_color #FFFDF9; @define-color card_bg_color #FFFFFF; @define-color popover_bg_color #FFFFFF; @define-color dialog_bg_color #FFFFFF;
+             @define-color djie_hover #FBF8F2; @define-color djie_gold #9A7638;
+             @define-color accent_color #9A7638; @define-color accent_bg_color #9A7638; @define-color accent_fg_color #FFFFFF;",
+        ),
         (Style::Aurora, false) => css.push_str(
             "@define-color window_bg_color #F4F6F9; @define-color view_bg_color #F4F6F9; @define-color headerbar_bg_color #F4F6F9;
              @define-color sidebar_bg_color #FBFCFD; @define-color card_bg_color #FFFFFF; @define-color popover_bg_color #FFFFFF; @define-color dialog_bg_color #FFFFFF;",
@@ -290,6 +396,20 @@ fn style_css(style: Style, dark: bool) -> String {
             .djie-sidebar row:selected { background: alpha(#3FD0B4, .14); }
             .djie-sidebar row:selected image { color: #3FD0B4; }
             button.suggested-action { box-shadow: none; }
+            ",
+        ),
+        Style::Elegant => css.push_str(
+            "
+            .djie-card { background: @card_bg_color; border: 1px solid alpha(@djie_gold, .16); box-shadow: none; }
+            .djie-card:hover { background: @djie_hover; border-color: alpha(@djie_gold, .55); }
+            .djie-sidebar row image { color: alpha(@window_fg_color, .7); }
+            .djie-sidebar row:selected { background: alpha(@djie_gold, .14); }
+            .djie-sidebar row:selected image, .djie-sidebar row:selected label { color: @djie_gold; }
+            .djie-title, .djie-hero, .djie-section-title, .djie-brand, .title-1, .title-2, .title-3, .title-4 { font-family: \"Playfair Display\", \"DejaVu Serif\", \"Noto Serif\", serif; font-weight: 600; }
+            .djie-kicker, .djie-group { color: @djie_gold; }
+            .djie-chip.online { color: @djie_gold; background: alpha(@djie_gold, .14); }
+            button.suggested-action { box-shadow: none; }
+            .djie-running { border-color: alpha(@djie_gold, .6); }
             ",
         ),
         Style::Aurora => {

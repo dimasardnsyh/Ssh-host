@@ -130,7 +130,7 @@ fn poll() -> bool {
                     if let Some(mut s) = tun.child.stderr.take() {
                         let _ = s.read_to_string(&mut err);
                     }
-                    let msg = err.lines().filter(|l| !l.trim().is_empty()).last().unwrap_or("").to_string();
+                    let msg = err.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("").to_string();
                     let tun = t.remove(&id)?;
                     for p in tun.temp {
                         let _ = std::fs::remove_file(p);

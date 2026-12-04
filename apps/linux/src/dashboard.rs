@@ -660,13 +660,12 @@ fn start_tile(dash: &Rc<Dash>, t: &Rc<Tile>) {
 fn add_sample(d: &Rc<Dash>, t: &Rc<Tile>, s: ServerSample) {
     let now = Instant::now();
     let (mut rx, mut tx) = (0.0, 0.0);
-    if let Some((p, at)) = t.prev.borrow().as_ref() {
-        if s.net_rx_bytes >= p.net_rx_bytes && s.net_tx_bytes >= p.net_tx_bytes {
+    if let Some((p, at)) = t.prev.borrow().as_ref()
+        && s.net_rx_bytes >= p.net_rx_bytes && s.net_tx_bytes >= p.net_tx_bytes {
             let dt = now.duration_since(*at).as_secs_f64().max(0.5);
             rx = (s.net_rx_bytes - p.net_rx_bytes) as f64 / dt;
             tx = (s.net_tx_bytes - p.net_tx_bytes) as f64 / dt;
         }
-    }
     *t.prev.borrow_mut() = Some((s.clone(), now));
     let title = ctx::host_title(&t.host);
     if t.offline() && t.was_online.get() {

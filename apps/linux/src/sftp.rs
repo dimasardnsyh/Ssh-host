@@ -376,12 +376,11 @@ fn install_context_menu(me: &Rc<Sftp>, pane: &Rc<Pane>, holder: &gtk::Box) {
     let (list, pop2) = (pane.list.clone(), pop.clone());
     click.connect_pressed(move |_, _, x, y| {
         // Klik kanan memilih baris di bawah kursor bila belum terpilih
-        if let Some(row) = list.row_at_y(y as i32) {
-            if !row.is_selected() {
+        if let Some(row) = list.row_at_y(y as i32)
+            && !row.is_selected() {
                 list.unselect_all();
                 list.select_row(Some(&row));
             }
-        }
         pop2.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
         pop2.popup();
     });

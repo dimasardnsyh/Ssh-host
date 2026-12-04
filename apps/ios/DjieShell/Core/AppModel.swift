@@ -72,6 +72,8 @@ final class AppModel {
     /// Tumpukan navigasi tab Hosts.
     var routes: [Route] = []
     var toast: String?
+    /// Tab yang aktif (bisa dipindah dari menu Pengaturan).
+    var selectedTab = 0
 
     /// Email Google yang terhubung ke vault (nil = tanpa akun).
     var accountEmail: String?
@@ -89,7 +91,9 @@ final class AppModel {
     init() {
         Config.prepareEnvironment()
         phase = vaultExists(path: Config.vaultPath) ? .locked : .welcome
+        if phase == .locked { autoUnlock() }
         #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-DjieDemoList") { UserDefaults.standard.set(false, forKey: "hosts.dashboard") }
         if ProcessInfo.processInfo.arguments.contains("-DjieDemo") { loadDemo() }
         #endif
     }
@@ -234,6 +238,35 @@ final class AppModel {
         let path = Config.vaultPath
         let v = try await Task.detached { try Vault.unlockWithKey(path: path, key: key) }.value
         open(v)
+    }
+
+    /// Buka vault tanpa password saat app dibuka (kunci di Keychain iPhone ini), kecuali pengguna memilih
+    /// "Kunci otomatis: setiap app dibuka". Bila gagal, layar kunci biasa tetap tampil.
+    private func autoUnlock() {
+        guard !ProcessInfo.processInfo.arguments.contains("-DjieDemo"),
+              AutoLock.current != .launch, let key = BiometricUnlock.retrieveSilently() else { return }
+        let path = Config.vaultPath
+        Task {
+            if let v = try? await Task.detached(operation: { try Vault.unlockWithKey(path: path, key: key) }).value {
+                open(v)
+            }
+        }
+    }
+
+    @ObservationIgnored private var backgroundedAt: Date?
+
+    /// App ke latar belakang / kembali: terapkan pilihan "Kunci otomatis".
+    func scene(active: Bool) {
+        guard phase == .main else { return }
+        if !active {
+            backgroundedAt = Date()
+            if AutoLock.current == .background { lock() }
+            return
+        }
+        if AutoLock.current == .idle15, let t = backgroundedAt, Date().timeIntervalSince(t) > 15 * 60 {
+            lock()
+        }
+        backgroundedAt = nil
     }
 
     func lock() {

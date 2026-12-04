@@ -143,8 +143,8 @@ internal sealed class HostsPage : PageBase
         {
             Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.28),
             Background = selected ? Theme.BrandGradient : Theme.TintGradient(h.Color),
-            BorderBrush = Theme.Brush("#FFFFFF", 0.25), BorderThickness = new Thickness(1),
-            Child = new FontIcon { Glyph = selected ? G.Check : h.IsTeam() ? G.People : G.Server, FontSize = size * 0.38, Foreground = Theme.Brush("#000000", 0.72) }
+            BorderBrush = Theme.Brush("#FFFFFF", Theme.Calm ? 0 : 0.25), BorderThickness = new Thickness(Theme.Calm ? 0 : 1),
+            Child = new FontIcon { Glyph = selected ? G.Check : h.IsTeam() ? G.People : G.Server, FontSize = size * 0.38, Foreground = selected ? Theme.Brush("#000000", 0.72) : Theme.TintFg(h.Color, true) }
         };
         var icon = new Grid { Width = size, Height = size, Children = { iconBox } };
         if (live)

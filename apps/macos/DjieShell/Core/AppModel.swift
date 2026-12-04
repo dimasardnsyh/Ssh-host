@@ -10,9 +10,17 @@ enum Phase: Equatable {
 }
 
 enum Section: String, CaseIterable, Identifiable {
-    case hosts, dashboard, serverAdmin, team, keychain, forwarding, sftp, database, localServer, docker, snippets, knownHosts, logs, donate, about, account
+    case hosts, dashboard, serverAdmin, team, keychain, forwarding, sftp, database, localServer, docker, snippets, knownHosts, logs, donate, about, account, settings
     var id: String { rawValue }
-    static let main: [Section] = [.dashboard, .hosts, .serverAdmin, .team, .keychain, .forwarding, .sftp, .database, .localServer, .docker, .snippets, .knownHosts, .logs]
+    /// Menu sidebar per kategori (judul ditampilkan lewat L()).
+    static let groups: [(id: String, title: String, items: [Section])] = [
+        ("main", "Utama", [.dashboard, .hosts]),
+        ("server", "Server", [.serverAdmin, .docker, .localServer]),
+        ("data", "File & Data", [.sftp, .database]),
+        ("access", "Akses & Jaringan", [.keychain, .knownHosts, .forwarding, .team]),
+        ("tools", "Alat", [.snippets, .logs, .settings]),
+    ]
+    static let main: [Section] = groups.flatMap(\.items)
     static let community: [Section] = [.donate, .about]
     var title: String {
         switch self {
@@ -32,6 +40,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .donate: L("Donasi")
         case .about: L("Tentang")
         case .account: L("Akun")
+        case .settings: L("Pengaturan")
         }
     }
     var icon: String {
@@ -52,6 +61,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .donate: "heart.fill"
         case .about: "info.circle.fill"
         case .account: "person.crop.circle.fill"
+        case .settings: "gearshape.fill"
         }
     }
 }
@@ -89,6 +99,8 @@ final class AppModel {
 
     // Sesi terminal
     var sessions: [TerminalSession] = []
+    /// Naik setiap tampilan terminal global berubah, supaya panel terminal menggambar ulang.
+    var terminalLook = 0
     var activeSessionID: UUID? { didSet { syncServerStats() } }
     /// Panel Info server (spesifikasi & grafik) untuk host di tab aktif.
     var showServerInfo = false { didSet { syncServerStats() } }
@@ -122,11 +134,37 @@ final class AppModel {
     @ObservationIgnored private var remoteFile: DriveClient.RemoteFile?
     @ObservationIgnored private var teamTimer: Task<Void, Never>?
 
+    @ObservationIgnored private let autoLocker = AutoLocker()
+
     init() {
         phase = vaultExists(path: Config.vaultPath) ? .locked : .welcome
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-DjieDemo") { loadDemo() }
+        if ProcessInfo.processInfo.arguments.contains("-DjieDemo") { loadDemo(); return }
         #endif
+        if phase == .locked { autoUnlock() }
+    }
+
+    /// Buka vault tanpa password saat app dibuka (kunci tersimpan di Keychain Mac), kecuali pengguna memilih
+    /// "Kunci otomatis: setiap app dibuka". Bila gagal, layar kunci biasa tetap tampil.
+    private func autoUnlock() {
+        guard AutoLock.current != .launch, let key = BiometricUnlock.retrieveSilently() else { return }
+        let path = Config.vaultPath
+        Task {
+            if let v = try? await Task.detached(operation: { try Vault.unlockWithKey(path: path, key: key) }).value {
+                open(v)
+            }
+        }
+    }
+
+    /// Terapkan ulang pilihan "Kunci otomatis" (dipanggil saat pengaturan diubah).
+    /// Tema bawaan / ukuran font terminal diubah di Pengaturan: terapkan ke semua tab yang terbuka.
+    func reapplyTerminalLook() {
+        for s in sessions { s.applyTheme(s.themeID) }
+        terminalLook &+= 1
+    }
+
+    func applyAutoLock() {
+        if phase == .main { autoLocker.start { [weak self] in self?.lock() } } else { autoLocker.stop() }
     }
 
     #if DEBUG
@@ -505,6 +543,7 @@ final class AppModel {
         Task { await admin.select(nil, model: self) }
         backups.stopTimer()
         runMany = nil
+        autoLocker.stop()
         withAnimation(.djie) { phase = .locked }
     }
 
@@ -519,6 +558,7 @@ final class AppModel {
         startTeamTimer()
         backups.startTimer(app: self)
         Task { await backups.runDue(self) }
+        autoLocker.start { [weak self] in self?.lock() }
     }
 
     /// Cek rilis baru. `manual` = dipanggil dari menu, tampilkan hasil walau sudah terbaru.
@@ -627,6 +667,8 @@ final class AppModel {
     func signOut(deleteLocal: Bool) {
         disconnectGoogle()
         lock()
+        // Berikutnya harus master password lagi (kunci buka-otomatis & Touch ID dilupakan)
+        BiometricUnlock.forget()
         guard deleteLocal else { return }
         try? FileManager.default.removeItem(atPath: Config.vaultPath)
         BiometricUnlock.forget()

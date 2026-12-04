@@ -6,6 +6,7 @@ using System.IO.Pipes;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -273,7 +274,7 @@ internal static class HelloUnlock
     }
 }
 
-internal sealed record AvailableUpdate(string Version, string Notes, string Page, string? Download);
+internal sealed record AvailableUpdate(string Version, string Notes, string Page, string? Download, long Size = 0);
 
 internal static class UpdateChecker
 {
@@ -300,14 +301,47 @@ internal static class UpdateChecker
         var r = doc.RootElement;
         var tag = r.GetProperty("tag_name").GetString() ?? "";
         if (!IsNewer(tag, Config.Version)) return null;
-        string? dl = null;
+        // Installer sesuai arsitektur Windows ini (bukan proses): PC ARM → arm64, selain itu x64.
+        // Dulu diambil installer Windows pertama, yang menurut abjad selalu arm64 (issue #1).
+        var arch = RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "x64";
+        string? dl = null; long size = 0;
         foreach (var a in r.GetProperty("assets").EnumerateArray())
         {
             var name = a.GetProperty("name").GetString() ?? "";
-            if (name.Contains("Windows", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".msi") || name.EndsWith(".exe"))
-            { dl = a.GetProperty("browser_download_url").GetString(); break; }
+            if (!name.EndsWith("-Setup.exe", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!name.Contains($"-Windows-{arch}-", StringComparison.OrdinalIgnoreCase)) continue;
+            dl = a.GetProperty("browser_download_url").GetString();
+            size = a.TryGetProperty("size", out var sz) ? sz.GetInt64() : 0;
+            break;
         }
         return new AvailableUpdate(tag.TrimStart('v', 'V'), r.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "",
-            r.GetProperty("html_url").GetString() ?? Config.Releases, dl);
+            r.GetProperty("html_url").GetString() ?? Config.Releases, dl, size);
+    }
+
+    /// <summary>Unduh installer ke folder sementara (dengan progres 0–1), lalu jalankan dalam mode sunyi.
+    /// Installer menutup Djie Shell, memasang versi baru, dan membukanya lagi.</summary>
+    public static async Task Install(AvailableUpdate u, IProgress<double> progress, CancellationToken ct)
+    {
+        if (u.Download == null) throw new InvalidOperationException(L.T("Installer untuk PC ini tidak ditemukan di rilis"));
+        var dir = Path.Combine(Path.GetTempPath(), "DjieShell-Update");
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, Path.GetFileName(new Uri(u.Download).LocalPath));
+        using (var resp = await GoogleAuth.Http.GetAsync(u.Download, HttpCompletionOption.ResponseHeadersRead, ct))
+        {
+            resp.EnsureSuccessStatusCode();
+            var total = resp.Content.Headers.ContentLength ?? u.Size;
+            await using var src = await resp.Content.ReadAsStreamAsync(ct);
+            await using var dst = File.Create(file);
+            var buf = new byte[81920];
+            long done = 0; int n;
+            while ((n = await src.ReadAsync(buf, ct)) > 0)
+            {
+                await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                done += n;
+                if (total > 0) progress.Report((double)done / total);
+            }
+            if (u.Size > 0 && done != u.Size) throw new IOException(L.T("Unduhan installer tidak lengkap, coba lagi"));
+        }
+        Process.Start(new ProcessStartInfo(file, "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true });
     }
 }

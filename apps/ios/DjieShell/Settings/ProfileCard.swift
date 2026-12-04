@@ -70,9 +70,9 @@ struct ProfileCard: View {
         .background {
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 24, style: .continuous).fill(.ultraThinMaterial)
-                RadialGradient(colors: [Theme.accent.opacity(glow ? 0.28 : 0.16), .clear], center: .topLeading, startRadius: 0, endRadius: 260)
+                RadialGradient(colors: [Theme.accent.opacity(Theme.calm ? 0 : (glow ? 0.28 : 0.16)), .clear], center: .topLeading, startRadius: 0, endRadius: 260)
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                RadialGradient(colors: [Theme.accent3.opacity(0.18), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 260)
+                RadialGradient(colors: [Theme.accent3.opacity(Theme.calm ? 0 : 0.18), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 260)
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             }
         }

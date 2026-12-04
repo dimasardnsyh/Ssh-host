@@ -2,15 +2,16 @@ import React from "react";
 import { AbsoluteFill, Audio, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import VO from "./vo-durations.json";
 import WORDS from "./words.json";
+import { Cta06, Donate, Hook, HOOK_CUT, HOOK_MONTAGE_AT, Import, Mobile, More } from "./Scenes06";
 import { AppleIcon, AppWindow, Background, C, Callout, Cursor, Eyebrow, Fade, FONT, GRAD, Kinetic, Logo, MONO, useProgress, useSpring, WindowsIcon } from "./ui";
 
 // Durasi minimum tiap scene (frame, 30 fps); diperpanjang agar narasi (public/vo/*.mp3) muat.
 // Scene bertumpuk 14 frame agar transisinya crossfade.
 const BASE: [string, number][] = [
-  ["chaos", 150],
-  ["problem", 150],
+  ["hook", 196],
   ["logo", 120],
   ["hosts", 210],
+  ["import", 200],
   ["dashboard", 210],
   ["terminal", 180],
   ["multi", 190],
@@ -21,9 +22,12 @@ const BASE: [string, number][] = [
   ["backup", 200],
   ["extras", 170],
   ["tools", 190],
+  ["more", 200],
   ["security", 160],
   ["platforms3", 180],
-  ["cta", 190],
+  ["mobile", 220],
+  ["donate", 210],
+  ["cta", 210],
 ];
 export const OVERLAP = 14;
 /** Narasi mulai sekian frame setelah scene muncul. */
@@ -34,20 +38,34 @@ const SCENES: [string, number][] = BASE.map(([n, d]) => {
 });
 export const TOTAL = SCENES.reduce((a, [, d]) => a + d, 0) - OVERLAP * (SCENES.length - 1);
 
-export const Promo: React.FC = () => {
+// Rentang narasi (frame) untuk menurunkan musik saat ada suara (ducking)
+const VO_SPANS: [number, number][] = (() => {
+  const out: [number, number][] = [];
+  let start = 0;
+  for (const [n, d] of SCENES) {
+    const vo = (VO as Record<string, number>)[n];
+    if (vo) out.push([start + VO_DELAY, start + VO_DELAY + Math.ceil(vo * 30)]);
+    start += d - OVERLAP;
+  }
+  return out;
+})();
+/** Musik latar: 0.17 saat tanpa narasi, turun halus ke 0.10 saat narasi; masuk & keluar pelan. */
+const musicVolume = (f: number) => {
+  const near = Math.max(0, ...VO_SPANS.map(([a, b]) => (f >= a && f <= b ? 1 : f < a ? 1 - (a - f) / 10 : 1 - (f - b) / 14)));
+  const base = 0.17 - 0.07 * Math.min(1, near);
+  const env = interpolate(f, [0, 24, TOTAL - 90, TOTAL - 4], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return base * env;
+};
+
+/** `noCaptions`: tanpa caption (untuk poster / thumbnail). */
+export const Promo: React.FC<{ noCaptions?: boolean }> = ({ noCaptions }) => {
   let start = 0;
   return (
     <AbsoluteFill style={{ background: C.bg, fontFamily: FONT }}>
       <Background />
       <Audio
-        src={staticFile("music.mp3")}
-        volume={(f) =>
-          // Musik memudar di akhir video
-          interpolate(f, [0, 20, TOTAL - 90, TOTAL - 4], [0, 0.13, 0.13, 0], {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-          })
-        }
+        src={staticFile("music-long.mp3")}
+        volume={(f) => musicVolume(f)}
       />
       {SCENES.map(([name, d]) => {
         const from = start;
@@ -59,7 +77,7 @@ export const Promo: React.FC = () => {
             {name in VO && (
               <Sequence from={VO_DELAY} name={`vo-${name}`}>
                 <Audio src={staticFile(`vo/${name}.mp3`)} volume={0.8} />
-                <Captions name={name} />
+                {!noCaptions && <Captions name={name} />}
               </Sequence>
             )}
             {(SFX[name]?.(d) ?? []).map(([f, sfx, vol], i) => (
@@ -188,6 +206,18 @@ const SFX: Record<string, (d: number) => Cue[]> = {
   extras: () => [[4, "whoosh", 0.4], [18, "whoosh", 0.35], [60, "pop", 0.35], [72, "pop", 0.35]],
   platforms3: () => [[6, "whoosh", 0.45], [16, "whoosh", 0.35], [26, "whoosh", 0.35], [70, "ding", 0.3]],
   cta: () => [[0, "riser", 0.45], [34, "pop", 0.45], [56, "ding", 0.4]],
+  hook: () => [
+    [10, "error", 0.45],
+    [28, "error", 0.4],
+    [44, "pop", 0.45],
+    [HOOK_MONTAGE_AT - 30, "riser", 0.55],
+    ...[0, 1, 2, 3, 4, 5, 6].map((i): Cue => [HOOK_MONTAGE_AT + i * HOOK_CUT, "whoosh", 0.5]),
+    [HOOK_MONTAGE_AT + 7 * HOOK_CUT, "ding", 0.5],
+  ],
+  import: () => [[2, "whoosh", 0.45], ...[0, 1, 2, 3, 4].map((i): Cue => [14 + i * 6, "pop", 0.3]), [72, "whoosh", 0.35], ...[0, 1, 2, 3, 4, 5].map((i): Cue => [80 + i * 7, "pop", 0.25]), [150, "ding", 0.35]],
+  more: () => [[2, "whoosh", 0.4], ...Array.from({ length: 12 }, (_, i): Cue => [14 + i * 4, "pop", 0.22])],
+  mobile: () => [[4, "whoosh", 0.45], [12, "whoosh", 0.3], [22, "whoosh", 0.3], [32, "whoosh", 0.3], [42, "whoosh", 0.3], [50, "typing", 0.3], [60, "ding", 0.35]],
+  donate: () => [[6, "whoosh", 0.4], [10, "pop", 0.4], ...[0, 1, 2, 3, 4].map((i): Cue => [34 + i * 5, "pop", 0.28]), [66, "ding", 0.35]],
 };
 
 // 0. Hook: ribetnya ngurus banyak server — terminal di mana-mana, error, password tercecer
@@ -992,5 +1022,10 @@ const COMPONENTS: Record<string, React.FC<P>> = {
   docker: Docker,
   backup: Backup,
   extras: Extras,
-  cta: Cta,
+  cta: Cta06,
+  hook: Hook,
+  import: Import,
+  more: More,
+  mobile: Mobile,
+  donate: Donate,
 };

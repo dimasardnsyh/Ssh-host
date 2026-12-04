@@ -9,8 +9,17 @@
  "tools": 6.27,
  "security": 5.15,
  "platforms": 3.97,
- "cta": 3.32,
+ "cta": 6.48,
  "dashboard": 3.84,
  "backup": 4.4,
- "platforms3": 3.28
+ "platforms3": 3.28,
+ "hook": 6.16,
+ "import": 8.16,
+ "more": 6.16,
+ "mobile": 8.08,
+ "donate": 5.36,
+ "multi": 4.48,
+ "admin": 5.84,
+ "docker": 5.12,
+ "extras": 6.32
 }

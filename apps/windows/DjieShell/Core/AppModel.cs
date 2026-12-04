@@ -11,34 +11,43 @@ namespace DjieShell;
 
 internal enum Phase { Welcome, CreatePassword, Restore, Locked, Main }
 
-internal enum Section { Dashboard, Hosts, ServerAdmin, Team, Keychain, Forwarding, Sftp, Database, LocalServer, Docker, Snippets, KnownHosts, Logs, Donate, About, Account }
+internal enum Section { Dashboard, Hosts, ServerAdmin, Team, Keychain, Forwarding, Sftp, Database, LocalServer, Docker, Snippets, KnownHosts, Logs, Donate, About, Account, Settings }
 
 internal enum SyncKind { Off, Idle, Syncing, Synced, Failed, NeedsLogin }
 
 internal static class SectionInfo
 {
-    public static readonly Section[] Main = [Section.Dashboard, Section.Hosts, Section.ServerAdmin, Section.Team, Section.Keychain, Section.Forwarding, Section.Sftp, Section.Database, Section.LocalServer, Section.Docker, Section.Snippets, Section.KnownHosts, Section.Logs];
+    /// <summary>Menu sidebar per kategori (judul lewat L.T).</summary>
+    public static readonly (string Id, string Title, Section[] Items)[] Groups =
+    [
+        ("main", "Utama", new[] { Section.Dashboard, Section.Hosts }),
+        ("server", "Server", new[] { Section.ServerAdmin, Section.Docker, Section.LocalServer }),
+        ("data", "File & Data", new[] { Section.Sftp, Section.Database }),
+        ("access", "Akses & Jaringan", new[] { Section.Keychain, Section.KnownHosts, Section.Forwarding, Section.Team }),
+        ("tools", "Alat", new[] { Section.Snippets, Section.Logs, Section.Settings }),
+    ];
+    public static readonly Section[] Main = Groups.SelectMany(g => g.Items).ToArray();
     public static readonly Section[] Community = [Section.Donate, Section.About];
 
     public static string Title(this Section s) => L.T(s switch
     {
         Section.Dashboard => "Dashboard", Section.Hosts => "Hosts", Section.ServerAdmin => "Kelola Server", Section.Team => "Tim", Section.Keychain => "Keychain", Section.Forwarding => "Port Forwarding", Section.Sftp => "SFTP",
         Section.Database => "Database", Section.LocalServer => "Server Lokal", Section.Docker => "Docker", Section.Snippets => "Snippets", Section.KnownHosts => "Known Hosts", Section.Logs => "Logs",
-        Section.Donate => "Donasi", Section.About => "Tentang", _ => "Akun",
+        Section.Donate => "Donasi", Section.About => "Tentang", Section.Settings => "Pengaturan", _ => "Akun",
     });
 
     public static string Glyph(this Section s) => s switch
     {
         Section.Dashboard => G.Gauge, Section.Hosts => G.Server, Section.ServerAdmin => G.Wrench, Section.Team => G.People, Section.Keychain => G.Key, Section.Forwarding => G.Forward, Section.Sftp => G.Folder,
         Section.Database => G.Database, Section.LocalServer => G.Stack, Section.Docker => G.Apps, Section.Snippets => G.Code, Section.KnownHosts => G.Fingerprint, Section.Logs => G.History,
-        Section.Donate => G.Heart, Section.About => G.Info, _ => G.Person,
+        Section.Donate => G.Heart, Section.About => G.Info, Section.Settings => G.Settings, _ => G.Person,
     };
 
     public static string Tint(this Section s) => s switch
     {
         Section.Dashboard => "#F43F5E", Section.Hosts => "#3B82F6", Section.ServerAdmin => "#0EA5E9", Section.Team => "#22C55E", Section.Keychain => "#F59E0B", Section.Forwarding => "#10B981", Section.Sftp => "#06B6D4",
         Section.Database => "#F97316", Section.LocalServer => "#EAB308", Section.Docker => "#2496ED", Section.Snippets => "#8B5CF6", Section.KnownHosts => "#EC4899", Section.Logs => "#64748B",
-        Section.Donate => "#EF4444", Section.About => "#6366F1", _ => "#14B8A6",
+        Section.Donate => "#EF4444", Section.About => "#6366F1", Section.Settings => "#71717A", _ => "#14B8A6",
     };
 }
 
@@ -113,6 +122,30 @@ internal sealed class AppModel
     public string? SyncError { get; private set; }
     public AvailableUpdate? Update { get; private set; }
     public bool UpdateDismissed { get; set; }
+    /// <summary>Progres unduhan update (0–1) saat "Update sekarang" berjalan; null bila tidak sedang mengunduh.</summary>
+    public double? UpdateProgress { get; private set; }
+
+    /// <summary>Unduh & pasang update (issue #1: update otomatis). App ditutup oleh installer lalu dibuka lagi.</summary>
+    public async Task InstallUpdate()
+    {
+        if (Update is not { } u || UpdateProgress != null) return;
+        if (u.Download == null) { Ui.Open(u.Page); return; }
+        if (Sessions.Any(s => s.State == TerminalSession.Status.Connected) &&
+            !await Ui.Confirm(L.T("Update Djie Shell {}?", u.Version), L.T("Djie Shell akan ditutup sebentar untuk memasang versi baru, lalu dibuka lagi. Sesi terminal yang terbuka akan terputus."), L.T("Update sekarang"), false))
+            return;
+        UpdateProgress = 0; Raise("update");
+        try
+        {
+            var progress = new Progress<double>(p => { UpdateProgress = p; Raise("update"); });
+            await UpdateChecker.Install(u, progress, CancellationToken.None);
+            Microsoft.UI.Xaml.Application.Current.Exit();
+        }
+        catch (Exception e)
+        {
+            UpdateProgress = null; Raise("update");
+            Flash(L.T("Update gagal: {}", Errors.Text(e)));
+        }
+    }
 
     public TunnelManager Tunnels { get; } = new();
     public SftpModel Sftp { get; }
@@ -145,6 +178,13 @@ internal sealed class AppModel
         Admin = new AdminModel(this);
         Backups = new BackupModel(this);
         Tunnels.Changed += () => Raise("tunnels");
+        // Buka otomatis (issue: buka vault tiap kali bikin repot): kunci dari Credential Manager
+        if (Phase == Phase.Locked && AutoLock.Read() is { } key)
+            _dq.TryEnqueue(async () =>
+            {
+                try { var path = Config.VaultPath; Open(await Task.Run(() => Vault.UnlockWithKey(path, key))); }
+                catch { /* gagal: layar kunci biasa tetap tampil */ }
+            });
         IsDark = ComputeDark();
         _ui.ColorValuesChanged += (_, _) => _dq.TryEnqueue(() =>
         {
@@ -163,6 +203,19 @@ internal sealed class AppModel
         if (Appearance == "dark") return true;
         var bg = _ui.GetColorValue(Windows.UI.ViewManagement.UIColorType.Background);
         return bg.R < 128;
+    }
+
+    /// <summary>Ganti gaya tema (Tenang / Aurora) dan gambar ulang seluruh tampilan.</summary>
+    public void SetThemeStyle(string style)
+    {
+        Settings.Set(Theme.StyleKey, style);
+        Raise("theme");
+    }
+
+    /// <summary>Tema bawaan / ukuran font terminal diubah di Pengaturan: terapkan ke semua tab.</summary>
+    public void ApplyTerminalLook()
+    {
+        foreach (var s in Sessions) { if (s.ThemeId == null) s.PushTheme(); s.PushConfig(); }
     }
 
     public void SetAppearance(string mode)
@@ -412,13 +465,25 @@ internal sealed class AppModel
         Dashboard.Reset();
         Admin.Close();
         Backups.StopTimer();
+        _autoLocker.Stop();
         Raise("sessions");
         SetPhase(Phase.Locked);
+    }
+
+    private readonly AutoLocker _autoLocker = new();
+
+    /// <summary>Terapkan ulang pilihan "Kunci otomatis" (dari halaman Akun).</summary>
+    public void ApplyAutoLock()
+    {
+        if (_vault != null) { AutoLock.Remember(_vault.ExportKey()); _autoLocker.Start(_dq, Lock); }
+        else _autoLocker.Stop();
     }
 
     private void Open(Vault v)
     {
         _vault = v;
+        AutoLock.Remember(v.ExportKey());
+        _autoLocker.Start(_dq, Lock);
         Reload();
         AccountEmail = v.AccountEmail();
         Sync = AccountEmail == null ? SyncKind.Off : SyncKind.Idle;
@@ -543,6 +608,7 @@ internal sealed class AppModel
     {
         DisconnectGoogle();
         Lock();
+        AutoLock.Forget(); // berikutnya harus master password lagi
         if (!deleteLocal) return;
         try { File.Delete(Config.VaultPath); } catch { }
         HelloUnlock.Forget();

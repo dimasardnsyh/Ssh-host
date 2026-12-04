@@ -152,7 +152,8 @@ internal sealed class TerminalSession
 
     public void PushConfig() => Post(new
     {
-        t = "cfg", enabled = Settings.Bool(Settings.Autocomplete, true), hostId = Host.Id,
+        t = "cfg", enabled = Settings.Bool(Settings.Autocomplete, true), hostId = Host.Id, puttyMouse = Settings.Bool(Settings.PuttyMouse, true),
+        fontSize = TerminalThemes.FontSize,
         history = CommandHistory.Commands(Host.Id), common = CommonCommands,
         snippets = _model.Snippets.Select(s => new { label = s.Label, command = s.Command }).ToArray(),
         // Hanya nama user (bukan password) — halaman terminal memakainya untuk mengenali prompt sudo
@@ -180,8 +181,16 @@ internal sealed class TerminalSession
         all.Click += (_, _) => Post(new { t = "selectAll" });
         var clear = new MenuFlyoutItem { Text = L.T("Bersihkan layar") };
         clear.Click += (_, _) => Send("\u000C");
+        var putty = new ToggleMenuFlyoutItem { Text = L.T("Blok = salin, klik kanan = tempel (ala PuTTY)"), IsChecked = Settings.Bool(Settings.PuttyMouse, true) };
+        putty.Click += (_, _) =>
+        {
+            Settings.Set(Settings.PuttyMouse, putty.IsChecked);
+            foreach (var s in _model.Sessions) s.PushConfig();
+            if (putty.IsChecked) _model.Flash(L.T("Shift + klik kanan untuk membuka menu ini"));
+        };
         f.Items.Add(copy); f.Items.Add(paste); f.Items.Add(all);
         f.Items.Add(new MenuFlyoutSeparator()); f.Items.Add(clear);
+        f.Items.Add(new MenuFlyoutSeparator()); f.Items.Add(putty);
         if (State == Status.Disconnected)
         {
             var re = new MenuFlyoutItem { Text = L.T("Sambung ulang"), Icon = new FontIcon { Glyph = G.Refresh } };

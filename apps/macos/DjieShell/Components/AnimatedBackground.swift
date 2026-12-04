@@ -12,6 +12,15 @@ struct AnimatedBackground: View {
     }
 
     var body: some View {
+        if Theme.calm {
+            // Gaya Tenang: latar polos tanpa gradien bergerak
+            Theme.bg.ignoresSafeArea()
+        } else {
+            aurora
+        }
+    }
+
+    private var aurora: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             ZStack {

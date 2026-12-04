@@ -8,12 +8,27 @@ Versi bahasa Inggris: [CHANGELOG.en.md](CHANGELOG.en.md) · Download versi terba
 
 ## [Unreleased]
 
+## [0.5.4] — 2026-12-03
+
 ### Baru
+- **⚙️ Halaman Pengaturan** — tombol roda gigi di sidebar (atau ⌘, / Ctrl+,) membuka satu halaman berisi semua pengaturan: gaya tema, mode terang/gelap, bahasa, **tema terminal bawaan** untuk semua host, **ukuran font terminal**, autocomplete & riwayat perintah, Touch ID / Windows Hello, kunci otomatis, dan pembaruan (macOS & Windows)
+- **✨ Tema ketiga: Elegan** — arang hangat dengan aksen emas sampanye dan judul serif, di samping Tenang dan Aurora; pilih di Pengaturan → Gaya tema (macOS & Windows)
+- **🎨 Tema baru "Tenang" + switch tema** — tampilan baru yang polos dan rapi ala app native (latar netral tanpa gradien bergerak, ikon menu garis satu warna, tombol rata, kartu tanpa glow) jadi bawaan; tema lama tetap ada sebagai **Aurora** di menu Tampilan → Gaya tema (macOS & Windows)
+- **🔓 Buka otomatis** — app langsung terbuka tanpa master password; kunci vault disimpan di Keychain macOS / Credential Manager Windows. Pengaturan **Kunci otomatis** di Akun: tidak pernah, setelah 15 menit tidak dipakai, saat komputer tidur/layar dikunci, atau setiap app dibuka (macOS & Windows)
+- **Windows: update otomatis** — tombol **Update sekarang** di pemberitahuan versi baru dan halaman Tentang mengunduh installer yang cocok (dengan progres), memasangnya, lalu membuka Djie Shell lagi ([#1](https://github.com/masadjie/djie-shell/issues/1))
+- **Windows: copy-paste ala PuTTY di terminal** — blok teks langsung tersalin; klik kanan menyalin bila ada blokan, menempel bila tidak; **Shift + klik kanan** membuka menu, tempat mode ini bisa dimatikan ([#2](https://github.com/masadjie/djie-shell/issues/2))
 - **📜 Riwayat versi di Tentang** — halaman Tentang menampilkan semua rilis sejak 0.1.0 (baru, diubah, diperbaiki) sesuai bahasa app; rilis terbaru terbuka dan versi yang sedang dipakai ditandai (macOS & Windows)
 - **Impor CSV gaya Termius** — impor CSV kini mengenali kolom `Hostname/IP`, `Groups` (subgrup `Induk > Anak`), `Tags`, `Password`, dan `Protocol` (sesi Telnet/serial dilewati); tag dan password ikut tersimpan. Termius sendiri belum punya fitur ekspor host, jadi ini berlaku untuk CSV yang disiapkan untuk Termius atau dibuat manual (core)
 
 ### Diubah
+- **Menu berkategori** — sidebar dikelompokkan: Utama, Server, File & Data, Akses & Jaringan, Alat, Komunitas; judul kategori bisa diklik untuk melipat grup (macOS & Windows)
+- **Docker lebih rapi** — daftar container berkolom lurus (Nama · Status · Port · CPU · Memori) dengan judul kolom, status singkat berwarna ("Aktif 4 hari", "Berhenti (0)"), memori per container, dan total CPU per proyek Compose (macOS & Windows)
 - **❤️ Donasi lewat Saweria** — halaman Donasi (macOS & Windows), website, dan tombol Sponsor di GitHub kini mengarah ke [saweria.co/adjiedotapk](https://saweria.co/adjiedotapk): bayar lewat QRIS, GoPay, OVO, DANA, atau LinkAja tanpa perlu kirim bukti transfer; QR code menggantikan QRIS lama
+
+### Diperbaiki
+- **Windows: tombol update mengunduh installer yang benar** — sebelumnya pemberitahuan versi baru selalu mengunduh installer ARM64 walau PC-nya x64 ([#1](https://github.com/masadjie/djie-shell/issues/1)); kini dipilih sesuai arsitektur Windows
+- **Tailscale SSH** — Dashboard, Info Server, Kelola Server, SFTP, Docker, database lewat SSH, dan tunnel kini bisa masuk ke server yang memakai Tailscale SSH (login lewat identitas tailnet tanpa password/key). Sebelumnya muncul "server menolak login" padahal terminal bisa connect; SSH bawaan app kini mencoba metode `none` lebih dulu, sama seperti OpenSSH (core, macOS, Windows, Linux & iOS)
+- **Docker: tombol Start/Stop/Restart container berfungsi lagi** — di macOS klik tombol di baris container tidak sampai karena tertutup klik baris; kini tombol selalu terlihat samar (jelas saat disorot) dan bisa diklik di macOS & Windows. Saat panel detail terbuka, kolom Port/CPU/Memori disembunyikan supaya nama container tidak terpotong
 
 ## [0.5.3] — 2026-12-01
 

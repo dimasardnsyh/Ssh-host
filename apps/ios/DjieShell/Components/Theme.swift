@@ -24,7 +24,41 @@ extension Color {
 
 private func ui(_ hex: String, _ a: CGFloat = 1) -> UIColor { UIColor(Color(hex: hex)).withAlphaComponent(a) }
 
+/// Gaya tampilan app: Tenang (polos, seperti app native — default) atau Aurora (gradien & cahaya, tema lama).
+enum ThemeStyle: String, CaseIterable, Identifiable {
+    case calm, aurora
+    var id: String { rawValue }
+    var title: String { self == .calm ? L("Tenang") : L("Aurora") }
+    var subtitle: String { self == .calm ? L("Polos, rapi, seperti app native") : L("Gradien & cahaya, tema lama") }
+    static let storageKey = "themeStyle"
+}
+
+/// Gaya aktif yang diamati SwiftUI: tampilan yang membaca `Theme.*` ikut digambar ulang saat gaya diganti.
+@Observable final class ThemeState {
+    static let shared = ThemeState()
+    var style: ThemeStyle = ThemeStyle(rawValue: UserDefaults.standard.string(forKey: ThemeStyle.storageKey) ?? "") ?? .calm {
+        didSet { UserDefaults.standard.set(style.rawValue, forKey: ThemeStyle.storageKey) }
+    }
+}
+
+/// Mode terang / gelap app.
+enum AppearanceMode: String, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: String { rawValue }
+    static let storageKey = "appearance"
+    var title: String {
+        switch self {
+        case .system: L("Ikuti sistem")
+        case .light: L("Terang")
+        case .dark: L("Gelap")
+        }
+    }
+    var scheme: ColorScheme? { self == .light ? .light : self == .dark ? .dark : nil }
+}
+
 enum Theme {
+    static var calm: Bool { ThemeState.shared.style == .calm }
+
     static let accent = Color(hex: "#3FD0B4")
     static let accent2 = Color(hex: "#5B9CF5")
     static let accent3 = Color(hex: "#9D7CF2")
@@ -32,13 +66,25 @@ enum Theme {
 
     /// Hitam di mode terang, putih di mode gelap — dipakai dengan opacity untuk garis & lapisan.
     static let ink = Color.adaptive(light: .black, dark: .white)
-    static let bg = Color.adaptive(light: ui("#F4F6F9"), dark: ui("#07090E"))
-    static let card = Color.adaptive(light: .white, dark: UIColor.white.withAlphaComponent(0.05))
+
+    private static let auroraBg = Color.adaptive(light: ui("#F4F6F9"), dark: ui("#07090E"))
+    private static let calmBg = Color.adaptive(light: ui("#F5F5F7"), dark: ui("#161618"))
+    private static let auroraPanel = Color.adaptive(light: ui("#FBFCFD"), dark: ui("#0F131A"))
+    private static let calmPanel = Color.adaptive(light: .white, dark: ui("#1C1C1F"))
+    private static let auroraCard = Color.adaptive(light: .white, dark: UIColor.white.withAlphaComponent(0.05))
+    private static let calmCard = Color.adaptive(light: .white, dark: ui("#1E1F22"))
+
+    static var bg: Color { calm ? calmBg : auroraBg }
+    static var panel: Color { calm ? calmPanel : auroraPanel }
+    static var card: Color { calm ? calmCard : auroraCard }
     static let cardStroke = Color.adaptive(light: UIColor.black.withAlphaComponent(0.07), dark: UIColor.white.withAlphaComponent(0.09))
     static let field = Color.adaptive(light: UIColor.black.withAlphaComponent(0.045), dark: UIColor.white.withAlphaComponent(0.06))
 
     static let hostColors = ["#3FD0B4", "#5B9CF5", "#9D7CF2", "#F2A65A", "#F0616D", "#8BD450", "#E879C6", "#94A3B8"]
-    static let brandGradient = LinearGradient(colors: [accent, accent2, accent3], startPoint: .topLeading, endPoint: .bottomTrailing)
+    private static let auroraGradient = LinearGradient(colors: [accent, accent2, accent3], startPoint: .topLeading, endPoint: .bottomTrailing)
+    private static let calmGradient = LinearGradient(colors: [accent, accent], startPoint: .top, endPoint: .bottom)
+    /// Gradien merek (Aurora) atau satu warna aksen rata (Tenang).
+    static var brandGradient: LinearGradient { calm ? calmGradient : auroraGradient }
     /// Latar terminal (sama dengan tema bawaan macOS).
     static let terminalBg = UIColor(red: 0x0B / 255, green: 0x0E / 255, blue: 0x13 / 255, alpha: 1)
 }
@@ -56,7 +102,7 @@ struct GlassCard: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .background(Theme.calm ? AnyShapeStyle(Theme.card) : AnyShapeStyle(.ultraThinMaterial), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.cardStroke))
     }
@@ -65,14 +111,16 @@ struct GlassCard: ViewModifier {
 extension View {
     func glassCard(padding: CGFloat = 16, radius: CGFloat = 20) -> some View { modifier(GlassCard(padding: padding, radius: radius)) }
 
-    /// Latar halaman: warna dasar + cahaya merek samar di atas.
+    /// Latar halaman: warna dasar (+ cahaya merek samar di atas pada gaya Aurora).
     func djiePage() -> some View {
         background {
             ZStack(alignment: .top) {
                 Theme.bg
-                RadialGradient(colors: [Theme.accent.opacity(0.16), Theme.accent2.opacity(0.06), .clear],
-                               center: UnitPoint(x: 0.15, y: 0), startRadius: 0, endRadius: 420)
-                    .frame(height: 420)
+                if !Theme.calm {
+                    RadialGradient(colors: [Theme.accent.opacity(0.16), Theme.accent2.opacity(0.06), .clear],
+                                   center: UnitPoint(x: 0.15, y: 0), startRadius: 0, endRadius: 420)
+                        .frame(height: 420)
+                }
             }
             .ignoresSafeArea()
         }
@@ -215,8 +263,8 @@ struct PrimaryButtonStyle: ButtonStyle {
                         .fill(enabled ? AnyShapeStyle(Theme.brandGradient) : AnyShapeStyle(Theme.field))
                 }
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(enabled ? AnyShapeStyle(.white.opacity(0.25)) : AnyShapeStyle(Theme.cardStroke)))
-                .shadow(color: Theme.accent.opacity(enabled ? 0.35 : 0), radius: 16, y: 6)
+                    .strokeBorder(enabled && !Theme.calm ? AnyShapeStyle(.white.opacity(0.25)) : AnyShapeStyle(enabled ? .clear : Theme.cardStroke)))
+                .shadow(color: Theme.accent.opacity(enabled && !Theme.calm ? 0.35 : 0), radius: 16, y: 6)
                 .scaleEffect(configuration.isPressed ? 0.97 : 1)
                 .animation(.djieSnappy, value: configuration.isPressed)
                 .animation(.djie, value: enabled)
@@ -252,7 +300,7 @@ struct CircleIconButton: View {
                 .background {
                     if prominent { Circle().fill(Theme.brandGradient) } else { Circle().fill(Theme.ink.opacity(0.08)) }
                 }
-                .shadow(color: prominent ? Theme.accent.opacity(0.35) : .clear, radius: 10, y: 3)
+                .shadow(color: prominent && !Theme.calm ? Theme.accent.opacity(0.35) : .clear, radius: 10, y: 3)
         }
         .buttonStyle(.plain)
     }
@@ -260,7 +308,8 @@ struct CircleIconButton: View {
 
 // MARK: - Komponen kecil
 
-/// Kotak ikon host: squircle bergradien dengan huruf awal.
+/// Kotak ikon host. Tenang: rona warna host 16% + huruf/ikon berwarna host, tanpa bayangan.
+/// Aurora: squircle bergradien dengan huruf putih dan cahaya.
 struct HostBadge: View {
     let color: String
     var title: String = ""
@@ -268,18 +317,20 @@ struct HostBadge: View {
 
     var body: some View {
         let c = Color(hex: color)
-        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
-            .fill(LinearGradient(colors: [c, c.opacity(0.65)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        let calm = Theme.calm
+        RoundedRectangle(cornerRadius: size * (calm ? 0.26 : 0.3), style: .continuous)
+            .fill(calm ? AnyShapeStyle(c.opacity(0.16)) : AnyShapeStyle(LinearGradient(colors: [c, c.opacity(0.65)], startPoint: .topLeading, endPoint: .bottomTrailing)))
             .frame(width: size, height: size)
             .overlay {
                 if let ch = title.trimmingCharacters(in: .whitespaces).first {
-                    Text(String(ch).uppercased()).font(.system(size: size * 0.42, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                    Text(String(ch).uppercased()).font(.system(size: size * 0.42, weight: .bold, design: .rounded))
+                        .foregroundStyle(calm ? c : .white)
                 } else {
-                    Image(systemName: "server.rack").font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(.white)
+                    Image(systemName: "server.rack").font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(calm ? c : .white)
                 }
             }
-            .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).strokeBorder(.white.opacity(0.18)))
-            .shadow(color: c.opacity(0.35), radius: 8, y: 3)
+            .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).strokeBorder(.white.opacity(calm ? 0 : 0.18)))
+            .shadow(color: c.opacity(calm ? 0 : 0.35), radius: 8, y: 3)
     }
 }
 

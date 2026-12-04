@@ -7,6 +7,8 @@ struct SettingsView: View {
     @State private var signingIn = false
     @State private var confirmErase = false
     @State private var autocompleteOn = true
+    @State private var autoLock = AutoLock.current
+    @AppStorage(AppearanceMode.storageKey) private var appearance = AppearanceMode.system.rawValue
     /// Build debug: `-DjieDemoAbout` langsung membuka halaman Tentang.
     @State private var showAbout = ProcessInfo.processInfo.arguments.contains("-DjieDemoAbout")
 
@@ -14,12 +16,15 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             List {
                 Section {
                     ProfileCard(signingIn: $signingIn, signIn: connect)
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
+
+                MenuSections()
 
                 Section {
                     HStack {
@@ -42,29 +47,34 @@ struct SettingsView: View {
                         AppLanguage.choice = new
                         withAnimation(.djie) { languageNote = new.language != AppLanguage.resolved }
                     }
-                } footer: {
+                } header: { Text(L("Preferensi")) } footer: {
                     if languageNote { Text(L("Bahasa diterapkan setelah Djie Shell dibuka ulang")) }
                 }
 
+
                 Section {
-                    NavigationLink { SnippetsView(embedded: true) } label: {
-                        HStack {
-                            row("curlybraces", "#9D7CF2", L("Snippets"))
-                            Spacer()
-                            Text("\(model.snippets.count)").foregroundStyle(.secondary)
+                    Picker(selection: Binding(get: { ThemeState.shared.style }, set: { s in withAnimation(.djie) { ThemeState.shared.style = s } })) {
+                        ForEach(ThemeStyle.allCases) { s in
+                            VStack(alignment: .leading) {
+                                Text(s.title)
+                                Text(s.subtitle).font(.caption).foregroundStyle(.secondary)
+                            }
+                            .tag(s)
                         }
-                    }
-                    NavigationLink { KeychainView(embedded: true) } label: {
-                        HStack {
-                            row("key.horizontal.fill", "#EAB308", L("Keychain"))
-                            Spacer()
-                            Text("\(model.keys.count)").foregroundStyle(.secondary)
-                        }
-                    }
-                } header: { Text(L("Data")) }
+                    } label: { row("paintpalette.fill", "#9D7CF2", L("Gaya tema")) }
+                    .pickerStyle(.navigationLink)
+                    Picker(selection: $appearance) {
+                        ForEach(AppearanceMode.allCases) { Text($0.title).tag($0.rawValue) }
+                    } label: { row("circle.lefthalf.filled", "#5B9CF5", L("Mode")) }
+                    .pickerStyle(.menu)
+                } header: { Text(L("Tampilan")) }
 
                 Section(L("Keamanan")) {
-                    NavigationLink { KnownHostsView() } label: { row("touchid", "#9D7CF2", "Known Hosts") }
+                    Picker(selection: $autoLock) {
+                        ForEach(AutoLock.allCases) { Text($0.title).tag($0) }
+                    } label: { row("lock.rotation", "#3FD0B4", L("Kunci otomatis")) }
+                    .pickerStyle(.navigationLink)
+                    .onChange(of: autoLock) { _, v in UserDefaults.standard.set(v.rawValue, forKey: AutoLock.storageKey) }
                     Button { model.lock() } label: { row("lock.fill", "#F0616D", L("Kunci vault")) }
                         .foregroundStyle(.primary)
                     Button(role: .destructive) { confirmErase = true } label: {
@@ -92,22 +102,19 @@ struct SettingsView: View {
                     Text(L("Saran diambil dari riwayat perintah per host (hanya di iPhone ini), snippet, dan perintah umum."))
                 }
 
-                Section {
-                    NavigationLink { DonateView() } label: { row("heart.fill", "#F0616D", L("Donasi")) }
-                    NavigationLink { AboutView() } label: {
-                        HStack {
-                            row("info.circle.fill", "#5B9CF5", L("Tentang"))
-                            Spacer()
-                            Text(L("Versi {}", appVersion)).font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                    Link(destination: Links.issues) { row("ladybug.fill", "#F2A65A", L("Laporkan bug")) }
-                } header: { Text(L("Komunitas")) } footer: {
-                    Text(L("Versi iOS: Hosts, Dashboard, terminal SSH, SFTP, Tunnel, Info & Kelola Server, Docker, Keychain, Snippets, dan impor host."))
-                }
-                .foregroundStyle(.primary)
             }
             .scrollContentBackground(.hidden)
+            #if DEBUG
+            // -DjieDemoScroll <id> : gulir ke kategori menu (cek tampilan tanpa sentuhan)
+            .task {
+                let a = ProcessInfo.processInfo.arguments
+                if let i = a.firstIndex(of: "-DjieDemoScroll"), a.indices.contains(i + 1) {
+                    try? await Task.sleep(for: .seconds(1))
+                    proxy.scrollTo(a[i + 1], anchor: .top)
+                }
+            }
+            #endif
+            }
             .djiePage()
             .navigationTitle(L("Pengaturan"))
             .task { await model.refreshProfile() }
@@ -126,10 +133,7 @@ struct SettingsView: View {
 
     private func row(_ icon: String, _ color: String, _ title: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(Color(hex: color).gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            MenuIcon(icon: icon, color: color)
             Text(title)
         }
     }

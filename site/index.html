@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id" class="no-linux" data-theme="dark">
+<html lang="id" class="no-linux" data-theme="dark" data-style="calm">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -240,8 +240,8 @@
 
   /* Hero layar lebar: dua ponsel mengapit judul */
   .hero-phones { position: absolute; inset: 0; pointer-events: none; z-index: 0; display: none; }
-  @media (min-width: 1180px) { .hero-phones { display: block; } .phone.hero-phone { display: none; } }
-  .phone.hp-l, .phone.hp-r { position: absolute; width: clamp(158px, 13.5vw, 208px); }
+  @media (min-width: 1360px) { .hero-phones { display: block; } .phone.hero-phone { display: none; } }
+  .phone.hp-l, .phone.hp-r { position: absolute; width: clamp(170px, 12vw, 208px); }
   .phone.hp-l { left: max(18px, calc(50% - 660px)); top: 150px; transform: rotate(-9deg); animation: hpL 7s ease-in-out infinite, hpIn 1.2s cubic-bezier(.2,.8,.2,1) .3s both; }
   .phone.hp-r { right: max(18px, calc(50% - 660px)); top: 196px; border-radius: 34px; transform: rotate(9deg); animation: hpR 7s ease-in-out -3.5s infinite, hpIn 1.2s cubic-bezier(.2,.8,.2,1) .5s both; }
   .phone.hp-r .scr { border-radius: 27px; }
@@ -318,6 +318,19 @@
   .keys span { text-align: center; font: 600 9px var(--f-mono); padding: 6px 0; border-radius: 6px; background: rgba(255,255,255,.08); color: #cfd8e6; }
   #heroTyped::after, #heroTyped2::after, #mobTyped::after { content: "▍"; color: #3fd0b4; animation: blink 1s steps(1) infinite; margin-left: 1px; }
 
+  @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.25); color: #e8b53a; } 100% { transform: scale(1); } }
+  .bump { display: inline-block; animation: bump .6s ease; }
+  /* Bukti sosial: star, download, fork (live dari GitHub API) */
+  .gh .stars { font: 600 12px var(--f-mono); padding: 2px 7px; border-radius: 6px; background: color-mix(in srgb, #f2c94c 16%, transparent); color: #e8b53a; margin-left: 2px; }
+  .proof { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .proof .pf { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 80%, transparent); color: var(--ink-2); font-size: 13.5px; text-decoration: none; transition: transform .2s, border-color .2s; }
+  .proof .pf b { color: var(--ink); font: 700 14px var(--f-display); font-variant-numeric: tabular-nums; }
+  .proof .pf .ic { color: #e8b53a; font-size: 14px; }
+  .proof .pf:nth-child(2) .ic { color: var(--teal); } .proof .pf:nth-child(3) .ic { color: var(--violet); }
+  .proof a.pf:hover { transform: translateY(-2px); border-color: color-mix(in srgb, #e8b53a 55%, var(--line)); }
+  .proof .star-cta { color: var(--ink); font-weight: 600; background: linear-gradient(var(--panel), var(--panel)) padding-box, linear-gradient(110deg, #f2c94c, #f2a65a) border-box; border: 1px solid transparent; }
+  .proof .star-cta .arrow { color: #e8b53a; transition: transform .2s; } .proof .star-cta:hover .arrow { transform: translateX(3px); }
+  @media (max-width: 520px) { .gh .stars { display: none; } .brand b { white-space: nowrap; } .proof .star-cta { width: 100%; justify-content: center; } }
   /* Hero: pengumuman mobile + iPhone yang menempel di screenshot desktop */
   .announce { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 18px; padding: 6px 14px 6px 6px; border-radius: 999px; text-decoration: none; color: var(--ink); font: 600 13.5px var(--f-body);
     background: linear-gradient(var(--panel), var(--panel)) padding-box, var(--grad) border-box; border: 1px solid transparent;
@@ -332,14 +345,105 @@
   .hero .eyebrow { display: flex; justify-content: center; margin-top: 2px; }
   @media (max-width: 520px) { .announce { font-size: 12.5px; gap: 8px; padding-right: 12px; } .announce .os { display: none; } }
   .phone.hero-phone { position: absolute; z-index: 3; right: -34px; bottom: -56px; width: 178px; transform: rotate(7deg); animation: heroBob 6s ease-in-out infinite; }
-  .phone.hero-phone .scr { font-size: 9px; }
-  .phone.hero-phone .tterm { font-size: 8.4px; padding: 6px 10px; }
-  .phone.hero-phone .keys { padding: 6px 8px 12px; gap: 4px; } .phone.hero-phone .keys span { font-size: 8px; padding: 5px 0; }
-  .phone.hero-phone .ttab span { font-size: 8px; padding: 3px 6px; }
   @keyframes heroBob { 50% { transform: translateY(-10px) rotate(6deg); } }
   .phone.hero-phone .soonchip { position: absolute; z-index: 5; left: -112px; top: 40px; font: 600 10.5px var(--f-mono); white-space: nowrap; background: var(--grad); color: #06110f; padding: 7px 11px; border-radius: 9px; box-shadow: 0 12px 30px -10px rgba(0,0,0,.5); transform: rotate(-7deg); }
   @media (max-width: 1180px) { .phone.hero-phone { right: -10px; } }
-  @media (max-width: 760px) { .phone.hero-phone { width: 120px; right: -6px; bottom: -34px; } .phone.hero-phone .soonchip { display: none; } .phone.hero-phone .tterm { font-size: 6px; } .phone.hero-phone .keys, .phone.hero-phone .ttab { display: none; } }
+  @media (max-width: 760px) { .phone.hero-phone { width: 120px; right: -6px; bottom: -34px; } .phone.hero-phone .soonchip { display: none; } .phone.hero-phone .keys, .phone.hero-phone .ttab { display: none; } }
+  /* Isi layar mockup ponsel ikut lebar ponsel (container query), teks panjang dipotong rapi */
+  .phone .scr { container-type: inline-size; font-size: 4.8cqw; }
+  .phone .sb { padding: 5cqw 9cqw 2.5cqw; font-size: 4.6cqw; }
+  .phone.and .sb, .phone.hp-r .sb { padding: 4cqw 7cqw 2.5cqw; }
+  .phone .sb span:last-child { font-size: 3.8cqw; letter-spacing: .8cqw; }
+  .phone .island { top: 3.8cqw; width: 33cqw; height: 9.5cqw; border-radius: 6cqw; }
+  .phone .punch { top: 4.2cqw; width: 4.8cqw; height: 4.8cqw; }
+  .phone .app-h { padding: 5cqw 7cqw 3cqw; }
+  .phone .app-h b { font-size: 9.8cqw; }
+  .phone .app-h small { font-size: 4.3cqw; margin-top: 1.5cqw; }
+  .phone .srch { margin: 1.5cqw 6cqw 4cqw; padding: 3cqw 4.5cqw; border-radius: 4.5cqw; font-size: 4.3cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phone .hcard { margin: 0 5cqw 3.5cqw; padding: 4cqw; border-radius: 5.5cqw; gap: 3.5cqw; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .phone .hcard > span:nth-child(2) { min-width: 0; }
+  .phone .hcard b, .phone .hcard small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phone .hcard b { font-size: 5cqw; }
+  .phone .hcard small { font-size: 3.9cqw; }
+  .phone .hcard .av { width: 11cqw; height: 11cqw; border-radius: 3.5cqw; font-size: 4.2cqw; }
+  .phone .hcard .st { width: 3cqw; height: 3cqw; }
+  .phone .meter { height: 1.7cqw; }
+  .phone .tabbar { padding: 4cqw 4cqw 7cqw; }
+  .phone .tabbar i { width: 7.5cqw; height: 7.5cqw; border-radius: 2.5cqw; }
+  .phone .ttab { gap: 2.5cqw; padding: 2.5cqw 5cqw 1.5cqw; }
+  .phone .ttab span { font-size: 3.8cqw; padding: 1.6cqw 3.2cqw; border-radius: 3cqw; }
+  .phone .tterm { padding: 3cqw 5cqw; font-size: 4.1cqw; }
+  .phone .tterm > div { word-break: break-all; }
+  .phone .keys { gap: 2cqw; padding: 3.5cqw 4cqw 6cqw; }
+  .phone .keys span { font-size: 3.8cqw; padding: 2.6cqw 0; border-radius: 2.5cqw; }
+
+  /* Mode terang: mockup ponsel ikut terang (bodi perak, layar terang, terminal tema terang) */
+  [data-theme="light"] .phone { background: linear-gradient(160deg, #f4f6fa, #cfd5df 45%, #eef1f6); box-shadow: 0 0 0 1px rgba(15,23,42,.1), 0 40px 80px -34px rgba(15,23,42,.38), inset 0 0 0 2px rgba(255,255,255,.7); }
+  [data-theme="light"] .phone .scr { background: #f6f8fb; color: #10141c; }
+  [data-theme="light"] .phone .sb { color: #10141c; }
+  [data-theme="light"] .phone .app-h small, [data-theme="light"] .phone .hcard small { color: #6b7486; }
+  [data-theme="light"] .phone .srch { background: rgba(15,23,42,.05); color: #8a91a0; }
+  [data-theme="light"] .phone .hcard { background: #fff; border-color: rgba(15,23,42,.07); box-shadow: 0 8px 18px -14px rgba(15,23,42,.45); }
+  [data-theme="light"] .phone .meter { background: rgba(15,23,42,.08); }
+  [data-theme="light"] .phone .tabbar { background: #fff; border-top-color: rgba(15,23,42,.06); }
+  [data-theme="light"] .phone .tabbar i { background: rgba(15,23,42,.12); }
+  [data-theme="light"] .phone .tabbar i.on { background: var(--grad); }
+  [data-theme="light"] .phone .tterm { color: #2a3442; }
+  [data-theme="light"] .phone .tterm .p { color: #0f9479; } [data-theme="light"] .phone .tterm .h { color: #2f6fd6; }
+  [data-theme="light"] .phone .tterm .ok { color: #3f8a12; } [data-theme="light"] .phone .tterm .dim { color: #8a93a3; }
+  [data-theme="light"] .phone .ttab span { background: rgba(15,23,42,.06); color: #5b6474; }
+  [data-theme="light"] .phone .ttab span.on { background: color-mix(in srgb, #12a88d 16%, transparent); color: #0f8f76; }
+  [data-theme="light"] .phone .keys { background: rgba(15,23,42,.035); border-top-color: rgba(15,23,42,.06); }
+  [data-theme="light"] .phone .keys span { background: #fff; color: #374151; box-shadow: 0 1px 0 rgba(15,23,42,.12); }
+  [data-theme="light"] .phone .punch { box-shadow: 0 0 0 2px #e6eaf0; }
+  [data-theme="light"] #heroTyped::after, [data-theme="light"] #heroTyped2::after, [data-theme="light"] #mobTyped::after { color: #0f9479; }
+  [data-theme="light"] .hero-phones .glow { opacity: .35; }
+  [data-theme="light"] .phones::before { opacity: .6; }
+
+  /* Changelog (dari CHANGELOG.md / CHANGELOG.en.md, ikut bahasa) */
+  .cl { margin-top: 40px; display: grid; gap: 14px; }
+  .cl-rel { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; transition: border-color .25s; }
+  .cl-rel[open] { border-color: color-mix(in srgb, var(--teal) 40%, var(--line)); }
+  .cl-rel summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 18px 22px; }
+  .cl-rel summary::-webkit-details-marker { display: none; }
+  .cl-rel .v { font: 800 20px var(--f-display); letter-spacing: -.02em; }
+  .cl-rel .dt { color: var(--ink-3); font: 500 12.5px var(--f-mono); }
+  .cl-rel .latest { font: 700 10px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: #06110f; background: var(--grad); padding: 6px 9px; border-radius: 999px; }
+  .cl-rel .cnt { margin-left: auto; color: var(--ink-3); font-size: 13px; }
+  .cl-rel summary::after { content: "+"; font: 400 22px/1 var(--f-mono); color: var(--ink-3); transition: transform .3s; }
+  .cl-rel[open] summary::after { transform: rotate(45deg); }
+  .cl-body { padding: 0 22px 22px; animation: fade .35s ease; }
+  .cl-body > p { color: var(--ink-2); margin: 0 0 16px; }
+  .cl-sec + .cl-sec { margin-top: 18px; }
+  .cl-tag { display: inline-block; font: 700 10.5px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; padding: 6px 10px; border-radius: 7px; margin-bottom: 10px; }
+  .cl-tag.new { color: var(--teal); background: color-mix(in srgb, var(--teal) 14%, transparent); }
+  .cl-tag.fix { color: #e0913f; background: color-mix(in srgb, #f2a65a 16%, transparent); }
+  .cl-tag.chg { color: var(--violet); background: color-mix(in srgb, var(--violet) 14%, transparent); }
+  .cl-sec ul { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: 15px; }
+  .cl-sec li { margin: 6px 0; } .cl-sec li::marker { color: var(--ink-3); }
+  .cl-sec li b { color: var(--ink); } .cl-sec li a { color: var(--teal); }
+  .cl-sec li ul { margin-top: 4px; font-size: 14px; }
+  .cl-more { margin: 8px auto 0; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .cl-empty { color: var(--ink-3); font-size: 14px; }
+  @media (max-width: 520px) { .cl-rel summary { flex-wrap: wrap; gap: 8px 12px; padding: 16px; } .cl-rel summary::after { order: 4; margin-left: auto; } .cl-rel .cnt { margin-left: 0; width: 100%; order: 5; } .cl-body { padding: 0 16px 18px; } }
+
+
+  /* ===== Gaya "Tenang" (bawaan, sama dengan app): polos, netral, satu warna aksen, tanpa glow ===== */
+  [data-style="calm"] { --paper: #F5F5F7; --panel: #FFFFFF; --panel-2: #EEEEF1; --line: #E3E3E8; --grad: linear-gradient(115deg, #12a88d, #12a88d); --shadow: 0 18px 50px -28px rgba(15, 23, 42, .28); }
+  [data-style="calm"][data-theme="dark"] { --paper: #161618; --panel: #1C1C1F; --panel-2: #232327; --line: #2C2C31; --grad: linear-gradient(115deg, #3fd0b4, #3fd0b4); --shadow: 0 30px 70px -30px rgba(0, 0, 0, .6); }
+  [data-style="calm"] .hero::before, [data-style="calm"] .dots, [data-style="calm"] .phones::before, [data-style="calm"] .hero-phones .glow { display: none; }
+  [data-style="calm"] .grad-text { background: none; -webkit-text-fill-color: currentColor; color: var(--teal); animation: rise 1s cubic-bezier(.2,.8,.2,1) both !important; }
+  [data-style="calm"] .btn.primary, [data-style="calm"] .btn.primary:hover, [data-style="calm"] .soon-tag, [data-style="calm"] .announce, [data-style="calm"] .announce:hover { box-shadow: none; }
+  [data-style="calm"] .card::before { display: none; }
+  [data-style="calm"] .card:hover { transform: none; }
+  [data-style="calm"] .logo-img { filter: none; }
+  [data-style="calm"] .eyebrow::before { box-shadow: none; }
+  [data-style="calm"] .video-wrap .play span { box-shadow: none; }
+  [data-style="calm"] .window::after { display: none; }
+  [data-style="calm"] .store::after { display: none; }
+  [data-style="calm"] .chip { box-shadow: 0 8px 20px -12px rgba(0,0,0,.35); }
+  .style-btn { font: 700 11px var(--f-mono); width: auto; padding: 0 9px; letter-spacing: .04em; }
+
   .faq { margin-top: 36px; border-top: 1px solid var(--line); }
   .faq details { border-bottom: 1px solid var(--line); padding: 20px 0; }
   .faq summary { cursor: pointer; list-style: none; font: 600 18px var(--f-display); display: flex; justify-content: space-between; gap: 20px; }
@@ -380,23 +484,26 @@
       <img class="logo-img" src="assets/brand/favicon.svg" alt="" width="34" height="34" />
       <span><b>Djie Shell</b><small data-i18n="brand.sub">SSH Client untuk Mac, Windows &amp; Linux</small></span>
     </a>
-    <span class="ver" id="ver">0.5.3</span>
+    <span class="ver" id="ver">0.5.4</span>
     <nav class="links">
       <a href="#hosts" data-i18n="nav.feat">Fitur</a>
       <a href="#video">Video</a>
       <a href="#mobile">Mobile</a>
       <a href="#install">Install</a>
+      <a href="#changelog">Changelog</a>
       <a href="#faq">FAQ</a>
       <a href="#donasi" data-i18n="nav.donate">Donasi</a>
     </nav>
     <div class="ctrls">
       <div class="seg" role="group" aria-label="Bahasa"><button data-lang="id" class="on">ID</button><button data-lang="en">EN</button></div>
+      <button class="icon-btn style-btn" id="styleBtn" aria-label="Gaya tema" title="Gaya tema: Tenang / Aurora">Aa</button>
       <button class="icon-btn" id="themeBtn" aria-label="Ganti tema">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
       </button>
       <a class="gh" href="https://github.com/masadjie/djie-shell">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.9 1.3 1.9 1.3 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17 4.9 18 5.2 18 5.2c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>
         <span>GitHub</span>
+        <span class="stars" id="ghStars" title="Stars">★ 17</span>
       </a>
     </div>
   </div>
@@ -455,6 +562,12 @@
         <a class="btn" id="heroLinux" href="https://github.com/masadjie/djie-shell/releases/latest/download/Djie-Shell-Linux-x86_64.AppImage"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-2.2 0-3.6 1.8-3.6 4.3 0 1.2.2 2.1-.4 3.3-.7 1.3-2.6 3.3-2.9 5.7-.2 1.3.3 2.4.9 2.9-.4.5-1.3.7-1.2 1.6.1.8 1.1 1.2 2.4 1.5 1.3.3 2.2.7 3 .7.9 0 1.4-.4 1.8-.8.4.4.9.8 1.8.8.8 0 1.7-.4 3-.7 1.3-.3 2.3-.7 2.4-1.5.1-.9-.8-1.1-1.2-1.6.6-.5 1.1-1.6.9-2.9-.3-2.4-2.2-4.4-2.9-5.7-.6-1.2-.4-2.1-.4-3.3C15.6 3.8 14.2 2 12 2zm-1.4 4.2c.4 0 .7.5.7 1s-.3 1-.7 1-.7-.5-.7-1 .3-1 .7-1zm2.8 0c.4 0 .7.5.7 1s-.3 1-.7 1-.7-.5-.7-1 .3-1 .7-1zM12 8.8c.8 0 1.9.5 1.9.9 0 .3-1.1 1-1.9 1s-1.9-.7-1.9-1c0-.4 1.1-.9 1.9-.9z"/></svg><span data-i18n="hero.dll">Download untuk Linux</span></a>
       </div>
       <div class="meta fade-up d4"><span>macOS 15+ · <span class="sizeMac">DMG ±7 MB</span></span><span>Windows 10/11 · <span class="sizeWin">EXE ±50 MB</span></span><span>Linux · <span class="sizeLinux">AppImage</span> (beta)</span><span data-i18n="hero.mobmeta">iOS &amp; Android · segera</span><span data-i18n="hero.lang">Indonesia &amp; English</span><span>MIT · open source</span></div>
+      <div class="proof fade-up d4">
+        <a class="pf" href="https://github.com/masadjie/djie-shell/stargazers" target="_blank" rel="noopener"><span class="ic">★</span><b id="pStars">17</b> <span data-i18n="pr.stars">star di GitHub</span></a>
+        <span class="pf"><span class="ic">↓</span><b id="pDl">772</b> <span data-i18n="pr.dl">kali diunduh</span></span>
+        <a class="pf" href="https://github.com/masadjie/djie-shell/forks" target="_blank" rel="noopener"><span class="ic">⑂</span><b id="pForks">5</b> <span>fork</span></a>
+        <a class="pf star-cta" href="https://github.com/masadjie/djie-shell" target="_blank" rel="noopener"><span data-i18n="pr.give">Suka? Beri ⭐ di GitHub</span> <span class="arrow">→</span></a>
+      </div>
 
       <div class="showcase" id="showcase">
       <div class="pin">
@@ -514,17 +627,17 @@
     <div class="head reveal" style="text-align:center;margin:0 auto">
       <span class="eyebrow" data-i18n="v.eye">Video</span>
       <h2 data-i18n="v.t">Lihat Djie Shell beraksi.</h2>
-      <p class="lead" style="margin:0 auto" id="vLead" data-i18n="v.lead">Dua menit keliling semua fitur v0.5: dashboard, kelola server, Docker, backup database, sampai versi Linux.</p>
+      <p class="lead" style="margin:0 auto" id="vLead" data-i18n="v.lead">Keliling semua fitur Djie Shell: dashboard, kelola server, Docker, database &amp; backup, impor dari PuTTY/WinSCP/MobaXterm/Termius, sampai app iOS &amp; Android yang segera hadir.</p>
     </div>
     <div class="vtabs reveal" role="tablist">
-      <button class="on" data-v="tour" role="tab" aria-selected="true"><span data-i18n="v.tabtour">Tur lengkap v0.5</span><span class="new">NEW</span></button>
+      <button class="on" data-v="tour" role="tab" aria-selected="true"><span data-i18n="v.tabtour">Tur lengkap</span><span class="new">NEW</span></button>
       <button data-v="update" role="tab" aria-selected="false" data-i18n="v.tab04">Update v0.4</button>
     </div>
     <div class="video-wrap reveal" id="promoWrap" style="margin-top:22px">
-      <video id="promo" src="assets/video/djie-shell-promo.mp4?v=5" poster="assets/video/poster.jpg?v=5" preload="metadata" playsinline controls></video>
+      <video id="promo" src="assets/video/djie-shell-promo.mp4?v=6" poster="assets/video/poster.jpg?v=6" preload="metadata" playsinline controls></video>
       <button class="play" id="promoPlay" aria-label="Putar video"><span><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></span></button>
     </div>
-    <p class="arch" style="text-align:center"><span data-i18n="v.vert">Untuk Reels, TikTok, atau Shorts:</span> <a id="vVert" href="assets/video/djie-shell-promo-9x16.mp4?v=5" download data-i18n="v.vertdl">download versi 9:16</a></p>
+    <p class="arch" style="text-align:center"><span data-i18n="v.vert">Untuk Reels, TikTok, atau Shorts:</span> <a id="vVert" href="assets/video/djie-shell-promo-9x16.mp4?v=6" download data-i18n="v.vertdl">download versi 9:16</a></p>
   </section>
 
   <section class="feat wrap" id="hosts">
@@ -914,7 +1027,7 @@
       <div class="card release reveal">
         <span class="eyebrow" data-i18n="i.rel">Rilis terbaru</span>
         <dl>
-          <div><dt data-i18n="i.d1">Versi</dt><dd id="relVer">0.5.3</dd></div>
+          <div><dt data-i18n="i.d1">Versi</dt><dd id="relVer">0.5.4</dd></div>
           <div><dt>Mac</dt><dd><span class="sizeMac">DMG ±7 MB</span> · macOS 15+</dd></div>
           <div><dt>Windows</dt><dd><span class="sizeWin">EXE ±50 MB</span> · Windows 10/11</dd></div>
           <div><dt>Linux</dt><dd><span class="sizeLinux">AppImage</span> · beta</dd></div>
@@ -930,6 +1043,19 @@
         </div>
         <p class="arch"><span data-i18n="i.arch">PC Windows berbasis ARM?</span> <a id="dlWinArm" href="https://github.com/masadjie/djie-shell/releases/latest/download/Djie-Shell-Windows-arm64-Setup.exe" data-i18n="i.archdl">Download versi ARM64</a> <span class="linuxArm">· <span data-i18n="i.larm">Linux ARM?</span> <a id="dlLinuxArm" href="https://github.com/masadjie/djie-shell/releases/latest/download/Djie-Shell-Linux-aarch64.AppImage" data-i18n="i.larmdl">AppImage aarch64</a></span></p>
       </div>
+    </div>
+  </section>
+
+  <section class="feat wrap" id="changelog">
+    <div class="head reveal">
+      <span class="eyebrow">Changelog</span>
+      <h2 data-i18n="cl.t">Apa yang baru.</h2>
+      <p class="lead" data-i18n="cl.lead">Semua perubahan Djie Shell dari rilis pertama — fitur baru, perubahan, dan perbaikan. Sama persis dengan Riwayat versi di dalam app.</p>
+    </div>
+    <div class="cl reveal" id="clList"><p class="cl-empty" data-i18n="cl.load">Memuat changelog…</p></div>
+    <div class="cl-more">
+      <button class="btn sm" id="clMore" hidden data-i18n="cl.more">Lihat semua rilis</button>
+      <a class="btn sm ghost" href="https://github.com/masadjie/djie-shell/releases" target="_blank" rel="noopener" data-i18n="cl.gh">Rilis di GitHub →</a>
     </div>
   </section>
 
@@ -989,6 +1115,8 @@
 // Bahasa: Indonesia ditulis di HTML, Inggris di sini.
 const EN = {
   "brand.sub": "SSH Client for Mac, Windows &amp; Linux", "nav.sec": "Security", "nav.donate": "Donate",
+  "cl.t": "What\u2019s new.", "cl.lead": "Every change to Djie Shell since the first release — new features, changes, and fixes. The same as the Version history inside the app.", "cl.load": "Loading the changelog…", "cl.more": "Show all releases", "cl.less": "Show fewer", "cl.gh": "Releases on GitHub →",
+  "pr.stars": "stars on GitHub", "pr.dl": "downloads", "pr.give": "Like it? Star it on GitHub",
   "hero.tagios": "iOS · soon", "hero.tagand": "Android · soon", "hero.new": "SOON", "hero.mob": "Djie Shell for iOS &amp; Android", "hero.mobmeta": "iOS &amp; Android · soon", "hero.chip": "iOS &amp; Android · soon",
   "hero.eyebrow": "Native SSH client · free · open source", "hero.t1": "All your servers,", "hero.t2": "one terminal.",
   "hero.lead": "Watch every server from one dashboard, and manage processes, services, cron, Docker, SFTP, and databases (with backups) in one fast, beautiful native app — for Mac, Windows, and Linux. Everything is encrypted and synced through your own Google Drive.",
@@ -1073,8 +1201,8 @@ const EN = {
   "db.k5": "Connection", "db.v5": "Direct, TLS, or through an SSH tunnel &amp; proxy", "db.k6": "Export", "db.v6": "Save results as CSV",
   "db.v7": "Editor with query history, ⌘/Ctrl+Enter to run",
   "v.vert": "For Reels, TikTok, or Shorts:", "v.vertdl": "download the 9:16 version",
-  "v.lead04": "What's new in 0.4: Local Server, Teams, and editing files right on the server — in 45 seconds. (Narration in Indonesian.)", "v.tab04": "v0.4 update", "v.tabtour": "Full tour v0.5",
-  "v.eye": "Video", "v.t": "See Djie Shell in action.", "v.lead": "A two-minute tour of everything in v0.5: dashboard, server management, Docker, database backups, and the Linux version. (Narration in Indonesian.)",
+  "v.lead04": "What's new in 0.4: Local Server, Teams, and editing files right on the server — in 45 seconds. (Narration in Indonesian.)", "v.tab04": "v0.4 update", "v.tabtour": "Full tour",
+  "v.eye": "Video", "v.t": "See Djie Shell in action.", "v.lead": "A tour of everything in Djie Shell: dashboard, server management, Docker, databases &amp; backups, importing from PuTTY/WinSCP/MobaXterm/Termius, and the upcoming iOS &amp; Android apps. (Narration in Indonesian.)",
   "sv.eye": "Server info", "sv.t": "Know your server,<br />right from the terminal.", "sv.p": "Click <b>Server info</b> on a connected tab: full specs and live charts appear next to the terminal — nothing to install on the server.",
   "sv.k1": "Specs", "sv.v1": "OS & version, kernel, CPU & core count, uptime, load", "sv.k2": "Live charts", "sv.v2": "CPU, RAM, and network speed, refreshed every 3 seconds",
   "sv.v3": "RAM, swap, and per-partition disk usage", "sv.k4": "Servers", "sv.v4": "Linux (Ubuntu, Debian, CentOS, Alpine, …) & macOS — over SSH, honoring the host's proxy & key",
@@ -1082,17 +1210,30 @@ const EN = {
 };
 const ID = {};
 document.querySelectorAll("[data-i18n]").forEach(el => { ID[el.dataset.i18n] = el.innerHTML; });
-ID["v.lead"] = "Dua menit keliling semua fitur v0.5: dashboard, kelola server, Docker, backup database, sampai versi Linux.";
+ID["v.lead"] = "Keliling semua fitur Djie Shell: dashboard, kelola server, Docker, database &amp; backup, impor dari PuTTY/WinSCP/MobaXterm/Termius, sampai app iOS &amp; Android yang segera hadir.";
 function setLang(lang) {
   const dict = lang === "en" ? EN : ID;
   document.querySelectorAll("[data-i18n]").forEach(el => { const v = dict[el.dataset.i18n]; if (v) el.innerHTML = v; });
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
   try { localStorage.setItem("lang", lang); } catch (e) {}
+  if (typeof clRender === "function") clRender();
 }
 document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
 
 function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch (e) {} }
+// Gaya tema seperti di app: "Tenang" (bawaan) atau "Aurora" (gradien & glow)
+function setStyle(st) {
+  document.documentElement.dataset.style = st;
+  const b = document.getElementById("styleBtn");
+  const en = document.documentElement.lang === "en";
+  b.textContent = st === "calm" ? "Aa" : "✦";
+  b.title = (en ? "Theme style: " : "Gaya tema: ") + (st === "calm" ? (en ? "Calm" : "Tenang") : "Aurora") + (en ? " (click to switch)" : " (klik untuk ganti)");
+  try { localStorage.setItem("style", st); } catch (e) {}
+}
+document.getElementById("styleBtn").addEventListener("click", () =>
+  setStyle(document.documentElement.dataset.style === "calm" ? "aurora" : "calm"));
+try { setStyle(localStorage.getItem("style") || "calm"); } catch (e) { setStyle("calm"); }
 document.getElementById("themeBtn").addEventListener("click", () =>
   setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 try {
@@ -1139,7 +1280,7 @@ promo.addEventListener("ended", () => promoWrap.classList.remove("playing"));
 // Pilih video: update terbaru atau tur lengkap
 const VIDEOS = {
   update: { src: "assets/video/djie-shell-update-0.4.mp4", poster: "assets/video/poster-0.4.jpg", vert: "assets/video/djie-shell-update-0.4-9x16.mp4", lead: "v.lead04" },
-  tour: { src: "assets/video/djie-shell-promo.mp4?v=5", poster: "assets/video/poster.jpg?v=5", vert: "assets/video/djie-shell-promo-9x16.mp4?v=5", lead: "v.lead" },
+  tour: { src: "assets/video/djie-shell-promo.mp4?v=6", poster: "assets/video/poster.jpg?v=6", vert: "assets/video/djie-shell-promo-9x16.mp4?v=6", lead: "v.lead" },
 };
 document.querySelectorAll(".vtabs button").forEach((b) => b.addEventListener("click", () => {
   const v = VIDEOS[b.dataset.v];
@@ -1248,6 +1389,96 @@ showOS(OS); pickTab(OS);
 document.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => pickTab(b.dataset.pick)));
 if (OS === "win" && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues)
   navigator.userAgentData.getHighEntropyValues(["architecture"]).then(v => { isArm = v.architecture === "arm"; applyLinks(); }).catch(() => {});
+
+// Changelog: file di-deploy bersama website (site/changelog/), cadangan dari GitHub
+var CL = { id: null, en: null, all: false };
+function clParse(md) {
+  const out = [];
+  for (const raw of md.split("\n")) {
+    const line = raw.replace(/\s+$/, "");
+    let m;
+    if ((m = line.match(/^## \[([^\]]+)\](?:\s*[—-]\s*(\S+))?/))) { out.push({ v: m[1], d: m[2] || "", sum: "", secs: [] }); continue; }
+    const r = out[out.length - 1];
+    if (!r) continue;
+    if ((m = line.match(/^### (.+)/))) { const t = m[1].trim(); if (!r.secs.length || r.secs[r.secs.length - 1].t !== t) r.secs.push({ t, items: [] }); continue; }
+    if (/^\[[^\]]+\]: /.test(line) || line === "---") continue;
+    if ((m = line.match(/^(\s*)- (.+)/))) {
+      const sec = r.secs[r.secs.length - 1]; if (!sec) continue;
+      if (m[1].length >= 2 && sec.items.length) sec.items[sec.items.length - 1].kids.push(m[2]); else sec.items.push({ t: m[2], kids: [] });
+      continue;
+    }
+    const t = line.trim(); if (!t) continue;
+    if (!r.secs.length) r.sum = r.sum ? r.sum + " " + t : t;
+    else { const it = r.secs[r.secs.length - 1].items.slice(-1)[0]; if (it) it.t += " " + t; }
+  }
+  return out.filter(r => !/^unreleased$/i.test(r.v));
+}
+function clInline(s) {
+  const esc = s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return esc
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+}
+function clKind(t) { t = t.toLowerCase(); return /^(baru|new)/.test(t) ? "new" : /^(diperbaiki|fixed)/.test(t) ? "fix" : "chg"; }
+function clRender() {
+  if (!CL) return;
+  const en = document.documentElement.lang === "en";
+  const rels = (en ? CL.en : CL.id) || CL.id || CL.en;
+  const box = document.getElementById("clList"), more = document.getElementById("clMore");
+  if (!rels) return;
+  const fmtD = d => { const x = new Date(d + "T00:00:00"); return isNaN(x) ? d : x.toLocaleDateString(en ? "en-US" : "id-ID", { day: "numeric", month: "short", year: "numeric" }); };
+  const shown = CL.all ? rels : rels.slice(0, 4);
+  box.innerHTML = shown.map((r, i) => {
+    const n = r.secs.reduce((a, s) => a + s.items.length, 0);
+    const secs = r.secs.map(s => `<div class="cl-sec"><span class="cl-tag ${clKind(s.t)}">${clInline(s.t)}</span><ul>${s.items.map(it => `<li>${clInline(it.t)}${it.kids.length ? `<ul>${it.kids.map(k => `<li>${clInline(k)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ul></div>`).join("");
+    return `<details class="cl-rel"${i === 0 ? " open" : ""}><summary><span class="v">v${r.v}</span>${i === 0 ? `<span class="latest">${en ? "Latest" : "Terbaru"}</span>` : ""}<span class="dt">${fmtD(r.d)}</span><span class="cnt">${n} ${en ? (n === 1 ? "change" : "changes") : "perubahan"}</span></summary><div class="cl-body">${r.sum ? `<p>${clInline(r.sum)}</p>` : ""}${secs}</div></details>`;
+  }).join("");
+  more.hidden = rels.length <= 4;
+  more.textContent = CL.all ? (en ? "Show fewer" : "Tampilkan lebih sedikit") : (en ? `Show all ${rels.length} releases` : `Lihat semua ${rels.length} rilis`);
+}
+document.getElementById("clMore").addEventListener("click", () => { CL.all = !CL.all; clRender(); });
+const clGet = f => fetch("changelog/" + f).then(r => r.ok ? r.text() : Promise.reject())
+  .catch(() => fetch("https://raw.githubusercontent.com/masadjie/djie-shell/main/" + f).then(r => r.ok ? r.text() : Promise.reject()));
+clGet("CHANGELOG.md").then(t => { CL.id = clParse(t); clRender(); }).catch(() => {});
+clGet("CHANGELOG.en.md").then(t => { CL.en = clParse(t); clRender(); }).catch(() => {});
+
+// Star, fork, dan jumlah unduhan live dari GitHub — diperbarui otomatis selama halaman terbuka
+// (angka di HTML = cadangan bila API gagal). Star tiap 90 detik, unduhan tiap 10 menit (batas API: 60/jam).
+const fmtN = n => n.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "id-ID");
+function bump(el, text) {
+  if (!el || el.textContent === text) return;
+  el.textContent = text;
+  el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+}
+function refreshRepo() {
+  fetch("https://api.github.com/repos/masadjie/djie-shell", { cache: "no-store" })
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(repo => {
+      bump(document.getElementById("pStars"), fmtN(repo.stargazers_count));
+      bump(document.getElementById("ghStars"), "★ " + fmtN(repo.stargazers_count));
+      bump(document.getElementById("pForks"), fmtN(repo.forks_count));
+    })
+    .catch(() => {});
+}
+function refreshDownloads() {
+  fetch("https://api.github.com/repos/masadjie/djie-shell/releases?per_page=100", { cache: "no-store" })
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(rels => {
+      const total = rels.reduce((a, r) => a + r.assets.reduce((b, x) => b + x.download_count, 0), 0);
+      if (total > 0) bump(document.getElementById("pDl"), fmtN(total));
+    })
+    .catch(() => {});
+}
+refreshRepo(); refreshDownloads();
+let lastDl = Date.now();
+setInterval(() => {
+  if (document.hidden) return;
+  refreshRepo();
+  if (Date.now() - lastDl > 600000) { lastDl = Date.now(); refreshDownloads(); }
+}, 90000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshRepo(); });
 
 // Versi & link download dari rilis terbaru di GitHub
 fetch("https://api.github.com/repos/masadjie/djie-shell/releases/latest")

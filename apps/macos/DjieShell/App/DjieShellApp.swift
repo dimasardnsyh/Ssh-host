@@ -29,6 +29,14 @@ struct DjieShellApp: App {
                 .disabled(model.phase != .main)
                 Button(L("Periksa Pembaruan…")) { Task { await model.checkForUpdates(manual: true) } }
             }
+            CommandGroup(replacing: .appSettings) {
+                Button(L("Pengaturan…")) {
+                    model.section = .settings
+                    model.showHome()
+                }
+                .keyboardShortcut(",")
+                .disabled(model.phase != .main)
+            }
             CommandGroup(replacing: .newItem) {
                 Button(L("Host Baru…")) { NotificationCenter.default.post(name: .djieNewHost, object: nil) }
                     .keyboardShortcut("n")

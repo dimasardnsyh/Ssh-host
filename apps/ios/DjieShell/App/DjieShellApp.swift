@@ -4,15 +4,23 @@ import SwiftUI
 struct DjieShellApp: App {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(AppearanceMode.storageKey) private var appearance = AppearanceMode.system.rawValue
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(model)
                 .tint(Theme.accent)
+                .preferredColorScheme(AppearanceMode(rawValue: appearance)?.scheme)
                 .onChange(of: scenePhase) { _, phase in
-                    // iOS memutus koneksi saat app di latar belakang: sambung ulang ketika kembali
-                    if phase == .active, model.phase == .main { model.resumeSessions(); model.syncNow() }
+                    switch phase {
+                    case .background: model.scene(active: false)
+                    case .active:
+                        model.scene(active: true)
+                        // iOS memutus koneksi saat app di latar belakang: sambung ulang ketika kembali
+                        if model.phase == .main { model.resumeSessions(); model.syncNow() }
+                    default: break
+                    }
                 }
         }
     }
@@ -72,10 +80,10 @@ private struct ToastLabel: LabelStyle {
 
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
-    @State private var tab = 0
 
     var body: some View {
-        TabView(selection: $tab) {
+        @Bindable var model = model
+        TabView(selection: $model.selectedTab) {
             Tab("Hosts", systemImage: "server.rack", value: 0) { HostsView() }
             Tab(L("Terminal"), systemImage: "apple.terminal", value: 1) { SessionsView() }
                 .badge(model.sessions.count)
@@ -85,7 +93,7 @@ struct MainTabs: View {
             Tab(L("Pengaturan"), systemImage: "gearshape", value: 4) { SettingsView() }
         }
         #if DEBUG
-        .onAppear { tab = model.demoTab }
+        .onAppear { model.selectedTab = model.demoTab }
         #endif
     }
 }

@@ -162,6 +162,13 @@ async fn connect_inner(t: &SshTarget, via: Option<russh::ChannelStream<client::M
 
     let user = t.username.clone();
 
+    // 0. Metode "none", seperti OpenSSH: Tailscale SSH (dan server lain yang mengizinkan login
+    //    tanpa kredensial) memberi akses berdasarkan identitas tailnet, tanpa password atau key.
+    //    Server biasa menolaknya dan kita lanjut ke key/agent/password.
+    if h.authenticate_none(&user).await.map_err(ssh_err)?.success() {
+        return Ok(h);
+    }
+
     // 1. Private key dari Keychain Djie Shell
     if let Some(pem) = t.private_key.as_deref().filter(|p| !p.trim().is_empty()) {
         let key = russh::keys::decode_secret_key(pem, t.passphrase.as_deref().filter(|p| !p.is_empty()))

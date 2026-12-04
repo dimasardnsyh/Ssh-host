@@ -191,6 +191,7 @@ struct DockerScreen: View {
                 switch page {
                 case .containers:
                     if panel.containers.isEmpty { Text(L("Belum ada container")).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(30) }
+                    else { DockerColumnHeader() }
                     ForEach(panel.containers, id: \.id) { c in container(c) }
                 case .compose:
                     if panel.projects.isEmpty { Text(L("Tidak ada proyek Compose")).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(30) }
@@ -221,44 +222,51 @@ struct DockerScreen: View {
         .glassCard(padding: 12, radius: 16)
     }
 
+    /// Baris container: nama & image, lalu status · port · CPU · memori dalam kolom berlebar tetap (sejajar antar baris).
     private func container(_ c: DockerContainer) -> some View {
         let running = c.state == "running"
         let s = panel.stats[c.id] ?? panel.stats.first { c.id.hasPrefix($0.key) || $0.key.hasPrefix(c.id) }?.value
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                Image(systemName: "shippingbox.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(running ? Theme.online : .secondary)
-                    .frame(width: 40, height: 40)
-                    .background((running ? Theme.online : Color.gray).opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(c.name).font(.system(.subheadline, design: .rounded).weight(.semibold)).lineLimit(1)
-                    Text(c.image).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(1)
+                    HStack(spacing: 6) {
+                        Text(c.name).font(.system(.subheadline, design: .rounded).weight(.semibold)).lineLimit(1)
+                        if !c.project.isEmpty {
+                            Text(c.project).font(.system(size: 10, weight: .semibold)).lineLimit(1)
+                                .padding(.horizontal, 6).padding(.vertical, 1)
+                                .background(Theme.accent2.opacity(0.14), in: Capsule()).foregroundStyle(Theme.accent2)
+                        }
+                    }
+                    Text(c.image).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 }
-                Spacer()
+                Spacer(minLength: 4)
                 if panel.busy.contains(c.id) { ProgressView().controlSize(.small) } else {
-                    Menu { actions(c) } label: { Image(systemName: "ellipsis.circle").font(.system(size: 20)).foregroundStyle(.secondary) }
+                    Menu { actions(c) } label: {
+                        Image(systemName: "ellipsis").font(.system(size: 15, weight: .bold)).foregroundStyle(.secondary)
+                            .frame(width: 30, height: 26).contentShape(Rectangle())
+                    }
                 }
             }
             HStack(spacing: 8) {
-                Text(c.status).font(.caption2).foregroundStyle(running ? Theme.online : .secondary).lineLimit(1)
-                if !c.project.isEmpty {
-                    Text(c.project).font(.caption2.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(Theme.accent2.opacity(0.15), in: Capsule()).foregroundStyle(Theme.accent2)
+                HStack(spacing: 6) {
+                    Circle().fill(stateColor(c.state)).frame(width: 7, height: 7)
+                    Text(shortStatus(c)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
-                Spacer()
-                if running, let s {
-                    Text("CPU \(String(format: "%.1f", s.cpuPercent))%").font(.caption2.monospacedDigit().weight(.semibold))
-                    Text("RAM \(String(format: "%.1f", s.memPercent))%").font(.caption2.monospacedDigit().weight(.semibold)).foregroundStyle(Theme.accent3)
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: firstPort(c.ports).map { ":" + String($0) } ?? "–")
+                    .frame(width: DockerCol.port, alignment: .leading)
+                Text(verbatim: running && s != nil ? String(format: "%.1f%%", s!.cpuPercent) : "–")
+                    .frame(width: DockerCol.cpu, alignment: .trailing)
+                Text(verbatim: running ? s.map { memShort($0.memUsage) } ?? "–" : "–")
+                    .frame(width: DockerCol.mem, alignment: .trailing)
             }
-            if !c.ports.isEmpty {
-                Text(c.ports).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
-            }
+            .font(.system(size: 11, design: .monospaced))
+            .foregroundStyle(.secondary)
         }
-        .padding(12)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.cardStroke))
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.cardStroke))
+        .opacity(running ? 1 : 0.75)
         .contextMenu { actions(c) }
     }
 
@@ -325,4 +333,75 @@ private struct LogSheet: Identifiable {
     let title: String
     let text: String
     var id: String { title }
+}
+
+/// Lebar kolom daftar container (sama di judul & setiap baris).
+private enum DockerCol {
+    static let port: CGFloat = 52
+    static let cpu: CGFloat = 48
+    static let mem: CGFloat = 70
+}
+
+private struct DockerColumnHeader: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(L("Status")).frame(maxWidth: .infinity, alignment: .leading)
+            Text(L("Port")).frame(width: DockerCol.port, alignment: .leading)
+            Text("CPU").frame(width: DockerCol.cpu, alignment: .trailing)
+            Text(L("Memori")).frame(width: DockerCol.mem, alignment: .trailing)
+        }
+        .font(.system(size: 10, weight: .semibold))
+        .textCase(.uppercase)
+        .tracking(0.6)
+        .foregroundStyle(.tertiary)
+        .padding(.horizontal, 12)
+    }
+}
+
+private func stateColor(_ state: String) -> Color {
+    switch state {
+    case "running": Theme.online
+    case "paused", "restarting": .orange
+    case "dead": .red
+    default: .gray
+    }
+}
+
+/// "Up 3 days" → "Aktif 3 hari"; "Exited (0) 2 hours ago" → "Berhenti (0)" (sama dengan macOS).
+private func shortStatus(_ c: DockerContainer) -> String {
+    switch c.state {
+    case "running":
+        var t = c.status.replacingOccurrences(of: " (healthy)", with: "").replacingOccurrences(of: " (unhealthy)", with: " ⚠︎")
+            .replacingOccurrences(of: "Less than a second", with: "<1 second")
+        guard !L10n.shared.english else { return t }
+        for (a, b) in [("About an hour", "±1 jam"), ("About a minute", "±1 menit"), ("<1 second", "<1 detik"),
+                       ("an hour", "1 jam"), ("a minute", "1 menit"), (" seconds", " detik"), (" second", " detik"),
+                       (" minutes", " menit"), (" hours", " jam"), (" days", " hari"), (" weeks", " minggu"), (" months", " bulan"),
+                       (" years", " tahun"), ("Up ", "Aktif ")] {
+            t = t.replacingOccurrences(of: a, with: b)
+        }
+        return t
+    case "exited":
+        if let r = c.status.range(of: #"\(\d+\)"#, options: .regularExpression) { return L("Berhenti {}", String(c.status[r])) }
+        return L("Berhenti")
+    case "paused": return L("Dijeda")
+    case "restarting": return L("Memulai ulang")
+    case "created": return L("Dibuat")
+    default: return c.state
+    }
+}
+
+/// "23.2MiB / 7.8GiB" → "23.2 MiB".
+private func memShort(_ usage: String) -> String {
+    let used = usage.components(separatedBy: " / ").first ?? usage
+    return used.replacingOccurrences(of: #"([0-9.]+)([A-Za-z]+)"#, with: "$1 $2", options: .regularExpression)
+}
+
+/// Port host pertama dari string `docker ps` ("0.0.0.0:8000->8000/tcp, ...").
+private func firstPort(_ ports: String) -> UInt16? {
+    for p in ports.components(separatedBy: ", ") {
+        guard let r = p.range(of: "->") else { continue }
+        if let n = p[..<r.lowerBound].split(separator: ":").last.flatMap({ UInt16($0) }) { return n }
+    }
+    return nil
 }

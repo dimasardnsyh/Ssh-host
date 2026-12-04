@@ -195,9 +195,9 @@ struct HostTile: View {
         .background(background)
         .overlay(border)
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .shadow(color: color.opacity(hover ? 0.22 : 0), radius: 18, y: 8)
-        .shadow(color: Theme.shadow.opacity(hover ? 1 : 0.4), radius: hover ? 14 : 3, y: hover ? 8 : 1)
-        .offset(y: hover ? -2 : 0)
+        .shadow(color: color.opacity(hover && !Theme.calm ? 0.22 : 0), radius: 18, y: 8)
+        .shadow(color: Theme.shadow.opacity(Theme.calm ? (hover ? 0.5 : 0) : (hover ? 1 : 0.4)), radius: hover ? 14 : 3, y: hover ? 8 : 1)
+        .offset(y: hover && !Theme.calm ? -2 : 0)
         .animation(.djieHover, value: hover)
         .animation(.djieSnappy, value: selected)
         .contentShape(Rectangle())
@@ -304,15 +304,25 @@ struct HostTile: View {
 
     private func icon(size: CGFloat) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-                .fill(selected ? AnyShapeStyle(Theme.brandGradient)
-                               : AnyShapeStyle(LinearGradient(colors: [color, color.opacity(0.65)], startPoint: .topLeading, endPoint: .bottomTrailing)))
-            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-                .strokeBorder(.white.opacity(0.25), lineWidth: 1)
-            Image(systemName: selected ? "checkmark" : host.isTeam ? "person.2.fill" : "server.rack")
-                .font(.system(size: size * 0.38, weight: .bold))
-                .foregroundStyle(.black.opacity(0.72))
-                .contentTransition(.symbolEffect(.replace))
+            if Theme.calm {
+                // Gaya Tenang: warna host sebagai rona lembut, ikon berwarna sama
+                RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+                    .fill(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(color.opacity(0.16)))
+                Image(systemName: selected ? "checkmark" : host.isTeam ? "person.2" : "server.rack")
+                    .font(.system(size: size * 0.36, weight: .semibold))
+                    .foregroundStyle(selected ? AnyShapeStyle(Color.black.opacity(0.75)) : AnyShapeStyle(color))
+                    .contentTransition(.symbolEffect(.replace))
+            } else {
+                RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+                    .fill(selected ? AnyShapeStyle(Theme.brandGradient)
+                                   : AnyShapeStyle(LinearGradient(colors: [color, color.opacity(0.65)], startPoint: .topLeading, endPoint: .bottomTrailing)))
+                RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+                    .strokeBorder(.white.opacity(0.25), lineWidth: 1)
+                Image(systemName: selected ? "checkmark" : host.isTeam ? "person.2.fill" : "server.rack")
+                    .font(.system(size: size * 0.38, weight: .bold))
+                    .foregroundStyle(.black.opacity(0.72))
+                    .contentTransition(.symbolEffect(.replace))
+            }
             if live {
                 Circle().fill(Color(hex: "#4ADE80"))
                     .frame(width: size * 0.26, height: size * 0.26)
@@ -322,9 +332,9 @@ struct HostTile: View {
             }
         }
         .frame(width: size, height: size)
-        .shadow(color: color.opacity(hover ? 0.55 : 0.2), radius: hover ? 10 : 4)
-        .rotationEffect(.degrees(hover && layout == .grid ? -4 : 0))
-        .scaleEffect(hover && layout == .grid ? 1.06 : 1)
+        .shadow(color: color.opacity(Theme.calm ? 0 : (hover ? 0.55 : 0.2)), radius: hover ? 10 : 4)
+        .rotationEffect(.degrees(hover && layout == .grid && !Theme.calm ? -4 : 0))
+        .scaleEffect(hover && layout == .grid && !Theme.calm ? 1.06 : 1)
         .animation(.djieSnappy, value: hover)
         .matchedGeometryEffect(id: "icon-\(host.id)", in: ns)
         .onTapGesture { toggle() }
@@ -378,8 +388,8 @@ struct HostTile: View {
     private var background: some View {
         ZStack {
             Rectangle().fill(hover || selected ? Theme.cardHover : Theme.card)
-            // Sorotan halus yang mengikuti kursor
-            if hover {
+            // Sorotan halus yang mengikuti kursor (hanya gaya Aurora)
+            if hover && !Theme.calm {
                 GeometryReader { geo in
                     // Pusat gradien mengikuti kursor (tanpa menggeser view-nya)
                     RadialGradient(colors: [color.opacity(0.20), color.opacity(0.06), .clear],
@@ -392,7 +402,7 @@ struct HostTile: View {
             }
             // Garis warna host di sisi kiri (list) / atas (grid)
             if layout == .grid {
-                LinearGradient(colors: [color.opacity(0.14), .clear], startPoint: .top, endPoint: .center)
+                if !Theme.calm { LinearGradient(colors: [color.opacity(0.14), .clear], startPoint: .top, endPoint: .center) }
             } else {
                 HStack { Rectangle().fill(color).frame(width: 3); Spacer() }
             }

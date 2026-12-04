@@ -131,7 +131,7 @@ struct DonateView: View {
         ScrollView {
             VStack(spacing: 22) {
                 ZStack {
-                    Circle().fill(RadialGradient(colors: [Color(hex: "#F0616D").opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 110))
+                    Circle().fill(RadialGradient(colors: [Color(hex: "#F0616D").opacity(Theme.calm ? 0 : 0.35), .clear], center: .center, startRadius: 0, endRadius: 110))
                         .frame(width: 220, height: 220)
                     Image(systemName: "cup.and.saucer.fill")
                         .font(.system(size: 54, weight: .semibold))

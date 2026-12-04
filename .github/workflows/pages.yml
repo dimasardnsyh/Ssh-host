@@ -3,7 +3,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "CHANGELOG.md", "CHANGELOG.en.md", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
+      # Changelog ikut website (dibaca bagian Changelog, ikut bahasa)
+      - run: mkdir -p site/changelog && cp CHANGELOG.md CHANGELOG.en.md site/changelog/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

@@ -8,12 +8,27 @@ Indonesian version: [CHANGELOG.md](CHANGELOG.md) · Latest download: [Releases](
 
 ## [Unreleased]
 
+## [0.5.4] — 2026-12-03
+
 ### New
+- **⚙️ Settings page** — the gear button in the sidebar (or ⌘, / Ctrl+,) opens one page with every setting: theme style, light/dark mode, language, a **default terminal theme** for all hosts, **terminal font size**, autocomplete & command history, Touch ID / Windows Hello, auto-lock, and updates (macOS & Windows)
+- **✨ Third theme: Elegant** — warm charcoal with a champagne-gold accent and serif titles, alongside Calm and Aurora; pick it in Settings → Theme style (macOS & Windows)
+- **🎨 New "Calm" theme + theme switch** — a plain, tidy, native-feeling look (neutral background without moving gradients, single-color line icons in the menu, flat buttons, cards without glow) is the new default; the original theme stays as **Aurora** under View → Theme style (macOS & Windows)
+- **🔓 Open automatically** — the app opens straight away without the master password; the vault key is kept in the macOS Keychain / Windows Credential Manager. An **Auto-lock** setting in Account: never, after 15 minutes of inactivity, when the computer sleeps or the screen locks, or every time the app opens (macOS & Windows)
+- **Windows: automatic updates** — the **Update now** button on the new-version notice and the About page downloads the matching installer (with progress), installs it, and opens Djie Shell again ([#1](https://github.com/masadjie/djie-shell/issues/1))
+- **Windows: PuTTY-style copy & paste in the terminal** — selecting text copies it; right-click copies when there is a selection and pastes when there isn't; **Shift + right-click** opens the menu, where this mode can be turned off ([#2](https://github.com/masadjie/djie-shell/issues/2))
 - **📜 Version history in About** — the About page lists every release from 0.1.0 onward (new, changed, fixed), in the app's language; the newest release is expanded and the version you are running is marked (macOS & Windows)
 - **Termius-style CSV import** — CSV import now understands the `Hostname/IP`, `Groups` (subgroups as `Parent > Child`), `Tags`, `Password`, and `Protocol` columns (Telnet/serial sessions are skipped); tags and passwords are saved too. Termius itself has no host export yet, so this applies to CSV files prepared for Termius or written by hand (core)
 
 ### Changed
+- **Grouped menu** — the sidebar is grouped into Overview, Servers, Files & Data, Access & Network, Tools, Community; click a group title to collapse it (macOS & Windows)
+- **Tidier Docker** — the container list has aligned columns (Name · Status · Port · CPU · Memory) with headers, short colored statuses ("Up 4 days", "Stopped (0)"), memory per container, and total CPU per Compose project (macOS & Windows)
 - **❤️ Donations through Saweria** — the Donate page (macOS & Windows), the website, and the GitHub Sponsor button now point to [saweria.co/adjiedotapk](https://saweria.co/adjiedotapk): pay with QRIS, GoPay, OVO, DANA, or LinkAja with no receipt to send; a QR code replaces the old QRIS
+
+### Fixed
+- **Windows: the update button downloads the right installer** — the new-version notice always downloaded the ARM64 installer, even on x64 PCs ([#1](https://github.com/masadjie/djie-shell/issues/1)); it now matches the Windows architecture
+- **Tailscale SSH** — the Dashboard, Server Info, Server Admin, SFTP, Docker, databases over SSH, and tunnels can now log in to servers that use Tailscale SSH (tailnet identity, no password or key). Before, they showed "the server rejected the login" even though the terminal connected; the app's built-in SSH now tries the `none` method first, just like OpenSSH (core, macOS, Windows, Linux & iOS)
+- **Docker: container Start/Stop/Restart buttons work again** — on macOS clicks on a row's buttons were swallowed by the row itself; the buttons are now always faintly visible (full on hover) and clickable on macOS & Windows. With the detail panel open, the Port/CPU/Memory columns are hidden so container names aren't truncated
 
 ## [0.5.3] — 2026-12-01
 

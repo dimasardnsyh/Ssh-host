@@ -189,23 +189,11 @@ internal sealed class AccountPage : PageBase
         }
         _body.Children.Add(Ui.Card(syncCol, 18, 14));
 
-        // Keamanan
-        var hello = new ToggleSwitch { IsOn = HelloUnlock.HasStoredKey, OnContent = "", OffContent = "", MinWidth = 0, IsEnabled = false };
-        _ = EnableHelloToggle(hello);
-        hello.Toggled += (_, _) => { if (hello.IsOn != HelloUnlock.HasStoredKey) M.EnableHello(hello.IsOn); };
-        var helloRow = Ui.Columns("Auto,*,Auto", 12, Ui.Icon(G.Hello, 18, Theme.AccentBrush),
-            Ui.Col(1, Ui.Text(L.T("Buka dengan Windows Hello"), 13, FontWeights.Medium), Ui.Secondary(L.T("Kunci vault disimpan di Credential Manager PC ini"), 11.5)), hello);
-        var lockBtn = Ui.Secondary(L.T("Kunci vault sekarang  (Ctrl+Shift+L)"), G.Lock, M.Lock).With(b => b.HorizontalAlignment = HorizontalAlignment.Left);
-        _body.Children.Add(Ui.Card(Ui.Col(12, Ui.Text(L.T("Keamanan"), 15, FontWeights.SemiBold), helloRow, lockBtn), 18, 14));
-
-        // Bahasa
-        var langBox = new ComboBox { MinWidth = 200 };
-        foreach (var ch in L10n.Choices) langBox.Items.Add(L10n.Title(ch));
-        langBox.SelectedIndex = Array.IndexOf(L10n.Choices, L10n.Choice);
-        langBox.SelectionChanged += (_, _) => { if (langBox.SelectedIndex >= 0) _ = ShellPage.SetLanguage(L10n.Choices[langBox.SelectedIndex]); };
-        var langRow = Ui.Columns("Auto,*,Auto", 12, Ui.Icon(G.Globe, 18, Theme.AccentBrush),
-            Ui.Col(1, Ui.Text("Bahasa / Language", 13, FontWeights.Medium), Ui.Secondary(L.T("Berlaku setelah Djie Shell dibuka ulang"), 11.5)), langBox);
-        _body.Children.Add(Ui.Card(langRow, 18, 14));
+        // Keamanan, tema, bahasa & terminal pindah ke halaman Pengaturan
+        var setCol = Ui.Col(10, Ui.Text(L.T("Keamanan"), 15, FontWeights.SemiBold),
+            Ui.Secondary(L.T("Windows Hello, kunci otomatis, tema, bahasa, dan terminal kini ada di Pengaturan."), 12.5, true),
+            Ui.Secondary(L.T("Buka Pengaturan  (Ctrl+,)"), G.Settings, () => M.Navigate(Section.Settings)).With(b => b.HorizontalAlignment = HorizontalAlignment.Left));
+        _body.Children.Add(Ui.Card(setCol, 18, 14));
 
         // Keluar
         var outCol = Ui.Col(10, Ui.Text(L.T("Keluar"), 15, FontWeights.SemiBold),
@@ -220,8 +208,6 @@ internal sealed class AccountPage : PageBase
         _body.Children.Add(Ui.Card(outCol, 18, 14));
         Ui.StaggerIn(_body, 0);
     }
-
-    private static async Task EnableHelloToggle(ToggleSwitch t) => t.IsEnabled = await HelloUnlock.IsAvailable() || HelloUnlock.HasStoredKey;
 
     private async Task Connect()
     {
@@ -257,7 +243,7 @@ internal sealed class AboutPage : PageBase
         links.HorizontalAlignment = HorizontalAlignment.Center;
 
         UIElement update = M.Update is { } u
-            ? Ui.Row(10, Ui.Icon(G.Sparkle, 14, Theme.BrandGradient), Ui.Text(L.T("Versi {} tersedia", u.Version), 13, FontWeights.SemiBold), Ui.Primary("Download", G.Download, () => Ui.Open(u.Download ?? u.Page)))
+            ? Ui.Row(10, Ui.Icon(G.Sparkle, 14, Theme.BrandGradient), Ui.Text(L.T("Versi {} tersedia", u.Version), 13, FontWeights.SemiBold), Ui.Primary(L.T("Update sekarang"), G.Download, () => _ = M.InstallUpdate()))
             : Ui.Row(10, Ui.Icon(G.Check, 14, Theme.AccentBrush), Ui.Text(L.T("Kamu memakai versi terbaru yang diketahui"), 13), Ui.Secondary(L.T("Periksa"), null, () => _ = M.CheckForUpdates(true)));
         if (update is FrameworkElement fu) fu.HorizontalAlignment = HorizontalAlignment.Center;
 

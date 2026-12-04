@@ -9,6 +9,7 @@ struct TerminalPane: View {
     var focused = true
 
     var body: some View {
+        let _ = model.terminalLook
         let theme = TerminalThemes.def(session.themeID)
         ZStack {
             Color(hex: theme.bg)

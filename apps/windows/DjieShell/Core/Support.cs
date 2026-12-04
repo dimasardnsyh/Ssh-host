@@ -74,6 +74,8 @@ internal static class Settings
     public static bool Bool(string key, bool fallback) =>
         All.TryGetValue(key, out var v) && (v.ValueKind == JsonValueKind.True || v.ValueKind == JsonValueKind.False) ? v.GetBoolean() : fallback;
 
+    public static double? Num(string key) => All.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
+
     public static string? Str(string key) => All.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
     public static void Set(string key, object? value)
@@ -87,6 +89,9 @@ internal static class Settings
     public const string HideAddresses = "hideAddresses";
     public const string HostLayout = "hostLayout";        // grid | list
     public const string Autocomplete = "terminal.autocomplete";
+    public const string TerminalTheme = "terminal.defaultTheme";  // tema bawaan untuk host bertema "Otomatis"
+    public const string TerminalFontSize = "terminal.fontSize";
+    public const string PuttyMouse = "terminal.puttyMouse";  // blok = salin, klik kanan = salin/tempel (default aktif)
     public const string ProfileName = "profile.name";
     public const string ProfilePicture = "profile.picture";
     public const string DbShowTree = "db.showTree";
@@ -166,13 +171,13 @@ internal static class CommandHistory
         try { File.WriteAllText(FilePath, JsonSerializer.Serialize(map)); } catch { }
     }
 
+    public static int Count => All().Values.Sum(l => l.Count);
+
     public static void Clear()
     {
         _cache = [];
         try { File.Delete(FilePath); } catch { }
     }
-
-    public static int Count => All().Values.Sum(l => l.Count);
 }
 
 /// <summary>Satu baris ~/.ssh/known_hosts.</summary>

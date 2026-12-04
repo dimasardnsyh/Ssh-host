@@ -20,7 +20,7 @@ internal sealed class OnboardingPage : Grid
 
     public OnboardingPage()
     {
-        Background = new RadialGradientBrush
+        if (!Theme.Calm) Background = new RadialGradientBrush
         {
             Center = new Point(0.3, 0.2), RadiusX = 0.9, RadiusY = 0.9,
             GradientStops =

@@ -30,7 +30,7 @@ internal static class Ui
         return t;
     }
 
-    public static TextBlock Title(string s, double size = 26) => Text(s, size, FontWeights.Bold);
+    public static TextBlock Title(string s, double size = 26) => Text(s, size, Theme.Elegant ? FontWeights.SemiBold : FontWeights.Bold).With(t => t.FontFamily = Theme.TitleFont);
     public static TextBlock Secondary(string s, double size = 13, bool wrap = false) => Text(s, size, fg: Theme.Text2, wrap: wrap);
     public static TextBlock Caps(string s) => new()
     {
@@ -117,7 +117,8 @@ internal static class Ui
         return b;
     }
 
-    public static Border Badge(string text, string hex = Theme.Accent) => new()
+    public static Border Badge(string text, string? hex = null) => BadgeOf(text, hex ?? Theme.Accent);
+    private static Border BadgeOf(string text, string hex) => new()
     {
         Background = Theme.Brush(hex, 0.15), CornerRadius = new CornerRadius(6), Padding = new Thickness(6, 1, 6, 2),
         VerticalAlignment = VerticalAlignment.Center,
@@ -253,7 +254,7 @@ internal static class Ui
     public static Border TintIcon(string glyph, string hex, double size = 24, double glyphSize = 12, double radius = 7) => new()
     {
         Width = size, Height = size, CornerRadius = new CornerRadius(radius), Background = Theme.TintGradient(hex),
-        Child = new FontIcon { Glyph = glyph, FontSize = glyphSize, Foreground = new SolidColorBrush(Colors.White) }
+        Child = new FontIcon { Glyph = glyph, FontSize = glyphSize, Foreground = Theme.TintFg(hex) }
     };
 
     public static Border Avatar(string? name, string? email, double size)

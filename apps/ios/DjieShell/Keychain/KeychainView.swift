@@ -22,7 +22,7 @@ struct KeychainView: View {
                             Image(systemName: "plus")
                                 .font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.black.opacity(0.85))
                                 .frame(width: 40, height: 40).background(Circle().fill(Theme.brandGradient))
-                                .shadow(color: Theme.accent.opacity(0.35), radius: 10, y: 3)
+                                .shadow(color: Theme.accent.opacity(Theme.calm ? 0 : 0.35), radius: 10, y: 3)
                         }
                     }
                     if model.keys.isEmpty {

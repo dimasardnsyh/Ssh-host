@@ -9,8 +9,8 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use adw::prelude::*;
-use djie_core::{DbConnection, DbEngine, DbFilter, DbSession, DbTable, QueryResult, TransferProgress};
-use gtk::{gio, glib};
+use djie_core::{CatalogHit, DbConnection, DbEngine, DbFilter, DbSession, DbTable, QueryResult, SqlTargetAction, SqlTargetAdvice, TransferProgress};
+use gtk::{gdk, gio, glib};
 
 use crate::ctx::{self, Ctx};
 use crate::sftp::Progress;
@@ -70,6 +70,79 @@ fn placeholder_query(e: DbEngine) -> &'static str {
         DbEngine::Sqlserver => "SELECT TOP 100 * FROM dbo.users",
         _ => "SELECT * FROM users LIMIT 100;",
     }
+}
+
+/// Engine yang tab SQL-nya punya pilihan database target (query dijalankan lewat `run_in`).
+fn uses_target(e: DbEngine) -> bool {
+    matches!(e, DbEngine::Sqlserver | DbEngine::Mysql | DbEngine::Mariadb)
+}
+
+/// Database bawaan sistem (tidak dijadikan target otomatis).
+fn system_databases(e: DbEngine) -> &'static [&'static str] {
+    match e {
+        DbEngine::Mysql | DbEngine::Mariadb => &["information_schema", "mysql", "performance_schema", "sys"],
+        DbEngine::Sqlserver => &["master", "tempdb", "model", "msdb"],
+        _ => &[],
+    }
+}
+
+/// Database target terakhir per koneksi (`dbLastTarget.json` di folder data app).
+fn last_target_path() -> std::path::PathBuf {
+    config::data_dir().join("dbLastTarget.json")
+}
+
+fn last_target(conn_id: &str) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(last_target_path()).ok()?).ok()?;
+    v.get(conn_id)?.as_str().map(str::to_string).filter(|s| !s.is_empty())
+}
+
+fn save_last_target(conn_id: &str, db: &str) {
+    let mut v: serde_json::Map<String, serde_json::Value> =
+        std::fs::read_to_string(last_target_path()).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    if v.get(conn_id).and_then(|x| x.as_str()) == Some(db) {
+        return;
+    }
+    v.insert(conn_id.to_string(), serde_json::Value::String(db.to_string()));
+    let _ = std::fs::write(last_target_path(), serde_json::Value::Object(v).to_string());
+}
+
+/// Kata sebelum posisi kursor menandakan tempat nama tabel (setelah FROM, JOIN, UPDATE, INTO, …)?
+/// Supaya autocomplete tabel tidak muncul (dan Enter tidak dibajak) saat mengetik kata kunci/kolom.
+fn table_context(before: &str) -> bool {
+    const YES: &[&str] = &["from", "join", "update", "into", "table", "truncate", "merge", "using", "describe"];
+    const NO: &[&str] = &[
+        "select", "where", "on", "and", "or", "set", "values", "group", "order", "by", "having", "limit", "top", "case", "when", "then",
+        "else", "end", "not", "in", "is", "null", "like", "between", "union", "offset", "output", "returning", "with", "use", "exec",
+        "execute", "declare", "if", "begin", "distinct", "count", "sum", "max", "min", "avg", "go",
+    ];
+    let mut word = String::new();
+    let mut words_seen = 0;
+    // Telusuri mundur: koma, titik & identifier (nama tabel sebelumnya, alias) dilewati
+    for c in before.chars().rev().chain(std::iter::once(' ')) {
+        if c.is_alphanumeric() || matches!(c, '_' | '[' | ']' | '`' | '"' | '#' | '@' | '$') {
+            word.insert(0, c);
+            continue;
+        }
+        if !word.is_empty() {
+            let w = word.trim_matches(|ch| matches!(ch, '[' | ']' | '`' | '"')).to_lowercase();
+            let quoted = word.starts_with(['[', '`', '"']);
+            if !quoted && YES.contains(&w.as_str()) {
+                return true;
+            }
+            if !quoted && NO.contains(&w.as_str()) {
+                return false;
+            }
+            words_seen += 1;
+            if words_seen > 6 {
+                return false;
+            }
+            word.clear();
+        }
+        if !(c.is_whitespace() || c == ',' || c == '.') {
+            return false;
+        }
+    }
+    false
 }
 
 fn title(c: &DbConnection) -> String {
@@ -521,6 +594,37 @@ struct Work {
     sql_grid: ResultGrid,
     sql_status: gtk::Label,
     views: adw::ViewStack,
+    // ---- Target database tab SQL (SQL Server / MySQL / MariaDB) ----
+    target: RefCell<Option<String>>,
+    /// Target dipilih sendiri oleh user: deteksi dari query hanya memberi saran.
+    target_manual: Cell<bool>,
+    /// Database online yang bisa diakses (isi dropdown target).
+    target_dbs: RefCell<Vec<String>>,
+    catalog_loading: Cell<bool>,
+    advice: RefCell<Option<SqlTargetAdvice>>,
+    /// Info setelah target dipindah otomatis.
+    notice: RefCell<Option<String>>,
+    advice_timer: RefCell<Option<glib::SourceId>>,
+    target_label: gtk::Label,
+    target_mode: gtk::Label,
+    target_auto: gtk::Button,
+    target_spin: gtk::Spinner,
+    notes: gtk::Box,
+    run_btn: gtk::Button,
+    /// Riwayat query beserta database tempat dijalankan.
+    history: RefCell<Vec<(String, Option<String>)>>,
+    history_list: gtk::ListBox,
+    history_btn: gtk::MenuButton,
+    /// Dropdown database di sidebar sedang diisi program (bukan diklik user).
+    syncing_sidebar: Cell<bool>,
+    // ---- Autocomplete tabel lintas database ----
+    ac_pop: gtk::Popover,
+    ac_list: gtk::ListBox,
+    ac_hits: RefCell<Vec<CatalogHit>>,
+    /// Offset awal kata yang sedang dilengkapi.
+    ac_start: Cell<i32>,
+    /// Perubahan teks oleh program (sisip hasil autocomplete, riwayat): jangan buka autocomplete.
+    ac_quiet: Cell<bool>,
 }
 
 pub fn open(ctx: &Ctx, conn: &DbConnection) {
@@ -559,6 +663,28 @@ pub fn open(ctx: &Ctx, conn: &DbConnection) {
         sql_grid: ResultGrid::new(),
         sql_status: widgets::hint(&tr!("Tulis query lalu tekan Jalankan")),
         views: views.clone(),
+        target: RefCell::new(None),
+        target_manual: Cell::new(false),
+        target_dbs: RefCell::new(Vec::new()),
+        catalog_loading: Cell::new(false),
+        advice: RefCell::new(None),
+        notice: RefCell::new(None),
+        advice_timer: RefCell::new(None),
+        target_label: gtk::Label::builder().xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::Middle).width_chars(22).max_width_chars(36).build(),
+        target_mode: widgets::hint(""),
+        target_auto: gtk::Button::with_label(&tr!("Kembali ke otomatis")),
+        target_spin: gtk::Spinner::builder().tooltip_text(tr!("Memuat daftar tabel semua database…")).build(),
+        notes: gtk::Box::new(gtk::Orientation::Vertical, 6),
+        run_btn: gtk::Button::builder().tooltip_text(tr!("Ctrl+Enter untuk menjalankan")).build(),
+        history: RefCell::new(Vec::new()),
+        history_list: gtk::ListBox::new(),
+        history_btn: gtk::MenuButton::builder().icon_name("document-open-recent-symbolic").tooltip_text(tr!("Riwayat")).build(),
+        syncing_sidebar: Cell::new(false),
+        ac_pop: gtk::Popover::builder().autohide(false).has_arrow(false).position(gtk::PositionType::Bottom).can_focus(false).build(),
+        ac_list: gtk::ListBox::new(),
+        ac_hits: RefCell::new(Vec::new()),
+        ac_start: Cell::new(0),
+        ac_quiet: Cell::new(false),
     });
 
     // ---- Panel kiri: database + tabel ----
@@ -574,6 +700,9 @@ pub fn open(ctx: &Ctx, conn: &DbConnection) {
     let n = gtk::Label::builder().label(title(conn)).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).build();
     n.add_css_class("heading");
     head.append(&n);
+    let refresh = gtk::Button::builder().icon_name("view-refresh-symbolic").tooltip_text(tr!("Muat ulang daftar database & tabel")).valign(gtk::Align::Center).build();
+    refresh.add_css_class("flat");
+    head.append(&refresh);
     left.append(&head);
     me.db_select.set_visible(false);
     left.append(&me.db_select);
@@ -607,14 +736,33 @@ pub fn open(ctx: &Ctx, conn: &DbConnection) {
     sqlv.set_margin_start(12);
     sqlv.set_margin_end(12);
     sqlv.set_margin_bottom(10);
+    if uses_target(conn.engine) {
+        sqlv.append(&me.target_bar());
+        me.notes.set_visible(false);
+        sqlv.append(&me.notes);
+    }
     let frame = gtk::Frame::new(None);
     frame.set_child(Some(&gtk::ScrolledWindow::builder().child(&me.sql).min_content_height(110).max_content_height(220).propagate_natural_height(true).build()));
     me.sql.buffer().set_text(placeholder_query(conn.engine));
     sqlv.append(&frame);
     let sbar = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    me.history_btn.set_visible(false);
+    me.history_btn.add_css_class("flat");
+    me.history_list.set_selection_mode(gtk::SelectionMode::None);
+    me.history_list.add_css_class("navigation-sidebar");
+    me.history_list.set_width_request(440);
+    me.history_btn.set_popover(Some(&gtk::Popover::builder()
+        .child(&gtk::ScrolledWindow::builder().child(&me.history_list).hscrollbar_policy(gtk::PolicyType::Never).max_content_height(360).propagate_natural_height(true).build())
+        .build()));
+    sbar.append(&me.history_btn);
     me.sql_status.set_hexpand(true);
+    me.sql_status.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    me.sql_status.set_xalign(0.0);
     sbar.append(&me.sql_status);
-    let run = gtk::Button::builder().tooltip_text(tr!("Ctrl+Enter untuk menjalankan")).build();
+    let sql_csv = gtk::Button::builder().icon_name("document-save-symbolic").tooltip_text(tr!("Ekspor hasil ke CSV")).build();
+    sql_csv.add_css_class("flat");
+    sbar.append(&sql_csv);
+    let run = me.run_btn.clone();
     run.set_child(Some(&adw::ButtonContent::builder().icon_name("media-playback-start-symbolic").label(tr!("Jalankan")).build()));
     run.add_css_class("suggested-action");
     sbar.append(&run);
@@ -647,6 +795,9 @@ pub fn open(ctx: &Ctx, conn: &DbConnection) {
         me.table_list.connect_row_activated(move |_, row| {
             let t = m.filtered_tables().get(row.index() as usize).cloned();
             if let Some(t) = t {
+                if let Some(db) = m.sidebar_db() {
+                    m.follow_sidebar(&db);
+                }
                 *m.current.borrow_mut() = Some(t);
                 m.offset.set(0);
                 m.total.set(None);
@@ -660,8 +811,12 @@ pub fn open(ctx: &Ctx, conn: &DbConnection) {
     {
         let m = me.clone();
         me.db_select.connect_selected_notify(move |d| {
+            if m.syncing_sidebar.get() {
+                return;
+            }
             let name = m.databases.borrow().get(d.selected() as usize).cloned();
             if let Some(name) = name {
+                m.follow_sidebar(&name);
                 m.use_database(name);
             }
         });
@@ -689,21 +844,48 @@ pub fn open(ctx: &Ctx, conn: &DbConnection) {
             m.load_page();
         });
         let m = me.clone();
-        csv.connect_clicked(move |_| m.export_csv());
+        csv.connect_clicked(move |_| {
+            let name = m.current.borrow().as_ref().map(|t| t.name.clone()).unwrap_or_else(|| "data".into());
+            let r = m.data_grid.result.borrow().clone();
+            m.export_csv(r, name);
+        });
+        let m = me.clone();
+        sql_csv.connect_clicked(move |_| {
+            let r = m.sql_grid.result.borrow().clone();
+            m.export_csv(r, "query".into());
+        });
+        let m = me.clone();
+        refresh.connect_clicked(move |_| m.refresh());
+        let m = me.clone();
+        me.history_list.connect_row_activated(move |_, row| m.pick_history(row.index() as usize));
     }
     {
         let m = me.clone();
         run.connect_clicked(move |_| m.run_sql());
         let keys = gtk::EventControllerKey::new();
+        keys.set_propagation_phase(gtk::PropagationPhase::Capture);
         let m = me.clone();
         keys.connect_key_pressed(move |_, key, _, mods| {
-            if mods.contains(gtk::gdk::ModifierType::CONTROL_MASK) && (key == gtk::gdk::Key::Return || key == gtk::gdk::Key::KP_Enter) {
+            if mods.contains(gdk::ModifierType::CONTROL_MASK) && (key == gdk::Key::Return || key == gdk::Key::KP_Enter) {
+                m.ac_hide();
                 m.run_sql();
                 return glib::Propagation::Stop;
             }
-            glib::Propagation::Proceed
+            if mods.contains(gdk::ModifierType::CONTROL_MASK) && key == gdk::Key::space && uses_target(m.conn.engine) {
+                m.ac_update(true);
+                return glib::Propagation::Stop;
+            }
+            if m.ac_key(key, mods) { glib::Propagation::Stop } else { glib::Propagation::Proceed }
         });
         me.sql.add_controller(keys);
+        if uses_target(conn.engine) {
+            me.setup_completion();
+            let m = me.clone();
+            me.sql.buffer().connect_changed(move |_| {
+                m.schedule_advice();
+                m.ac_update(false);
+            });
+        }
     }
     let connect = {
         let (me, stack, failed) = (me.clone(), stack.clone(), failed.clone());
@@ -728,6 +910,12 @@ pub fn open(ctx: &Ctx, conn: &DbConnection) {
                         me.set_databases(dbs);
                         me.render_tables();
                         stack.set_visible_child_name("ready");
+                        if uses_target(me.conn.engine) {
+                            let t = me.default_target();
+                            *me.target.borrow_mut() = t;
+                            me.render_target();
+                            me.load_catalog(false);
+                        }
                     }
                     Err(e) => {
                         failed.set_description(Some(&glib::markup_escape_text(&err_text(e))));
@@ -741,6 +929,10 @@ pub fn open(ctx: &Ctx, conn: &DbConnection) {
     retry.connect_clicked(move |_| c2());
     let m = me.clone();
     ctx.add_tab(&root, &title(conn), "drive-multidisk-symbolic", move || {
+        m.ac_pop.popdown();
+        if let Some(id) = m.advice_timer.borrow_mut().take() {
+            id.remove();
+        }
         m.session.borrow_mut().take();
     });
     connect();
@@ -758,14 +950,16 @@ impl Work {
     }
 
     fn set_databases(&self, dbs: Vec<String>) {
-        let current = self.conn.database.clone();
+        let current = self.sidebar_db().unwrap_or_else(|| self.conn.database.clone());
         let refs: Vec<&str> = dbs.iter().map(String::as_str).collect();
+        self.syncing_sidebar.set(true);
         self.db_select.set_model(Some(&gtk::StringList::new(&refs)));
         if let Some(i) = dbs.iter().position(|d| *d == current) {
             self.db_select.set_selected(i as u32);
         } else {
             self.db_select.set_selected(gtk::INVALID_LIST_POSITION);
         }
+        self.syncing_sidebar.set(false);
         self.db_select.set_visible(dbs.len() > 1);
         *self.databases.borrow_mut() = dbs;
     }
@@ -871,17 +1065,67 @@ impl Work {
         });
     }
 
-    fn run_sql(self: &Rc<Self>) {
-        let Some(s) = self.session() else { return };
+    fn sql_text(&self) -> String {
         let b = self.sql.buffer();
-        let sql = b.text(&b.start_iter(), &b.end_iter(), false).trim().to_string();
-        if sql.is_empty() {
+        b.text(&b.start_iter(), &b.end_iter(), false).to_string()
+    }
+
+    /// Jalankan query tab SQL. Engine dengan target: deteksi target terbaru, lalu konfirmasi
+    /// untuk query yang mengubah data.
+    fn run_sql(self: &Rc<Self>) {
+        let sql = self.sql_text().trim().to_string();
+        if sql.is_empty() || self.session().is_none() {
             return;
         }
+        if !uses_target(self.conn.engine) {
+            return self.execute(sql, None);
+        }
+        if let Some(id) = self.advice_timer.borrow_mut().take() {
+            id.remove();
+        }
+        self.update_advice(true);
+        let Some(db) = self.target.borrow().clone() else {
+            self.sql_status.set_label(&tr!("Pilih database target dulu"));
+            return;
+        };
+        let advice = self.advice.borrow().clone();
+        if let Some(a) = advice.filter(|a| a.is_write) {
+            let shown = match (&a.action, &a.database) {
+                (SqlTargetAction::Explicit, Some(q)) if !q.eq_ignore_ascii_case(&db) => tr!("{} (ditulis di query)", q),
+                _ => db.clone(),
+            };
+            let Some(ctx) = self.ctx.upgrade() else { return };
+            let d = adw::AlertDialog::new(
+                Some(&tr!("Jalankan query yang mengubah data?")),
+                Some(&tr!("Koneksi: {}\nDatabase: {}\n\nQuery ini bisa mengubah atau menghapus data. Pastikan targetnya benar.", title(&self.conn), shown)),
+            );
+            d.add_responses(&[("cancel", &tr!("Batal")), ("run", &tr!("Jalankan"))]);
+            d.set_response_appearance("run", adw::ResponseAppearance::Destructive);
+            d.set_default_response(Some("cancel"));
+            d.set_close_response("cancel");
+            let me = self.clone();
+            d.connect_response(None, move |_, r| {
+                if r == "run" {
+                    me.execute(sql.clone(), Some(db.clone()));
+                }
+            });
+            d.present(Some(&ctx.window));
+            return;
+        }
+        self.execute(sql, Some(db));
+    }
+
+    /// Jalankan SQL (di `target` bila ada) lalu tampilkan hasilnya & catat di riwayat.
+    fn execute(self: &Rc<Self>, sql: String, target: Option<String>) {
+        let Some(s) = self.session() else { return };
         let me = self.clone();
         self.sql_status.set_label(&tr!("Memuat…"));
+        self.run_btn.set_sensitive(false);
+        let (q, t) = (sql.clone(), target.clone());
         glib::spawn_future_local(async move {
-            match rt::run(async move { s.run(sql).await }).await {
+            let res = rt::run(async move { if t.is_some() { s.run_in(t, q).await } else { s.run(q).await } }).await;
+            me.update_run_button();
+            match res {
                 Ok(r) => {
                     me.sql_grid.set(&r);
                     let msg = if r.columns.is_empty() {
@@ -889,17 +1133,98 @@ impl Work {
                     } else {
                         format!("{} {}{}", r.rows.len(), tr!("Baris"), if r.truncated { format!(" {}", tr!("(dipotong)")) } else { String::new() })
                     };
-                    me.sql_status.set_label(&format!("{msg} {}", tr!("· {} ms", r.elapsed_ms)));
+                    let place = target.as_ref().map(|d| format!(" · {d}")).unwrap_or_default();
+                    me.sql_status.set_label(&format!("{msg} {}{place}", tr!("· {} ms", r.elapsed_ms)));
+                    if let Some(db) = &target {
+                        save_last_target(&me.conn.id, db);
+                    }
+                    me.add_history(sql.clone(), target.clone());
+                    me.after_run(&sql, target);
                 }
                 Err(e) => me.sql_status.set_label(&err_text(e)),
             }
         });
     }
 
-    fn export_csv(self: &Rc<Self>) {
+    /// `USE db` → jadi target; perubahan struktur → muat ulang daftar tabel database itu.
+    fn after_run(self: &Rc<Self>, sql: &str, target: Option<String>) {
+        if !uses_target(self.conn.engine) {
+            return;
+        }
+        let lower = sql.trim_start().to_lowercase();
+        if let Some(rest) = lower.strip_prefix("use").filter(|r| r.starts_with(char::is_whitespace)) {
+            // Ambil nama asli (huruf besar/kecil) dari teks query
+            let off = sql.len() - sql.trim_start().len() + 3 + (rest.len() - rest.trim_start().len());
+            let raw = sql[off..].trim().trim_end_matches(';').trim();
+            let db = if let Some(inner) = raw.strip_prefix('[') {
+                inner.strip_suffix(']').unwrap_or(inner).replace("]]", "]")
+            } else {
+                raw.trim_matches(['`', '"']).split_whitespace().next().unwrap_or("").to_string()
+            };
+            if !db.is_empty() {
+                save_last_target(&self.conn.id, &db);
+                self.set_target(Some(db), self.target_manual.get());
+            }
+            return;
+        }
+        let ddl = ["create", "drop", "alter", "rename", "truncate"].iter().any(|k| lower.starts_with(k));
+        if let (true, Some(db), Some(s)) = (ddl, target, self.session()) {
+            let me = self.clone();
+            glib::spawn_future_local(async move {
+                let _ = rt::run(async move { s.tables_in(db).await }).await;
+                me.ac_update(false);
+            });
+        }
+    }
+
+    fn add_history(self: &Rc<Self>, sql: String, db: Option<String>) {
+        {
+            let mut h = self.history.borrow_mut();
+            if h.first().is_some_and(|(q, d)| *q == sql && *d == db) {
+                return;
+            }
+            h.retain(|(q, d)| !(*q == sql && *d == db));
+            h.insert(0, (sql, db));
+            h.truncate(30);
+        }
+        self.history_list.remove_all();
+        for (q, d) in self.history.borrow().iter() {
+            let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            row.set_margin_top(2);
+            row.set_margin_bottom(2);
+            let one: String = q.split_whitespace().collect::<Vec<_>>().join(" ");
+            let l = gtk::Label::builder().label(one).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).max_width_chars(60).build();
+            l.add_css_class("djie-mono");
+            row.append(&l);
+            if let Some(d) = d {
+                let p = gtk::Label::new(Some(d));
+                p.add_css_class("djie-db-pill");
+                row.append(&p);
+            }
+            self.history_list.append(&row);
+        }
+        self.history_btn.set_visible(true);
+    }
+
+    fn pick_history(self: &Rc<Self>, i: usize) {
+        let Some((q, d)) = self.history.borrow().get(i).cloned() else { return };
+        if let Some(p) = self.history_btn.popover() {
+            p.popdown();
+        }
+        self.ac_quiet.set(true);
+        self.sql.buffer().set_text(&q);
+        self.ac_quiet.set(false);
+        self.ac_hide();
+        if let Some(d) = d.filter(|_| uses_target(self.conn.engine)) {
+            self.set_target(Some(d), true);
+        }
+    }
+
+    fn export_csv(self: &Rc<Self>, r: Option<QueryResult>, name: String) {
         let Some(ctx) = self.ctx.upgrade() else { return };
-        let Some(r) = self.data_grid.result.borrow().clone() else { return };
-        let name = self.current.borrow().as_ref().map(|t| t.name.clone()).unwrap_or_else(|| "data".into());
+        let Some(r) = r else {
+            return self.toast(&tr!("Belum ada hasil untuk diekspor"));
+        };
         let fd = gtk::FileDialog::builder().modal(true).initial_name(format!("{name}.csv")).build();
         let me = self.clone();
         fd.save(Some(&ctx.window), gio::Cancellable::NONE, move |res| {
@@ -916,6 +1241,569 @@ impl Work {
                 Err(e) => me.toast(&err_text(e)),
             }
         });
+    }
+
+    /// Muat ulang daftar database, tabel di sidebar, dan cache tabel semua database (target SQL).
+    fn refresh(self: &Rc<Self>) {
+        let Some(s) = self.session() else { return };
+        let me = self.clone();
+        glib::spawn_future_local(async move {
+            let res = rt::run(async move {
+                let dbs = s.databases().await.unwrap_or_default();
+                let tables = s.tables().await?;
+                Ok::<_, djie_core::CoreError>((dbs, tables))
+            })
+            .await;
+            match res {
+                Ok((dbs, tables)) => {
+                    me.set_databases(dbs);
+                    *me.tables.borrow_mut() = tables;
+                    me.render_tables();
+                }
+                Err(e) => me.toast(&err_text(e)),
+            }
+            if uses_target(me.conn.engine) {
+                me.load_catalog(true);
+            }
+        });
+    }
+
+    // ---- Target database tab SQL ----
+
+    /// Database yang sedang dipilih di sidebar (dropdown di atas daftar tabel).
+    fn sidebar_db(&self) -> Option<String> {
+        if !self.db_select.is_visible() {
+            return None;
+        }
+        self.databases.borrow().get(self.db_select.selected() as usize).cloned()
+    }
+
+    /// Target awal: database terakhir di koneksi ini, lalu database default koneksi (bukan database sistem).
+    fn default_target(&self) -> Option<String> {
+        let known = |db: &str| self.databases.borrow().iter().find(|d| d.eq_ignore_ascii_case(db)).cloned();
+        if let Some(last) = last_target(&self.conn.id).and_then(|l| known(&l)) {
+            return Some(last);
+        }
+        let def = self.conn.database.trim();
+        let system = system_databases(self.conn.engine).iter().any(|s| s.eq_ignore_ascii_case(def));
+        if !def.is_empty() && !system {
+            return Some(known(def).unwrap_or_else(|| def.to_string()));
+        }
+        None
+    }
+
+    /// Database yang diklik di sidebar jadi target (prioritas tertinggi).
+    fn follow_sidebar(self: &Rc<Self>, db: &str) {
+        if !uses_target(self.conn.engine) || (self.target.borrow().as_deref() == Some(db) && !self.target_manual.get()) {
+            return;
+        }
+        *self.target.borrow_mut() = Some(db.to_string());
+        self.target_manual.set(false);
+        *self.notice.borrow_mut() = None;
+        *self.advice.borrow_mut() = None;
+        self.ensure_target_tables(db.to_string());
+        self.render_target();
+        self.render_notes();
+    }
+
+    /// Pilih target. `manual` = dipilih user (dropdown/saran/autocomplete): tidak ditimpa deteksi otomatis.
+    fn set_target(self: &Rc<Self>, db: Option<String>, manual: bool) {
+        let db = db.map(|d| d.trim().to_string()).filter(|d| !d.is_empty());
+        self.target_manual.set(manual && db.is_some());
+        *self.target.borrow_mut() = db.clone();
+        *self.notice.borrow_mut() = None;
+        if let Some(d) = db {
+            self.ensure_target_tables(d);
+        }
+        self.render_target();
+        self.update_advice(false);
+    }
+
+    /// Muat database yang bisa diakses + tabel semuanya (async; UI tetap responsif).
+    fn load_catalog(self: &Rc<Self>, force: bool) {
+        let Some(s) = self.session() else { return };
+        if self.catalog_loading.replace(true) {
+            return;
+        }
+        self.target_spin.set_visible(true);
+        self.target_spin.set_spinning(true);
+        let target = self.target.borrow().clone();
+        let me = self.clone();
+        glib::spawn_future_local(async move {
+            let dbs = rt::run(async move {
+                let dbs = s.accessible_databases().await.ok();
+                // Target dulu, supaya autocomplete & deteksi untuk database terpilih cepat siap
+                if let Some(t) = target
+                    && (force || s.catalog_tables(t.clone()).is_empty())
+                {
+                    let _ = s.tables_in(t).await;
+                }
+                let _ = s.load_catalog(force).await;
+                dbs
+            })
+            .await;
+            *me.target_dbs.borrow_mut() = dbs.unwrap_or_else(|| me.databases.borrow().clone());
+            me.catalog_loading.set(false);
+            me.target_spin.set_spinning(false);
+            me.target_spin.set_visible(false);
+            me.update_advice(true);
+        });
+    }
+
+    fn ensure_target_tables(self: &Rc<Self>, db: String) {
+        let Some(s) = self.session() else { return };
+        if !s.catalog_tables(db.clone()).is_empty() {
+            return;
+        }
+        glib::spawn_future_local(async move {
+            let _ = rt::run(async move { s.tables_in(db).await }).await;
+        });
+    }
+
+    /// Deteksi target setelah user berhenti mengetik sebentar.
+    fn schedule_advice(self: &Rc<Self>) {
+        if let Some(id) = self.advice_timer.borrow_mut().take() {
+            id.remove();
+        }
+        let w = Rc::downgrade(self);
+        let id = glib::timeout_add_local_once(Duration::from_millis(450), move || {
+            if let Some(m) = w.upgrade() {
+                m.advice_timer.borrow_mut().take();
+                m.update_advice(true);
+            }
+        });
+        *self.advice_timer.borrow_mut() = Some(id);
+    }
+
+    /// Baca isi query lalu terapkan aturan target. `apply` = boleh memindah target otomatis.
+    fn update_advice(self: &Rc<Self>, apply: bool) {
+        let Some(s) = self.session() else { return };
+        let sql = self.sql_text();
+        if sql.trim().is_empty() {
+            *self.advice.borrow_mut() = None;
+            *self.notice.borrow_mut() = None;
+            self.render_notes();
+            return;
+        }
+        let manual = self.target_manual.get();
+        let mut a = s.sql_target(sql.clone(), self.target.borrow().clone(), manual);
+        if apply && let Some(db) = a.database.clone() {
+            let current = self.target.borrow().clone();
+            if a.action == SqlTargetAction::AutoSwitch && !a.is_write && !manual && current.as_deref() != Some(db.as_str()) {
+                *self.target.borrow_mut() = Some(db.clone());
+                *self.notice.borrow_mut() = Some(tr!("Target diubah ke {} karena tabel {} ada di sana", db, a.table.clone().unwrap_or_default()));
+                self.ensure_target_tables(db);
+                a = s.sql_target(sql, self.target.borrow().clone(), manual);
+                self.render_target();
+            } else if a.action == SqlTargetAction::Explicit && current.is_none() {
+                // Query menyebut database sendiri dan belum ada target: ikuti query
+                *self.target.borrow_mut() = Some(db.clone());
+                self.ensure_target_tables(db);
+                self.render_target();
+            }
+        }
+        *self.advice.borrow_mut() = Some(a);
+        self.render_notes();
+    }
+
+    fn update_run_button(&self) {
+        let ok = !uses_target(self.conn.engine) || self.target.borrow().is_some();
+        self.run_btn.set_sensitive(ok);
+        self.run_btn.set_tooltip_text(Some(&if ok { tr!("Ctrl+Enter untuk menjalankan") } else { tr!("Pilih database target dulu") }));
+    }
+
+    /// Tampilan dropdown target, status otomatis/manual, dan tombol Jalankan.
+    fn render_target(&self) {
+        let t = self.target.borrow().clone();
+        match &t {
+            Some(db) => {
+                self.target_label.set_label(db);
+                self.target_label.remove_css_class("dim-label");
+            }
+            None => {
+                self.target_label.set_label(&tr!("Pilih database target…"));
+                self.target_label.add_css_class("dim-label");
+            }
+        }
+        self.target_mode.set_visible(t.is_some());
+        self.target_mode.set_label(&if self.target_manual.get() { tr!("dipilih manual") } else { tr!("otomatis") });
+        self.target_auto.set_visible(self.target_manual.get());
+        self.update_run_button();
+    }
+
+    /// Info pindah otomatis, saran database lain, daftar kandidat, peringatan belum ada target.
+    fn render_notes(self: &Rc<Self>) {
+        while let Some(c) = self.notes.first_child() {
+            self.notes.remove(&c);
+        }
+        let line = |icon: &str, text: &str, class: &str| {
+            let b = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let i = gtk::Image::from_icon_name(icon);
+            i.add_css_class(class);
+            i.set_valign(gtk::Align::Start);
+            b.append(&i);
+            let l = gtk::Label::builder().label(text).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build();
+            l.add_css_class("djie-target-note");
+            b.append(&l);
+            b
+        };
+        let target = self.target.borrow().clone();
+        if let Some(n) = self.notice.borrow().as_ref() {
+            self.notes.append(&line("dialog-information-symbolic", n, "accent"));
+        }
+        if let Some(a) = self.advice.borrow().clone() {
+            let table = a.table.clone().unwrap_or_default();
+            match a.action {
+                SqlTargetAction::Suggest => {
+                    if let Some(db) = a.database.clone() {
+                        let text = if a.is_write {
+                            tr!("Tabel {} ada di database {}. Query ini mengubah data, jadi target tidak dipindah otomatis.", table, db)
+                        } else {
+                            tr!("Tabel {} tidak ada di {}, tapi ada di {}.", table, target.clone().unwrap_or_else(|| "—".into()), db)
+                        };
+                        let b = line("dialog-warning-symbolic", &text, "warning");
+                        let use_it = gtk::Button::with_label(&tr!("Pakai {}", db));
+                        use_it.add_css_class("small");
+                        use_it.set_valign(gtk::Align::Center);
+                        let me = self.clone();
+                        use_it.connect_clicked(move |_| me.set_target(Some(db.clone()), true));
+                        b.append(&use_it);
+                        self.notes.append(&b);
+                    }
+                }
+                SqlTargetAction::Choose => {
+                    let b = gtk::Box::new(gtk::Orientation::Vertical, 4);
+                    b.append(&line("view-list-symbolic", &tr!("Tabel {} ada di beberapa database. Pilih target:", table), if a.is_write { "warning" } else { "accent" }));
+                    let flow = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(6).row_spacing(6).max_children_per_line(8).margin_start(24).build();
+                    for c in a.candidates.iter().take(8) {
+                        let btn = gtk::Button::with_label(c);
+                        btn.add_css_class("small");
+                        if target.as_deref() == Some(c.as_str()) {
+                            btn.add_css_class("suggested-action");
+                        }
+                        let (me, c) = (self.clone(), c.clone());
+                        btn.connect_clicked(move |_| me.set_target(Some(c.clone()), true));
+                        flow.append(&btn);
+                    }
+                    b.append(&flow);
+                    if a.candidates.len() > 8 {
+                        let more = widgets::hint(&tr!("+{} lainnya — pilih lewat dropdown", a.candidates.len() - 8));
+                        more.set_margin_start(24);
+                        b.append(&more);
+                    }
+                    self.notes.append(&b);
+                }
+                SqlTargetAction::Explicit => {
+                    if let Some(db) = a.database.as_ref().filter(|d| !target.as_deref().is_some_and(|t| t.eq_ignore_ascii_case(d))) {
+                        let l = line("dialog-information-symbolic", &tr!("Query menyebut database {} sendiri, jadi yang tertulis di query yang diikuti.", db), "dim-label");
+                        self.notes.append(&l);
+                    }
+                }
+                SqlTargetAction::Keep | SqlTargetAction::AutoSwitch => {}
+            }
+        }
+        if target.is_none() {
+            self.notes.append(&line("dialog-warning-symbolic", &tr!("Pilih database target sebelum menjalankan query."), "warning"));
+        }
+        self.notes.set_visible(self.notes.first_child().is_some());
+    }
+
+    /// Baris "Database [dropdown yang bisa dicari] otomatis/manual".
+    fn target_bar(self: &Rc<Self>) -> gtk::Box {
+        let bar = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        bar.add_css_class("djie-target-bar");
+        let icon = gtk::Image::from_icon_name("drive-multidisk-symbolic");
+        icon.add_css_class("djie-target-icon");
+        bar.append(&icon);
+        let l = gtk::Label::new(Some(&tr!("Database")));
+        l.add_css_class("heading");
+        bar.append(&l);
+
+        // Dropdown: tombol + popover berisi pencarian & daftar database
+        let btn_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        btn_box.append(&self.target_label);
+        btn_box.append(&gtk::Image::from_icon_name("pan-down-symbolic"));
+        let search = gtk::SearchEntry::builder().placeholder_text(tr!("Cari database…")).build();
+        let list = gtk::ListBox::new();
+        list.add_css_class("navigation-sidebar");
+        let empty = widgets::hint(&tr!("Tidak ada database"));
+        empty.set_margin_top(10);
+        list.set_placeholder(Some(&empty));
+        let pop_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        pop_box.append(&search);
+        list.set_width_request(300);
+        pop_box.append(&gtk::ScrolledWindow::builder().child(&list).hscrollbar_policy(gtk::PolicyType::Never).min_content_height(280).build());
+        let pop = gtk::Popover::builder().child(&pop_box).build();
+        let btn = gtk::MenuButton::builder().child(&btn_box).popover(&pop).tooltip_text(tr!("Database tempat query dijalankan")).build();
+        bar.append(&btn);
+        bar.append(&self.target_spin);
+        self.target_spin.set_visible(false);
+        bar.append(&self.target_mode);
+        self.target_auto.add_css_class("flat");
+        self.target_auto.add_css_class("small");
+        self.target_auto.set_tooltip_text(Some(&tr!("Target boleh dipindah lagi berdasarkan tabel di query")));
+        bar.append(&self.target_auto);
+
+        let shown: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+        let fill = {
+            let (me, list, search, shown) = (Rc::downgrade(self), list.clone(), search.clone(), shown.clone());
+            move || {
+                let Some(me) = me.upgrade() else { return };
+                list.remove_all();
+                let q = search.text().trim().to_lowercase();
+                let all = if me.target_dbs.borrow().is_empty() { me.databases.borrow().clone() } else { me.target_dbs.borrow().clone() };
+                let names: Vec<String> = all.into_iter().filter(|d| q.is_empty() || d.to_lowercase().contains(&q)).collect();
+                let target = me.target.borrow().clone();
+                for d in &names {
+                    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+                    row.append(&gtk::Label::builder().label(d).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::Middle).build());
+                    if target.as_deref() == Some(d.as_str()) {
+                        row.append(&gtk::Image::from_icon_name("object-select-symbolic"));
+                    }
+                    list.append(&row);
+                }
+                *shown.borrow_mut() = names;
+            }
+        };
+        let pick = {
+            let (me, pop, shown) = (Rc::downgrade(self), pop.clone(), shown.clone());
+            move |i: usize| {
+                let Some(me) = me.upgrade() else { return };
+                let Some(db) = shown.borrow().get(i).cloned() else { return };
+                pop.popdown();
+                me.set_target(Some(db), true);
+            }
+        };
+        {
+            let (fill, search) = (fill.clone(), search.clone());
+            pop.connect_show(move |_| {
+                search.set_text("");
+                fill();
+                search.grab_focus();
+            });
+        }
+        {
+            let fill = fill.clone();
+            search.connect_search_changed(move |_| fill());
+        }
+        {
+            let p = pick.clone();
+            search.connect_activate(move |_| p(0));
+        }
+        {
+            let list2 = list.clone();
+            let keys = gtk::EventControllerKey::new();
+            keys.connect_key_pressed(move |_, key, _, _| {
+                if key == gdk::Key::Down
+                    && let Some(r) = list2.row_at_index(0)
+                {
+                    r.grab_focus();
+                    return glib::Propagation::Stop;
+                }
+                glib::Propagation::Proceed
+            });
+            search.add_controller(keys);
+        }
+        list.connect_row_activated(move |_, row| pick(row.index() as usize));
+        {
+            let me = Rc::downgrade(self);
+            self.target_auto.connect_clicked(move |_| {
+                if let Some(m) = me.upgrade() {
+                    m.target_manual.set(false);
+                    m.render_target();
+                    m.update_advice(true);
+                }
+            });
+        }
+        self.render_target();
+        self.render_notes();
+        bar
+    }
+
+    // ---- Autocomplete tabel (lintas database) ----
+
+    fn setup_completion(self: &Rc<Self>) {
+        self.ac_list.set_selection_mode(gtk::SelectionMode::Single);
+        self.ac_list.add_css_class("djie-ac-list");
+        self.ac_list.set_width_request(460);
+        let scroll = gtk::ScrolledWindow::builder()
+            .child(&self.ac_list)
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .max_content_height(280)
+            .propagate_natural_height(true)
+            .build();
+        self.ac_pop.set_child(Some(&scroll));
+        self.ac_pop.add_css_class("djie-ac");
+        self.ac_pop.set_parent(&self.sql);
+        {
+            let pop = self.ac_pop.clone();
+            self.sql.connect_destroy(move |_| pop.unparent());
+        }
+        {
+            let me = Rc::downgrade(self);
+            self.ac_list.connect_row_activated(move |_, row| {
+                if let Some(m) = me.upgrade() {
+                    m.ac_accept(row.index() as usize);
+                }
+            });
+        }
+        {
+            let pop = self.ac_pop.clone();
+            self.sql.connect_has_focus_notify(move |t| {
+                if !t.has_focus() {
+                    pop.popdown();
+                }
+            });
+        }
+        {
+            // Kursor pindah (klik, panah kiri/kanan) → tutup
+            let me = Rc::downgrade(self);
+            self.sql.buffer().connect_cursor_position_notify(move |b| {
+                if let Some(m) = me.upgrade()
+                    && m.ac_pop.is_visible()
+                {
+                    let cur = b.cursor_position();
+                    if cur < m.ac_start.get() || b.iter_at_offset(cur).ends_line() && b.iter_at_offset(cur).line() != b.iter_at_offset(m.ac_start.get()).line() {
+                        m.ac_hide();
+                    }
+                }
+            });
+        }
+    }
+
+    fn ac_hide(&self) {
+        if self.ac_pop.is_visible() {
+            self.ac_pop.popdown();
+        }
+    }
+
+    /// Kata nama tabel yang sedang diketik (sebelum kursor) dan teks sebelumnya di baris itu… sampai awal query.
+    fn ac_word(&self) -> Option<(String, String, i32)> {
+        let b = self.sql.buffer();
+        let cursor = b.iter_at_mark(&b.get_insert());
+        let before = b.text(&b.start_iter(), &cursor, false).to_string();
+        let word: String = before.chars().rev().take_while(|c| c.is_alphanumeric() || *c == '_').collect::<Vec<_>>().into_iter().rev().collect();
+        let n = word.chars().count() as i32;
+        let prefix: String = before.chars().take(before.chars().count() - n as usize).collect();
+        Some((word, prefix, cursor.offset() - n))
+    }
+
+    /// Tampilkan daftar tabel yang cocok dengan kata di kursor. `force` (Ctrl+Spasi) = tanpa cek konteks.
+    fn ac_update(self: &Rc<Self>, force: bool) {
+        if self.ac_quiet.get() || !uses_target(self.conn.engine) {
+            return;
+        }
+        let (Some(s), Some((word, prefix, start))) = (self.session(), self.ac_word()) else { return self.ac_hide() };
+        let after_dot = prefix.ends_with('.');
+        let context = force || after_dot || table_context(&prefix);
+        if word.chars().count() < if force { 1 } else { 2 } || !context {
+            return self.ac_hide();
+        }
+        let target = self.target.borrow().clone();
+        let hits = s.catalog_search(word.clone(), target.clone(), 30);
+        let exact_only = hits.len() == 1
+            && hits[0].name.eq_ignore_ascii_case(&word)
+            && target.as_deref().is_some_and(|t| t.eq_ignore_ascii_case(&hits[0].database));
+        if hits.is_empty() || exact_only {
+            return self.ac_hide();
+        }
+        self.ac_start.set(start);
+        self.ac_list.remove_all();
+        for h in &hits {
+            let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            row.set_margin_start(2);
+            row.set_margin_end(2);
+            row.append(&gtk::Image::from_icon_name(if h.is_view { "view-reveal-symbolic" } else { "view-grid-symbolic" }));
+            let plain = h.schema.is_empty() || matches!(h.schema.as_str(), "dbo" | "public") || h.schema.eq_ignore_ascii_case(&h.database);
+            let name = if plain { h.name.clone() } else { format!("{}.{}", h.schema, h.name) };
+            let l = gtk::Label::builder().label(name).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::Middle).max_width_chars(40).build();
+            l.add_css_class("djie-mono");
+            row.append(&l);
+            let elsewhere = !target.as_deref().is_some_and(|t| t.eq_ignore_ascii_case(&h.database));
+            if elsewhere || h.duplicated {
+                let p = gtk::Label::builder().label(&h.database).ellipsize(gtk::pango::EllipsizeMode::Middle).max_width_chars(20).build();
+                p.add_css_class("djie-db-pill");
+                if !elsewhere {
+                    p.add_css_class("here");
+                }
+                p.set_valign(gtk::Align::Center);
+                row.append(&p);
+            }
+            let rows = gtk::Label::new(Some(&h.rows.map(|r| r.to_string()).unwrap_or_default()));
+            rows.add_css_class("djie-hint");
+            rows.set_width_chars(7);
+            rows.set_xalign(1.0);
+            row.append(&rows);
+            self.ac_list.append(&row);
+        }
+        *self.ac_hits.borrow_mut() = hits;
+        self.ac_list.select_row(self.ac_list.row_at_index(0).as_ref());
+        // Taruh di bawah awal kata
+        let b = self.sql.buffer();
+        let rect = self.sql.iter_location(&b.iter_at_offset(start));
+        let (x, y) = self.sql.buffer_to_window_coords(gtk::TextWindowType::Widget, rect.x(), rect.y());
+        self.ac_pop.set_pointing_to(Some(&gdk::Rectangle::new(x, y, 1, rect.height())));
+        if !self.ac_pop.is_visible() {
+            self.ac_pop.popup();
+        }
+    }
+
+    /// Tab/Enter pilih, ↑↓ pindah, Esc tutup. `true` = tombol dipakai autocomplete.
+    fn ac_key(self: &Rc<Self>, key: gdk::Key, mods: gdk::ModifierType) -> bool {
+        if !self.ac_pop.is_visible() || mods.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::ALT_MASK | gdk::ModifierType::SUPER_MASK) {
+            return false;
+        }
+        let n = self.ac_hits.borrow().len() as i32;
+        let cur = self.ac_list.selected_row().map(|r| r.index()).unwrap_or(0);
+        let select = |i: i32| {
+            if let Some(r) = self.ac_list.row_at_index(i) {
+                self.ac_list.select_row(Some(&r));
+                // Gulir supaya baris terpilih terlihat
+                if let Some(adj) = self.ac_list.adjustment()
+                    && let Some(bounds) = r.compute_bounds(&self.ac_list)
+                {
+                    let (top, h) = (bounds.y() as f64, bounds.height() as f64);
+                    if top < adj.value() {
+                        adj.set_value(top);
+                    } else if top + h > adj.value() + adj.page_size() {
+                        adj.set_value(top + h - adj.page_size());
+                    }
+                }
+            }
+        };
+        match key {
+            gdk::Key::Down => select((cur + 1).min(n - 1)),
+            gdk::Key::Up => select((cur - 1).max(0)),
+            gdk::Key::Tab | gdk::Key::Return | gdk::Key::KP_Enter | gdk::Key::ISO_Left_Tab => self.ac_accept(cur as usize),
+            gdk::Key::Escape => self.ac_hide(),
+            _ => return false,
+        }
+        true
+    }
+
+    /// Sisipkan nama tabel; bila tabelnya di database lain, target ikut pindah ke sana (manual).
+    fn ac_accept(self: &Rc<Self>, i: usize) {
+        let Some(h) = self.ac_hits.borrow().get(i).cloned() else { return };
+        self.ac_hide();
+        let b = self.sql.buffer();
+        let start = self.ac_start.get();
+        let mut s_it = b.iter_at_offset(start);
+        let mut e_it = b.iter_at_mark(&b.get_insert());
+        let after_dot = start > 0 && b.iter_at_offset(start - 1).char() == '.';
+        let plain = h.schema.is_empty() || matches!(h.schema.as_str(), "dbo" | "public") || h.schema.eq_ignore_ascii_case(&h.database);
+        let text = if after_dot || plain { h.name.clone() } else { format!("{}.{}", h.schema, h.name) };
+        self.ac_quiet.set(true);
+        b.begin_user_action();
+        b.delete(&mut s_it, &mut e_it);
+        b.insert(&mut s_it, &text);
+        b.end_user_action();
+        self.ac_quiet.set(false);
+        let target = self.target.borrow().clone();
+        if !target.as_deref().is_some_and(|t| t.eq_ignore_ascii_case(&h.database)) {
+            self.set_target(Some(h.database.clone()), true);
+            *self.notice.borrow_mut() = Some(tr!("Target diubah ke {} karena tabel {} ada di sana", h.database, h.name));
+            self.render_notes();
+        }
     }
 }
 
@@ -976,5 +1864,22 @@ impl ResultGrid {
         }
         self.view.set_model(Some(&gtk::NoSelection::new(Some(store))));
         *self.result.borrow_mut() = Some(r.clone());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::table_context;
+
+    #[test]
+    fn completes_only_where_a_table_name_fits() {
+        assert!(table_context("SELECT * FROM "));
+        assert!(table_context("select a from x join "));
+        assert!(table_context("UPDATE "));
+        assert!(table_context("insert into "));
+        assert!(table_context("SELECT * FROM a, "));
+        assert!(!table_context("SELECT "));
+        assert!(!table_context("SELECT * FROM t WHERE "));
+        assert!(!table_context(""));
     }
 }

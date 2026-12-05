@@ -77,6 +77,33 @@ vte-terminal { padding: 6px 10px; }
 .djie-term-swatch { padding: 4px; border-radius: 10px; border: 2px solid transparent; background: transparent; }
 .djie-term-swatch:checked { border-color: @accent_bg_color; }
 .djie-big-avatar { font-size: 26px; font-weight: 800; }
+
+.djie-db-pill { font-size: 10.5px; padding: 1px 8px; border-radius: 99px; background: alpha(@view_fg_color, .08); opacity: .8; }
+.djie-db-pill.here { background: alpha(@accent_bg_color, .16); opacity: 1; }
+.djie-target-bar { padding: 6px 10px; border-radius: 10px; background: alpha(@view_fg_color, .04); }
+.djie-target-icon { color: #F97316; }
+.djie-target-note { font-size: 12px; }
+
+.djie-about-hero {
+  padding: 34px 24px 26px 24px;
+  border-radius: 22px;
+  background-color: @card_bg_color;
+  background-image: radial-gradient(circle at 50% -20%, alpha(@accent_bg_color, .30) 0%, transparent 62%),
+                    linear-gradient(165deg, alpha(@accent_bg_color, .08), transparent 70%);
+  border: 1px solid alpha(@accent_bg_color, .28);
+}
+.djie-about-logo { padding: 8px; border-radius: 30px; box-shadow: 0 12px 36px alpha(@accent_bg_color, .32); }
+.djie-about-name { font-size: 38px; font-weight: 800; letter-spacing: -0.5px; }
+.djie-about-pill { font-size: 12px; font-family: monospace; padding: 3px 10px; border-radius: 99px; background: alpha(@view_fg_color, .07); }
+.djie-about-pill.strong { background: alpha(@accent_bg_color, .2); color: @accent_color; font-weight: 700; }
+.djie-about-tagline { font-size: 15px; opacity: .78; }
+.djie-about-ghost { background: alpha(@view_fg_color, .07); }
+.djie-about-ghost:hover { background: alpha(@view_fg_color, .12); }
+.djie-product { padding: 16px; }
+.djie-product.current { border-color: alpha(@accent_bg_color, .5); }
+.djie-product-logo { border-radius: 14px; }
+.djie-product-name { font-weight: 800; font-size: 15px; }
+.djie-platform { font-size: 10.5px; font-weight: 600; }
 "#;
 
 pub fn load_css() {
@@ -405,11 +432,18 @@ fn style_css(style: Style, dark: bool) -> String {
             .djie-sidebar row image { color: alpha(@window_fg_color, .7); }
             .djie-sidebar row:selected { background: alpha(@djie_gold, .14); }
             .djie-sidebar row:selected image, .djie-sidebar row:selected label { color: @djie_gold; }
-            .djie-title, .djie-hero, .djie-section-title, .djie-brand, .title-1, .title-2, .title-3, .title-4 { font-family: \"Playfair Display\", \"DejaVu Serif\", \"Noto Serif\", serif; font-weight: 600; }
+            .djie-title, .djie-hero, .djie-section-title, .djie-brand, .djie-about-name, .djie-product-name, .title-1, .title-2, .title-3, .title-4 { font-family: \"Playfair Display\", \"DejaVu Serif\", \"Noto Serif\", serif; font-weight: 600; }
             .djie-kicker, .djie-group { color: @djie_gold; }
             .djie-chip.online { color: @djie_gold; background: alpha(@djie_gold, .14); }
             button.suggested-action { box-shadow: none; }
             .djie-running { border-color: alpha(@djie_gold, .6); }
+            .djie-about-hero { border-color: alpha(@djie_gold, .35);
+                               background-image: radial-gradient(circle at 50% -20%, alpha(@djie_gold, .26) 0%, transparent 60%),
+                                                 linear-gradient(180deg, alpha(@djie_gold, .06), transparent 60%); }
+            .djie-about-name { font-weight: 600; letter-spacing: .5px; }
+            .djie-about-logo { box-shadow: 0 12px 36px alpha(@djie_gold, .28); }
+            .djie-product.current { border-color: alpha(@djie_gold, .55); }
+            .djie-badge.current { background: alpha(@djie_gold, .16); color: @djie_gold; }
             ",
         ),
         Style::Aurora => {
@@ -422,9 +456,16 @@ fn style_css(style: Style, dark: bool) -> String {
                 .djie-card:hover {{ border-color: alpha(#3FD0B4, .55); box-shadow: 0 4px 18px alpha(#3FD0B4, .14); }}
                 button.suggested-action {{ box-shadow: 0 3px 10px alpha(#3FD0B4, .3); }}
                 .djie-sidebar row:selected {{ background: alpha(#3FD0B4, .16); }}
+                .djie-about-hero {{ border-color: alpha(#5B9CF5, .30);
+                                    background-image: radial-gradient(ellipse at 10% 0%, alpha(#3FD0B4, {h}) 0%, transparent 55%),
+                                                      radial-gradient(ellipse at 90% 10%, alpha(#5B9CF5, {h}) 0%, transparent 50%),
+                                                      radial-gradient(ellipse at 50% 120%, alpha(#9D7CF2, {h}) 0%, transparent 55%); }}
+                .djie-about-logo {{ box-shadow: 0 12px 40px alpha(#5B9CF5, .35); }}
+                .djie-product:hover {{ box-shadow: 0 6px 22px alpha(#5B9CF5, .16); }}
                 ",
                 a = if dark { ".10" } else { ".08" },
                 b = if dark { ".08" } else { ".06" },
+                h = if dark { ".30" } else { ".22" },
             ));
             for (id, c) in SECTION_COLORS {
                 css.push_str(&format!(".djie-sidebar row.sec-{id} image {{ color: {c}; }}\n"));

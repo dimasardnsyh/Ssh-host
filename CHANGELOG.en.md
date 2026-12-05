@@ -8,9 +8,6 @@ Indonesian version: [CHANGELOG.md](CHANGELOG.md) · Latest download: [Releases](
 
 ## [Unreleased]
 
-### Fixed
-- **Docker menu no longer goes blank when Docker isn't running** — the whole window used to go empty if Docker Desktop/OrbStack wasn't started, and only recovered after restarting the app. The Docker page now shows "Docker isn't running" with a Try Again button, and connects by itself once Docker is ready. Reported by [@PurwadiPw](https://github.com/PurwadiPw) ([#3](https://github.com/masadjie/djie-shell/issues/3)) (macOS)
-
 ## [0.5.5] — 2026-12-06
 
 ### New
@@ -27,6 +24,7 @@ Indonesian version: [CHANGELOG.md](CHANGELOG.md) · Latest download: [Releases](
 - **Oh My Posh / Starship prompt icons on Linux** — Symbols Nerd Font ships as a terminal fallback, same as Mac & Windows (Linux)
 
 ### Fixed
+- **Docker menu no longer goes blank when Docker isn't running** — the whole window used to go empty if Docker Desktop/OrbStack wasn't started, and only recovered after restarting the app. The Docker page now shows "Docker isn't running" with a Try Again button, and connects by itself once Docker is ready. Reported by [@PurwadiPw](https://github.com/PurwadiPw) ([#3](https://github.com/masadjie/djie-shell/issues/3)) (macOS)
 - **Local Server: PostgreSQL stops right away** — Stop now uses a "fast shutdown", so it no longer waits 30 seconds while a Database tab is still connected (core: macOS & Linux)
 
 ## [0.5.4] — 2026-12-03

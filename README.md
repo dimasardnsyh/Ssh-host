@@ -228,7 +228,8 @@ Menyusul: SFTP, Database, Docker, Dashboard, Tim, dan sync Google Drive.
 
 | Versi | Tanggal | Sorotan |
 |---|---|---|
-| [**0.5.4**](CHANGELOG.md#054--2026-12-03) | 3 Des 2026 | Halaman Pengaturan, tema Tenang & Elegan, buka otomatis tanpa master password, update otomatis Windows, Tailscale SSH, tombol Docker berfungsi lagi |
+| [**0.5.5**](CHANGELOG.md#055--2026-12-06) | 6 Des 2026 | Target database di tab SQL & saran tabel dari semua database, Linux setara Mac & Windows, halaman Tentang + Keluarga Djie, buat SSH key dari New Host |
+| [0.5.4](CHANGELOG.md#054--2026-12-03) | 3 Des 2026 | Halaman Pengaturan, tema Tenang & Elegan, buka otomatis tanpa master password, update otomatis Windows, Tailscale SSH, tombol Docker berfungsi lagi |
 | [0.5.3](CHANGELOG.md#053--2026-12-01) | 1 Des 2026 | Impor host dari PuTTY, WinSCP, MobaXterm, ssh config & CSV |
 | [0.5.2](CHANGELOG.md#052--2026-11-26) | 26 Nov 2026 | Isi password sudo dari host tersimpan (Tab / klik) |
 | [0.5.1](CHANGELOG.md#051--2026-11-23) | 23 Nov 2026 | Ikon prompt Oh My Posh / Starship tampil di terminal, admin Tim tidak lagi turun jadi anggota, perbaikan broadcast |
@@ -341,7 +342,7 @@ cd core && DJIE_STACK_ROOT=/tmp/djie-stack cargo test --test stack_live -- --ign
 Naikkan versi (`core/Cargo.toml`, `apps/macos/project.yml`, `DjieShell.csproj`, `DjieShell.iss`), tambahkan catatan di `CHANGELOG.md`, lalu push tag — GitHub Actions membuat draft release berisi DMG macOS dan `Setup.exe` Windows.
 
 ```bash
-git tag v0.5.4 && git push origin v0.5.4
+git tag v0.5.5 && git push origin v0.5.5
 ```
 
 </details>

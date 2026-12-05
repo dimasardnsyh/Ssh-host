@@ -8,6 +8,8 @@ Indonesian version: [CHANGELOG.md](CHANGELOG.md) · Latest download: [Releases](
 
 ## [Unreleased]
 
+## [0.5.5] — 2026-12-06
+
 ### New
 - **🎯 Target database in the SQL tab** — a searchable "Database" dropdown always sits above the editor (SQL Server, MySQL, MariaDB). The target is picked automatically: the database clicked in the sidebar, then the last one used on that connection, then the connection's default. The query is read too: if its table exists in only one other database, the target switches there (read queries only); if it exists in several, you choose; `USE db` and `db.schema.table` are followed. Queries that change data (INSERT, UPDATE, DELETE, DROP, …) are never moved automatically and always ask for confirmation showing the connection and database. Query history remembers the database. Idea and first implementation by [@dimasardnsyh](https://github.com/dimasardnsyh) ([#4](https://github.com/masadjie/djie-shell/issues/4), [#5](https://github.com/masadjie/djie-shell/pull/5)) (core, macOS, Windows & Linux)
 - **🔎 Table suggestions from every database** — typing a table name in the SQL tab suggests matches from all accessible databases, with row counts. A table with the same name in several databases (e.g. `d_account` in NayagaOMS_BB and NayagaOMS_Dev) appears once per database, labeled with the database name; picking one from another database switches the target there. Tab / ⏎ picks, ↑↓ moves, Esc closes (macOS, Windows & Linux)

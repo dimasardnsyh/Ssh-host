@@ -8,6 +8,8 @@ Versi bahasa Inggris: [CHANGELOG.en.md](CHANGELOG.en.md) · Download versi terba
 
 ## [Unreleased]
 
+## [0.5.5] — 2026-12-06
+
 ### Baru
 - **🎯 Target database di tab SQL** — dropdown "Database" yang bisa dicari selalu tampil di atas editor (SQL Server, MySQL, MariaDB). Target dipilih otomatis: database yang diklik di sidebar, lalu yang terakhir dipakai di koneksi itu, lalu database default koneksi. Isi query dibaca: kalau tabelnya hanya ada di satu database lain, target pindah sendiri (untuk query baca saja); kalau ada di beberapa database, kamu yang memilih; `USE db` dan `db.schema.tabel` diikuti. Query yang mengubah data (INSERT, UPDATE, DELETE, DROP, …) tidak pernah dipindah otomatis dan selalu minta konfirmasi dengan nama koneksi & database. Riwayat query ikut menyimpan database-nya. Ide & implementasi awal oleh [@dimasardnsyh](https://github.com/dimasardnsyh) ([#4](https://github.com/masadjie/djie-shell/issues/4), [#5](https://github.com/masadjie/djie-shell/pull/5)) (core, macOS, Windows & Linux)
 - **🔎 Saran tabel dari semua database** — saat mengetik nama tabel di tab SQL, daftar saran mencari di semua database yang bisa diakses, lengkap dengan jumlah baris. Tabel bernama sama di beberapa database (mis. `d_account` di NayagaOMS_BB dan NayagaOMS_Dev) muncul sekali per database dengan label nama database-nya; memilih tabel dari database lain langsung memindah target ke sana. Tab / ⏎ memilih, ↑↓ pindah, Esc menutup (macOS, Windows & Linux)

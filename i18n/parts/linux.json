@@ -261,5 +261,20 @@
  "Versi saat ini: {}": "Current version: {}",
  "bawaan sistem": "built into the system",
  "gagal membuka arsip {}: {}": "failed to open the {} archive: {}",
- "{} perintah tersimpan di komputer ini": "{} commands saved on this computer"
+ "{} perintah tersimpan di komputer ini": "{} commands saved on this computer",
+ "Muat ulang daftar database & tabel": "Reload databases & tables",
+ "Ekspor hasil ke CSV": "Export result to CSV",
+ "Belum ada hasil untuk diekspor": "No result to export yet",
+ "Database": "Database",
+ "Database tempat query dijalankan": "Database the query runs in",
+ "PRODUK LAIN": "MORE PRODUCTS",
+ "Aplikasi lain dari pembuat Djie Shell — semuanya gratis.": "More apps from the maker of Djie Shell — all free.",
+ "ssh-keygen tidak ditemukan — pasang paket openssh-client": "ssh-keygen not found — install the openssh-client package",
+ "Key disimpan terenkripsi di vault dan langsung dipilih untuk host ini.": "The key is stored encrypted in the vault and selected for this host right away.",
+ "Cara": "Method",
+ "Generate RSA 4096": "Generate RSA 4096",
+ "RSA 4096 untuk server lama yang belum mendukung Ed25519. Dibuat dengan ssh-keygen di komputer ini.": "RSA 4096 for older servers without Ed25519 support. Created with ssh-keygen on this computer.",
+ "Pakai key yang sudah ada, mis. dari ~/.ssh.": "Use an existing key, e.g. from ~/.ssh.",
+ "Key “{}” diimport · public key disalin ke clipboard": "Key “{}” imported · public key copied to clipboard",
+ "Buat key baru atau impor dari ~/.ssh tanpa meninggalkan form ini.": "Create a new key or import one from ~/.ssh without leaving this form."
 }

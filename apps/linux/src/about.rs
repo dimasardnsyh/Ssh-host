@@ -1,42 +1,91 @@
-//! Halaman Tentang: versi app dan riwayat semua versi (CHANGELOG yang ikut di core), dalam bahasa app.
+//! Halaman Tentang: hero app (logo, versi, periksa pembaruan), keluarga produk Djie,
+//! tautan & rincian teknis, lalu riwayat semua versi (CHANGELOG yang ikut di core), dalam bahasa app.
 
 use std::cell::Cell;
 use std::rc::Rc;
 
 use adw::prelude::*;
 use djie_core::ChangelogRelease;
+use gtk::{gdk, glib};
 
 use crate::ctx::Ctx;
 use crate::{page, theme};
 
+const WEBSITE: &str = "https://masadjie.github.io/djie-shell/";
+const GITHUB: &str = "https://github.com/masadjie/djie-shell";
+
+/// Satu aplikasi di keluarga Djie.
+struct Product {
+    name: &'static str,
+    /// Deskripsi (teks Indonesia, diterjemahkan lewat `tr!`).
+    desc: &'static str,
+    platforms: &'static [&'static str],
+    url: &'static str,
+    logo: &'static [u8],
+    current: bool,
+}
+
+const PRODUCTS: [Product; 4] = [
+    Product {
+        name: "Djie Shell",
+        desc: "SSH client untuk Mac, Windows & Linux",
+        platforms: &["Mac", "Windows", "Linux"],
+        url: WEBSITE,
+        logo: include_bytes!("../../../assets/products/djie-shell.png"),
+        current: true,
+    },
+    Product {
+        name: "Djie Clean",
+        desc: "Pembersih & perawatan Mac, gratis",
+        platforms: &["macOS"],
+        url: "https://masadjie.github.io/djie-clean/",
+        logo: include_bytes!("../../../assets/products/djie-clean.png"),
+        current: false,
+    },
+    Product {
+        name: "Djie Cast",
+        desc: "Mirror & kontrol HP Android/iOS dari komputer",
+        platforms: &["Mac", "Windows"],
+        url: "https://masadjie.github.io/djie-cast/",
+        logo: include_bytes!("../../../assets/products/djie-cast.png"),
+        current: false,
+    },
+    Product {
+        name: "Djie CMS Pro",
+        desc: "CMS modern untuk portal berita & website (self-hosted)",
+        platforms: &["Web"],
+        url: "https://github.com/masadjie/djie-cms-pro",
+        logo: include_bytes!("../../../assets/products/djie-cms-pro.png"),
+        current: false,
+    },
+];
+
+/// Gambar PNG yang ikut di binary, dipotong membulat (`radius` px).
+fn rounded_logo(bytes: &'static [u8], size: i32, class: &str) -> gtk::Widget {
+    let img = match gdk::Texture::from_bytes(&glib::Bytes::from_static(bytes)) {
+        Ok(t) => gtk::Image::from_paintable(Some(&t)),
+        Err(_) => gtk::Image::from_icon_name("application-x-executable-symbolic"),
+    };
+    img.set_pixel_size(size);
+    let frame = gtk::Box::builder().width_request(size).height_request(size).halign(gtk::Align::Center).valign(gtk::Align::Center).build();
+    frame.set_overflow(gtk::Overflow::Hidden);
+    frame.add_css_class(class);
+    frame.append(&img);
+    frame.upcast()
+}
+
 pub fn build(ctx: &Ctx) -> gtk::Widget {
     let (root, body) = page::scaffold(&tr!("Tentang"), &tr!("Semua servermu, satu terminal."), &[]);
+    body.append(&hero(ctx));
+    body.append(&family(ctx));
 
-    // ---- Identitas app ----
-    let head = gtk::Box::new(gtk::Orientation::Horizontal, 16);
-    head.add_css_class("djie-card");
-    head.append(&theme::logo(56));
-    let names = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    names.set_valign(gtk::Align::Center);
-    let n = gtk::Label::builder().label("Djie Shell").xalign(0.0).build();
-    n.add_css_class("djie-title");
-    let v = gtk::Label::builder()
-        .label(tr!("Versi {} · core {}", env!("CARGO_PKG_VERSION"), djie_core::core_version()))
-        .xalign(0.0)
-        .build();
-    v.add_css_class("djie-muted");
-    names.append(&n);
-    names.append(&v);
-    head.append(&names);
-    body.append(&head);
-
-    // Tautan
-    let links = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).max_children_per_line(4).column_spacing(8).row_spacing(8).build();
+    // Tautan lain
+    let links = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).max_children_per_line(4).column_spacing(8).row_spacing(8).margin_top(6).build();
     for (title, icon, url) in [
-        (tr!("Website"), "web-browser-symbolic", "https://masadjie.github.io/djie-shell/"),
-        (tr!("GitHub"), "applications-engineering-symbolic", "https://github.com/masadjie/djie-shell"),
         (tr!("Catatan rilis"), "starred-symbolic", "https://github.com/masadjie/djie-shell/releases"),
         (tr!("Laporkan bug"), "dialog-warning-symbolic", "https://github.com/masadjie/djie-shell/issues"),
+        (tr!("Website"), "web-browser-symbolic", WEBSITE),
+        (tr!("GitHub"), "applications-engineering-symbolic", GITHUB),
     ] {
         let b = gtk::Button::builder().build();
         b.set_child(Some(&adw::ButtonContent::builder().icon_name(icon).label(title).build()));
@@ -70,6 +119,178 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
 
     body.append(&changelog_view());
     root
+}
+
+// ---- Hero ----
+
+fn hero(ctx: &Ctx) -> gtk::Widget {
+    let card = gtk::Box::new(gtk::Orientation::Vertical, 14);
+    card.add_css_class("djie-about-hero");
+    card.set_overflow(gtk::Overflow::Hidden);
+
+    let logo_wrap = gtk::Box::builder().halign(gtk::Align::Center).build();
+    logo_wrap.add_css_class("djie-about-logo");
+    logo_wrap.append(&theme::logo(104));
+    card.append(&logo_wrap);
+
+    let name = gtk::Label::new(Some("Djie Shell"));
+    name.add_css_class("djie-about-name");
+    card.append(&name);
+
+    let pills = gtk::Box::builder().spacing(8).halign(gtk::Align::Center).build();
+    let ver = gtk::Label::new(Some(&format!("v{}", env!("CARGO_PKG_VERSION"))));
+    ver.add_css_class("djie-about-pill");
+    ver.add_css_class("strong");
+    let core = gtk::Label::new(Some(&format!("core {}", djie_core::core_version())));
+    core.add_css_class("djie-about-pill");
+    let os = gtk::Label::new(Some("Linux · GTK4"));
+    os.add_css_class("djie-about-pill");
+    pills.append(&ver);
+    pills.append(&core);
+    pills.append(&os);
+    card.append(&pills);
+
+    let tag = gtk::Label::builder()
+        .label(tr!("SSH client untuk Mac, Windows & Linux — gratis & open source"))
+        .wrap(true)
+        .justify(gtk::Justification::Center)
+        .build();
+    tag.add_css_class("djie-about-tagline");
+    card.append(&tag);
+
+    let actions = gtk::Box::builder().spacing(10).halign(gtk::Align::Center).margin_top(4).build();
+    let check = gtk::Button::new();
+    let check_content = adw::ButtonContent::builder().icon_name("software-update-available-symbolic").label(tr!("Periksa pembaruan")).build();
+    check.set_child(Some(&check_content));
+    check.add_css_class("pill");
+    check.add_css_class("suggested-action");
+    {
+        let c = ctx.clone();
+        check.connect_clicked(move |b| {
+            b.set_sensitive(false);
+            check_content.set_label(&tr!("Memeriksa…"));
+            let (b, c, content) = (b.clone(), c.clone(), check_content.clone());
+            glib::spawn_future_local(async move {
+                match crate::updater::check().await {
+                    Ok(Some(u)) => crate::updater::prompt(&c, &u),
+                    Ok(None) => c.toast(&tr!("Kamu memakai versi terbaru")),
+                    Err(e) => c.toast(&tr!("Gagal memeriksa pembaruan: {}", e)),
+                }
+                b.set_sensitive(true);
+                content.set_label(&tr!("Periksa pembaruan"));
+            });
+        });
+    }
+    actions.append(&check);
+    for (label, icon, url) in [(tr!("GitHub"), "applications-engineering-symbolic", GITHUB), (tr!("Website"), "web-browser-symbolic", WEBSITE)] {
+        let b = gtk::Button::new();
+        b.set_child(Some(&adw::ButtonContent::builder().icon_name(icon).label(label).build()));
+        b.add_css_class("pill");
+        b.add_css_class("djie-about-ghost");
+        let c = ctx.clone();
+        b.connect_clicked(move |_| c.open_url(url));
+        actions.append(&b);
+    }
+    card.append(&actions);
+    card.upcast()
+}
+
+// ---- Keluarga Djie ----
+
+fn family(ctx: &Ctx) -> gtk::Widget {
+    let wrap = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    wrap.set_margin_top(10);
+    let head = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    let kicker = gtk::Label::builder().label(tr!("PRODUK LAIN")).xalign(0.0).build();
+    kicker.add_css_class("djie-kicker");
+    let title = gtk::Label::builder().label(tr!("Keluarga Djie")).xalign(0.0).build();
+    title.add_css_class("djie-section-title");
+    let sub = gtk::Label::builder().label(tr!("Aplikasi lain dari pembuat Djie Shell — semuanya gratis.")).xalign(0.0).wrap(true).build();
+    sub.add_css_class("djie-muted");
+    head.append(&kicker);
+    head.append(&title);
+    head.append(&sub);
+    wrap.append(&head);
+
+    let flow = gtk::FlowBox::builder()
+        .selection_mode(gtk::SelectionMode::None)
+        .homogeneous(true)
+        .min_children_per_line(1)
+        .max_children_per_line(2)
+        .column_spacing(12)
+        .row_spacing(12)
+        .build();
+    for p in &PRODUCTS {
+        flow.append(&product_card(ctx, p));
+    }
+    // Jendela lebar: paksa 2 kartu per baris (lebar isi halaman mengikuti lebar alami isinya)
+    let bp = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 1000.0, adw::LengthUnit::Sp));
+    bp.add_setter(&flow, "min-children-per-line", Some(&2u32.to_value()));
+    ctx.window.add_breakpoint(bp);
+    // Kartu tidak bisa difokus/diklik sebagai item FlowBox (tombol "Buka" yang dipakai)
+    let mut child = flow.first_child();
+    while let Some(c) = child {
+        c.set_focusable(false);
+        child = c.next_sibling();
+    }
+    wrap.append(&flow);
+    wrap.upcast()
+}
+
+fn product_card(ctx: &Ctx, p: &Product) -> gtk::Widget {
+    let card = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    card.add_css_class("djie-card");
+    card.add_css_class("djie-product");
+    if p.current {
+        card.add_css_class("current");
+    }
+
+    // Logo + nama + deskripsi
+    let top = gtk::Box::new(gtk::Orientation::Horizontal, 14);
+    top.append(&rounded_logo(p.logo, 56, "djie-product-logo"));
+    let text = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    text.set_hexpand(true);
+    text.set_valign(gtk::Align::Center);
+    let name_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let name = gtk::Label::builder().label(p.name).xalign(0.0).build();
+    name.add_css_class("djie-product-name");
+    name_row.append(&name);
+    if p.current {
+        let badge = gtk::Label::new(Some(&tr!("Sedang dipakai")));
+        badge.add_css_class("djie-badge");
+        badge.add_css_class("current");
+        badge.set_valign(gtk::Align::Center);
+        name_row.append(&badge);
+    }
+    text.append(&name_row);
+    // Lebar minimum kartu kecil supaya 2 kartu muat per baris saat halaman cukup lebar
+    let desc = gtk::Label::builder().label(tr!(p.desc)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).width_chars(12).max_width_chars(40).build();
+    desc.add_css_class("djie-muted");
+    text.append(&desc);
+    top.append(&text);
+    card.append(&top);
+
+    // Platform + tombol Buka
+    let bottom = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+    for pl in p.platforms {
+        let c = gtk::Label::new(Some(pl));
+        c.add_css_class("djie-chip");
+        c.add_css_class("djie-platform");
+        c.set_valign(gtk::Align::Center);
+        bottom.append(&c);
+    }
+    let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    spacer.set_hexpand(true);
+    bottom.append(&spacer);
+    let open = gtk::Button::builder().valign(gtk::Align::Center).tooltip_text(p.url).build();
+    open.set_child(Some(&adw::ButtonContent::builder().icon_name("adw-external-link-symbolic").label(tr!("Buka")).build()));
+    open.add_css_class("pill");
+    open.add_css_class("small");
+    let (c, url) = (ctx.clone(), p.url);
+    open.connect_clicked(move |_| c.open_url(url));
+    bottom.append(&open);
+    card.append(&bottom);
+    card.upcast()
 }
 
 // ---- Riwayat versi ----

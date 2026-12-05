@@ -8,6 +8,9 @@ Versi bahasa Inggris: [CHANGELOG.en.md](CHANGELOG.en.md) · Download versi terba
 
 ## [Unreleased]
 
+### Diperbaiki
+- **Menu Docker tidak lagi blank saat Docker belum jalan** — sebelumnya seluruh jendela kosong kalau Docker Desktop/OrbStack belum dijalankan, dan baru normal setelah aplikasi di-restart. Sekarang halaman Docker menampilkan "Docker belum berjalan" dengan tombol Coba lagi, dan tersambung sendiri begitu Docker siap. Dilaporkan oleh [@PurwadiPw](https://github.com/PurwadiPw) ([#3](https://github.com/masadjie/djie-shell/issues/3)) (macOS)
+
 ## [0.5.5] — 2026-12-06
 
 ### Baru

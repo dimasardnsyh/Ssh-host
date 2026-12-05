@@ -1033,5 +1033,9 @@
  "Generate baru": "Generate new",
  "Ed25519 — aman, singkat, dan didukung semua server OpenSSH modern. Public key disalin ke clipboard supaya bisa ditempel ke ~/.ssh/authorized_keys di server.": "Ed25519 — secure, short and supported by every modern OpenSSH server. The public key is copied to the clipboard so you can paste it into ~/.ssh/authorized_keys on the server.",
  "Generate & pakai": "Generate & use",
- "Impor & pakai": "Import & use"
+ "Impor & pakai": "Import & use",
+ "Docker belum berjalan": "Docker isn't running",
+ "Docker di server tidak bisa dihubungi": "Can't reach Docker on the server",
+ "Jalankan Docker Desktop atau OrbStack. Halaman ini tersambung sendiri begitu Docker siap.": "Start Docker Desktop or OrbStack. This page connects by itself once Docker is ready.",
+ "Halaman ini mencoba lagi secara berkala.": "This page retries periodically."
 }

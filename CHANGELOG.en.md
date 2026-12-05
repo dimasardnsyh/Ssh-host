@@ -8,6 +8,9 @@ Indonesian version: [CHANGELOG.md](CHANGELOG.md) · Latest download: [Releases](
 
 ## [Unreleased]
 
+### Fixed
+- **Docker menu no longer goes blank when Docker isn't running** — the whole window used to go empty if Docker Desktop/OrbStack wasn't started, and only recovered after restarting the app. The Docker page now shows "Docker isn't running" with a Try Again button, and connects by itself once Docker is ready. Reported by [@PurwadiPw](https://github.com/PurwadiPw) ([#3](https://github.com/masadjie/djie-shell/issues/3)) (macOS)
+
 ## [0.5.5] — 2026-12-06
 
 ### New

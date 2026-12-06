@@ -8,6 +8,8 @@ Versi bahasa Inggris: [CHANGELOG.en.md](CHANGELOG.en.md) · Download versi terba
 
 ## [Unreleased]
 
+## [0.5.6] — 2026-12-06
+
 ### Diperbaiki
 - **Konfirmasi sebelum menghapus**: hapus host, snippet, port forwarding, koneksi database, dan file backup sekarang selalu bertanya dulu. Batal jadi pilihan bawaan, tombol hapus berwarna merah. Sebelumnya beberapa di antaranya langsung terhapus sekali klik (macOS, Windows & Linux)
 - **Linux tidak lagi berlabel beta** di README, website, dan info aplikasi, karena fiturnya sudah sama dengan Mac & Windows

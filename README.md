@@ -226,7 +226,8 @@ Sejak v0.5.5 fitur Linux sama dengan Mac & Windows: Dashboard, SFTP, Docker, Dat
 
 | Versi | Tanggal | Sorotan |
 |---|---|---|
-| [**0.5.5**](CHANGELOG.md#055--2026-12-06) | 6 Des 2026 | Target database di tab SQL & saran tabel dari semua database, Linux setara Mac & Windows, halaman Tentang + Keluarga Djie, buat SSH key dari New Host |
+| [**0.5.6**](CHANGELOG.md#056--2026-12-06) | 6 Des 2026 | Konfirmasi sebelum menghapus (host, snippet, port forwarding, koneksi database, backup), Linux tidak lagi beta |
+| [0.5.5](CHANGELOG.md#055--2026-12-06) | 6 Des 2026 | Target database di tab SQL & saran tabel dari semua database, Linux setara Mac & Windows, halaman Tentang + Keluarga Djie, buat SSH key dari New Host |
 | [0.5.4](CHANGELOG.md#054--2026-12-03) | 3 Des 2026 | Halaman Pengaturan, tema Tenang & Elegan, buka otomatis tanpa master password, update otomatis Windows, Tailscale SSH, tombol Docker berfungsi lagi |
 | [0.5.3](CHANGELOG.md#053--2026-12-01) | 1 Des 2026 | Impor host dari PuTTY, WinSCP, MobaXterm, ssh config & CSV |
 | [0.5.2](CHANGELOG.md#052--2026-11-26) | 26 Nov 2026 | Isi password sudo dari host tersimpan (Tab / klik) |
@@ -340,7 +341,7 @@ cd core && DJIE_STACK_ROOT=/tmp/djie-stack cargo test --test stack_live -- --ign
 Naikkan versi (`core/Cargo.toml`, `apps/macos/project.yml`, `DjieShell.csproj`, `DjieShell.iss`), tambahkan catatan di `CHANGELOG.md`, lalu push tag — GitHub Actions membuat draft release berisi DMG macOS dan `Setup.exe` Windows.
 
 ```bash
-git tag v0.5.5 && git push origin v0.5.5
+git tag v0.5.6 && git push origin v0.5.6
 ```
 
 </details>

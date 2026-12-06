@@ -247,12 +247,20 @@ fn render_list(ctx: &Ctx, body: &gtk::Box) {
                     "backup" => backup(&ctx, &c),
                     "restore" => restore(&ctx, &c),
                     _ => {
-                        if let Some(v) = ctx.vault() {
-                            match v.delete_database(c.id.clone()) {
-                                Ok(()) => ctx.changed(),
-                                Err(e) => ctx.error(e),
-                            }
-                        }
+                        let (ctx2, id) = (ctx.clone(), c.id.clone());
+                        ctx.confirm_delete(
+                            &tr!("Hapus koneksi “{}”?", title(&c)),
+                            &tr!("Koneksi ini dihapus dari Djie Shell. Database di server dan file backup tidak ikut terhapus."),
+                            &tr!("Hapus"),
+                            move || {
+                                if let Some(v) = ctx2.vault() {
+                                    match v.delete_database(id.clone()) {
+                                        Ok(()) => ctx2.changed(),
+                                        Err(e) => ctx2.error(e),
+                                    }
+                                }
+                            },
+                        );
                     }
                 }
             });

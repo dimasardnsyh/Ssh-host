@@ -124,6 +124,7 @@ struct DbCard: View {
     let hidden: Bool
     var onEdit: () -> Void
     var onBackup: () -> Void = {}
+    @State private var confirmingDelete = false
 
     private var preset: DbPreset { DbPreset.find(db) }
     private var address: String {
@@ -149,7 +150,9 @@ struct DbCard: View {
                         }
                     }
                     IconButton(symbol: "pencil", help: L("Edit"), action: onEdit)
-                    IconButton(symbol: "trash", help: L("Hapus"), tint: .red) { model.delete(db) }
+                    IconButton(symbol: "trash", help: L("Hapus"), tint: .red) { confirmingDelete = true }
+                        .confirmDelete($confirmingDelete, title: L("Hapus koneksi “{}”?", db.title),
+                                       message: L("Koneksi ini dihapus dari Djie Shell. Database di server dan file backup tidak ikut terhapus.")) { model.delete(db) }
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(db.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)

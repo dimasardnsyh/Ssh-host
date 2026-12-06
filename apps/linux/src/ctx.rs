@@ -63,6 +63,21 @@ impl App {
         self.vault.borrow().clone()
     }
 
+    /// Dialog konfirmasi sebelum menghapus. Batal jadi pilihan bawaan (Enter/Esc), tombol hapus berwarna merah.
+    pub fn confirm_delete(&self, title: &str, body: &str, ok: &str, f: impl Fn() + 'static) {
+        let d = adw::AlertDialog::new(Some(title), Some(body));
+        d.add_responses(&[("cancel", &tr!("Batal")), ("delete", ok)]);
+        d.set_response_appearance("delete", adw::ResponseAppearance::Destructive);
+        d.set_default_response(Some("cancel"));
+        d.set_close_response("cancel");
+        d.connect_response(None, move |_, r| {
+            if r == "delete" {
+                f();
+            }
+        });
+        d.present(Some(&self.window));
+    }
+
     pub fn toast(&self, text: &str) {
         let t = adw::Toast::new(text);
         t.set_timeout(3);

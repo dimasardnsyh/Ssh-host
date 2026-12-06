@@ -276,5 +276,11 @@
  "RSA 4096 untuk server lama yang belum mendukung Ed25519. Dibuat dengan ssh-keygen di komputer ini.": "RSA 4096 for older servers without Ed25519 support. Created with ssh-keygen on this computer.",
  "Pakai key yang sudah ada, mis. dari ~/.ssh.": "Use an existing key, e.g. from ~/.ssh.",
  "Key “{}” diimport · public key disalin ke clipboard": "Key “{}” imported · public key copied to clipboard",
- "Buat key baru atau impor dari ~/.ssh tanpa meninggalkan form ini.": "Create a new key or import one from ~/.ssh without leaving this form."
+ "Buat key baru atau impor dari ~/.ssh tanpa meninggalkan form ini.": "Create a new key or import one from ~/.ssh without leaving this form.",
+ "Hapus snippet “{}”?": "Delete snippet “{}”?",
+ "Snippet ini dihapus dari vault dan dari perangkat lain yang tersinkron. Tidak bisa dibatalkan.": "This snippet is removed from the vault and from your other synced devices. This can't be undone.",
+ "Hapus port forwarding “{}”?": "Delete port forwarding “{}”?",
+ "Tunnel yang sedang jalan akan dihentikan, lalu aturannya dihapus. Tidak bisa dibatalkan.": "The running tunnel is stopped, then the rule is deleted. This can't be undone.",
+ "Hapus koneksi “{}”?": "Delete connection “{}”?",
+ "Koneksi ini dihapus dari Djie Shell. Database di server dan file backup tidak ikut terhapus.": "The connection is removed from Djie Shell. The database on the server and your backup files stay where they are."
 }

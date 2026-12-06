@@ -943,5 +943,8 @@
  "Import key": "Import key",
  "Generate Ed25519": "Generate Ed25519",
  "Tempel private key atau pilih file dulu.": "Paste a private key or choose a file first.",
- "Key diimport · public key disalin ke clipboard": "Key imported · public key copied to clipboard"
+ "Key diimport · public key disalin ke clipboard": "Key imported · public key copied to clipboard",
+ "Hapus backup": "Delete backup",
+ "Hapus backup ini?": "Delete this backup?",
+ "File backup dihapus permanen dari PC ini dan tidak bisa dikembalikan.": "The backup file is deleted from this PC for good and can't be recovered."
 }

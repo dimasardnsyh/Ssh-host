@@ -8,6 +8,10 @@ Indonesian version: [CHANGELOG.md](CHANGELOG.md) · Latest download: [Releases](
 
 ## [Unreleased]
 
+### Fixed
+- **Confirmation before deleting**: deleting a host, snippet, port forwarding rule, database connection, or backup file now always asks first. Cancel is the default, and the delete button is red. Some of these used to delete on a single click (macOS, Windows & Linux)
+- **Linux is no longer labeled beta** in the README, website, and app info, since it has the same features as Mac & Windows
+
 ## [0.5.5] — 2026-12-06
 
 ### New

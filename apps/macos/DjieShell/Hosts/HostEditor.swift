@@ -12,6 +12,7 @@ struct HostEditor: View {
     @State private var newKeyLabel = ""
     /// Layar buat/impor SSH key di dalam editor; isi form host tetap tersimpan di `h`.
     @State private var creatingKey = false
+    @State private var confirmingDelete = false
     @FocusState private var addressFocused: Bool
 
     init(original: Host) {
@@ -62,14 +63,18 @@ struct HostEditor: View {
                     themeCard
                     if !isNew {
                         Button(role: .destructive) {
-                            model.delete(original)
-                            model.editingHost = nil
+                            confirmingDelete = true
                         } label: {
-                            Label(L("Hapus host"), systemImage: "trash").frame(maxWidth: .infinity)
+                            Label(L("Hapus host…"), systemImage: "trash").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(SecondaryButtonStyle(wide: true))
                         .foregroundStyle(.red)
                         .padding(.top, 4)
+                        .confirmDelete($confirmingDelete, title: L("Hapus host “{}”?", original.title),
+                                       message: L("Host ini dihapus dari vault beserta pengaturannya, juga di perangkat lain yang tersinkron. Tidak bisa dibatalkan.")) {
+                            model.delete(original)
+                            model.editingHost = nil
+                        }
                     }
                 }
                 .padding(16)

@@ -1037,5 +1037,18 @@
  "Docker belum berjalan": "Docker isn't running",
  "Docker di server tidak bisa dihubungi": "Can't reach Docker on the server",
  "Jalankan Docker Desktop atau OrbStack. Halaman ini tersambung sendiri begitu Docker siap.": "Start Docker Desktop or OrbStack. This page connects by itself once Docker is ready.",
- "Halaman ini mencoba lagi secara berkala.": "This page retries periodically."
+ "Halaman ini mencoba lagi secara berkala.": "This page retries periodically.",
+ "Hapus snippet “{}”?": "Delete snippet “{}”?",
+ "Snippet ini dihapus dari vault dan dari perangkat lain yang tersinkron. Tidak bisa dibatalkan.": "This snippet is removed from the vault and from your other synced devices. This can't be undone.",
+ "Hapus port forwarding “{}”?": "Delete port forwarding “{}”?",
+ "Tunnel yang sedang jalan akan dihentikan, lalu aturannya dihapus. Tidak bisa dibatalkan.": "The running tunnel is stopped, then the rule is deleted. This can't be undone.",
+ "Aturan port forwarding ini dihapus. Tidak bisa dibatalkan.": "This port forwarding rule is deleted. This can't be undone.",
+ "Hapus koneksi “{}”?": "Delete connection “{}”?",
+ "Koneksi ini dihapus dari Djie Shell. Database di server dan file backup tidak ikut terhapus.": "The connection is removed from Djie Shell. The database on the server and your backup files stay where they are.",
+ "Pindahkan backup ini ke Trash?": "Move this backup to the Trash?",
+ "{} dipindahkan ke Trash. Masih bisa dikembalikan dari Trash selama belum dikosongkan.": "{} goes to the Trash. You can put it back until the Trash is emptied.",
+ "Hapus…": "Delete…",
+ "Hapus host…": "Delete host…",
+ "Hapus host “{}”?": "Delete host “{}”?",
+ "Host ini dihapus dari vault beserta pengaturannya, juga di perangkat lain yang tersinkron. Tidak bisa dibatalkan.": "The host and its settings are removed from the vault, including on your other synced devices. This can't be undone."
 }

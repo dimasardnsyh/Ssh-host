@@ -280,15 +280,23 @@ fn render(ctx: &Ctx, body: &gtk::Box) {
         row.add_suffix(&edit);
         let del = gtk::Button::builder().icon_name("user-trash-symbolic").tooltip_text(tr!("Hapus")).valign(gtk::Align::Center).build();
         del.add_css_class("flat");
-        let (c, id) = (ctx.clone(), f.id.clone());
+        let (c, id, name) = (ctx.clone(), f.id.clone(), f.label.clone());
         del.connect_clicked(move |_| {
-            stop(&id);
-            if let Some(v) = c.vault() {
-                match v.delete_forward(id.clone()) {
-                    Ok(()) => c.changed(),
-                    Err(e) => c.error(e),
-                }
-            }
+            let (c2, id) = (c.clone(), id.clone());
+            c.confirm_delete(
+                &tr!("Hapus port forwarding “{}”?", name),
+                &tr!("Tunnel yang sedang jalan akan dihentikan, lalu aturannya dihapus. Tidak bisa dibatalkan."),
+                &tr!("Hapus"),
+                move || {
+                    stop(&id);
+                    if let Some(v) = c2.vault() {
+                        match v.delete_forward(id.clone()) {
+                            Ok(()) => c2.changed(),
+                            Err(e) => c2.error(e),
+                        }
+                    }
+                },
+            );
         });
         row.add_suffix(&del);
         list.append(&row);

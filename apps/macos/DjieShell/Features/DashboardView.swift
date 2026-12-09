@@ -47,10 +47,19 @@ final class ServerTile: Identifiable {
             while !Task.isCancelled {
                 do {
                     guard let target else { throw CoreError.NotFound }
-                    let m = try await ServerMonitor.connect(target: target)
-                    guard let self, !Task.isCancelled else { await m.close(); return }
+                    // Ratusan host (mis. hasil impor MobaXterm) tidak menyambung bersamaan: paling banyak 8 sekaligus.
+                    await ConnectGate.shared.acquire()
+                    let m: ServerMonitor
+                    do {
+                        m = try await ServerMonitor.connect(target: target)
+                    } catch {
+                        await ConnectGate.shared.release()
+                        throw error
+                    }
+                    guard let self, !Task.isCancelled else { await ConnectGate.shared.release(); await m.close(); return }
                     self.monitor = m
                     if self.info == nil { self.info = try? await m.info() }
+                    await ConnectGate.shared.release()
                     while !Task.isCancelled {
                         let s = try await m.sample()
                         self.add(s)
@@ -606,4 +615,22 @@ private struct DashboardSelectionBar: View {
 
 private func bytes(_ b: UInt64) -> String {
     ByteCountFormatter.string(fromByteCount: Int64(min(b, UInt64(Int64.max))), countStyle: .memory)
+}
+
+/// Batas koneksi SSH yang dibuka bersamaan oleh Dashboard. Sambungan berikutnya menunggu giliran.
+actor ConnectGate {
+    static let shared = ConnectGate(limit: 8)
+    private var free: Int
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    init(limit: Int) { free = limit }
+
+    func acquire() async {
+        if free > 0 { free -= 1; return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func release() {
+        if waiters.isEmpty { free += 1 } else { waiters.removeFirst().resume() }
+    }
 }

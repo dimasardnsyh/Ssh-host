@@ -584,6 +584,9 @@ fn stop(t: &Tile) {
     }
 }
 
+/// Batas koneksi SSH yang dibuka bersamaan oleh Dashboard. Sambungan berikutnya menunggu giliran.
+static CONNECT_GATE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+
 fn start_tile(dash: &Rc<Dash>, t: &Rc<Tile>) {
     let Some(ctx) = dash.ctx() else { return };
     let (jump, target) = ctx.targets(&t.host);
@@ -596,6 +599,8 @@ fn start_tile(dash: &Rc<Dash>, t: &Rc<Tile>) {
         while alive.get() {
             let (j, tg) = (jump.clone(), target.clone());
             let res = rt::run(async move {
+                // Ratusan host (mis. hasil impor MobaXterm) tidak menyambung bersamaan: paling banyak 8 sekaligus.
+                let _permit = CONNECT_GATE.acquire().await;
                 let m = ServerMonitor::connect_via(j, tg).await?;
                 let info = m.info().await.ok();
                 Ok::<_, djie_core::CoreError>((m, info))

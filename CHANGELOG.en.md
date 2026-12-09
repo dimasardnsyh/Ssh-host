@@ -8,6 +8,13 @@ Indonesian version: [CHANGELOG.md](CHANGELOG.md) · Latest download: [Releases](
 
 ## [Unreleased]
 
+### New
+- **The "+" button in the tab bar opens a menu**: saved hosts with a search box (Enter opens the first match), then local shells. On Windows that means PowerShell, CMD, and any other installed shell. ⇧⌘T / Ctrl+Shift+T still opens a local terminal directly. By [@dimasardnsyh](https://github.com/dimasardnsyh) ([#12](https://github.com/masadjie/djie-shell/pull/12)) (macOS, Windows & Linux)
+
+### Fixed
+- **Terminal links can be opened and copied**: clicking a link used to open a blank `about:` page. Links now open in the default browser, plain URLs in the output are clickable too, right-clicking a link offers **Open link** and **Copy link**, and links copied from a browser paste into the terminal. By [@dimasardnsyh](https://github.com/dimasardnsyh) ([#6](https://github.com/masadjie/djie-shell/issues/6), [#12](https://github.com/masadjie/djie-shell/pull/12)) (Windows)
+- **Dashboard no longer stops responding with hundreds of servers** (for example after a MobaXterm import): at most 8 connections open at once, and on Windows the screen refreshes at most about once a second, redrawing only the cards that changed. On Windows status monitoring can be turned off, and it is off by default above 50 servers ([#7](https://github.com/masadjie/djie-shell/issues/7), [#12](https://github.com/masadjie/djie-shell/pull/12)) (macOS, Windows & Linux)
+
 ## [0.5.6] — 2026-12-06
 
 ### Fixed

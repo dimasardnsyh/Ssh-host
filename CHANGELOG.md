@@ -8,6 +8,13 @@ Versi bahasa Inggris: [CHANGELOG.en.md](CHANGELOG.en.md) · Download versi terba
 
 ## [Unreleased]
 
+### Baru
+- **Tombol "+" di bar tab membuka menu**: daftar host tersimpan dengan kotak cari (Enter membuka host pertama yang cocok), lalu shell lokal. Di Windows pilihannya PowerShell, CMD, dan shell lain yang terpasang. ⇧⌘T / Ctrl+Shift+T tetap langsung membuka terminal lokal. Oleh [@dimasardnsyh](https://github.com/dimasardnsyh) ([#12](https://github.com/masadjie/djie-shell/pull/12)) (macOS, Windows & Linux)
+
+### Diperbaiki
+- **Link di terminal bisa dibuka dan disalin**: sebelumnya klik link membuka halaman kosong `about:`. Sekarang link dibuka di browser bawaan, URL biasa di output ikut bisa diklik, klik kanan di link memberi **Buka link** dan **Salin link**, dan link yang disalin dari browser bisa ditempel ke terminal. Oleh [@dimasardnsyh](https://github.com/dimasardnsyh) ([#6](https://github.com/masadjie/djie-shell/issues/6), [#12](https://github.com/masadjie/djie-shell/pull/12)) (Windows)
+- **Dashboard tidak lagi Not Responding dengan ratusan server** (mis. setelah impor dari MobaXterm): paling banyak 8 koneksi dibuka bersamaan, dan di Windows layar diperbarui paling sering sekitar sekali per detik, hanya kartu yang berubah. Di Windows pemantauan status bisa dimatikan, dan otomatis mati kalau server lebih dari 50 ([#7](https://github.com/masadjie/djie-shell/issues/7), [#12](https://github.com/masadjie/djie-shell/pull/12)) (macOS, Windows & Linux)
+
 ## [0.5.6] — 2026-12-06
 
 ### Diperbaiki

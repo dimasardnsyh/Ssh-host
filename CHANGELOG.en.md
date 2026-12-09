@@ -8,6 +8,8 @@ Indonesian version: [CHANGELOG.md](CHANGELOG.md) · Latest download: [Releases](
 
 ## [Unreleased]
 
+## [0.5.7] — 2026-12-09
+
 ### New
 - **The "+" button in the tab bar opens a menu**: saved hosts with a search box (Enter opens the first match), then local shells. On Windows that means PowerShell, CMD, and any other installed shell. ⇧⌘T / Ctrl+Shift+T still opens a local terminal directly. By [@dimasardnsyh](https://github.com/dimasardnsyh) ([#12](https://github.com/masadjie/djie-shell/pull/12)) (macOS, Windows & Linux)
 

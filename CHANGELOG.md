@@ -8,6 +8,8 @@ Versi bahasa Inggris: [CHANGELOG.en.md](CHANGELOG.en.md) · Download versi terba
 
 ## [Unreleased]
 
+## [0.5.7] — 2026-12-09
+
 ### Baru
 - **Tombol "+" di bar tab membuka menu**: daftar host tersimpan dengan kotak cari (Enter membuka host pertama yang cocok), lalu shell lokal. Di Windows pilihannya PowerShell, CMD, dan shell lain yang terpasang. ⇧⌘T / Ctrl+Shift+T tetap langsung membuka terminal lokal. Oleh [@dimasardnsyh](https://github.com/dimasardnsyh) ([#12](https://github.com/masadjie/djie-shell/pull/12)) (macOS, Windows & Linux)
 
